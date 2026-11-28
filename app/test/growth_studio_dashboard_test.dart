@@ -1,6 +1,7 @@
 import 'package:ask_the_village/widgets/growth_studio_dashboard.dart';
 import 'package:ask_the_village/widgets/boundaries_book_screen.dart';
 import 'package:ask_the_village/widgets/starting_over_book_screen.dart';
+import 'package:ask_the_village/widgets/finding_myself_book_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -104,6 +105,12 @@ void main() {
           expect(find.text('Welcome to\nStarting Over'), findsOneWidget);
           await tester.pageBack();
           await tester.pumpAndSettle();
+          await tester.ensureVisible(find.byKey(const ValueKey('growth-book-2')));
+          await tester.tap(find.byKey(const ValueKey('growth-book-2')));
+          await tester.pumpAndSettle();
+          expect(find.text('Finding Myself\nAgain'), findsOneWidget);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
           expect(
             find.byKey(const ValueKey('growth-membership-price')),
             findsNothing,
@@ -170,6 +177,34 @@ void main() {
     expect(find.text('Give the ending a name'), findsOneWidget);
     await flip();
     expect(find.text('Give the ending a name'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Finding Myself Again preview keeps later pages and writing locked', (tester) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(home: FindingMyselfBookScreen(
+      membershipVerifier: () async => false,
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finding-myself-preview-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Finding Myself\nAgain'), findsOneWidget);
+    Future<void> flip() async {
+      final rect = tester.getRect(find.byKey(const ValueKey('finding-myself-book-page')));
+      await tester.tapAt(Offset(rect.right - 12, rect.center.dy));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+    await flip();
+    expect(find.text('A place to begin'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await flip();
+    expect(find.text('Meet yourself without a role'), findsOneWidget);
+    await flip();
+    expect(find.text('Meet yourself without a role'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
