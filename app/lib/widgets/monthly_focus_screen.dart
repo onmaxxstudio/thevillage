@@ -61,6 +61,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
   final _saving = <int>{};
   int? _savedWeek;
   int _selectedWeek = 0;
+  bool _lessonExpanded = false;
   bool _loading = true;
   bool _authorized = false;
   bool _preview = false;
@@ -342,25 +343,34 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
   ]);
 
   Widget _lessonPath() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    _heading('Explore the C.A.R.E. lessons', size: 28),
+    SizedBox(width: double.infinity, child: FittedBox(
+      fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+      child: Text('Explore the C.A.R.E. lessons', maxLines: 1, softWrap: false,
+        style: const TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: 28,
+          fontWeight: FontWeight.bold, color: green, height: 1.15)))),
     const SizedBox(height: 5),
     const Text('Tap each letter to explore its lesson. Move at your own pace.',
       style: TextStyle(color: ink, height: 1.4)),
     const SizedBox(height: 16),
     for (var i = 0; i < weeks.length; i++) ...[
       Material(
-        color: _selectedWeek == i ? softGreen : cream,
+        color: _lessonExpanded && _selectedWeek == i ? softGreen : cream,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           key: ValueKey('monthly-focus-week-${i + 1}'),
           borderRadius: BorderRadius.circular(20),
           onTap: () => setState(() {
-            _selectedWeek = i;
-            _practiceChecked.clear();
+            if (_selectedWeek == i && _lessonExpanded) {
+              _lessonExpanded = false;
+            } else {
+              _selectedWeek = i;
+              _lessonExpanded = true;
+              _practiceChecked.clear();
+            }
           }),
           child: Container(
             padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(border: Border.all(color: _selectedWeek == i ? gold : border),
+            decoration: BoxDecoration(border: Border.all(color: _lessonExpanded && _selectedWeek == i ? gold : border),
               borderRadius: BorderRadius.circular(20)),
             child: Row(children: [
               Container(width: 54, height: 54, alignment: Alignment.center,
@@ -374,12 +384,12 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
                   style: const TextStyle(color: ink, height: 1.3, fontSize: 13)),
               ])),
               Icon(_completed.contains(i + 1) ? Icons.check_circle :
-                _selectedWeek == i ? Icons.expand_less : Icons.expand_more, color: green),
+                _lessonExpanded && _selectedWeek == i ? Icons.expand_less : Icons.expand_more, color: green),
             ]),
           ),
         ),
       ),
-      if (_selectedWeek == i) Padding(
+      if (_lessonExpanded && _selectedWeek == i) Padding(
         padding: const EdgeInsets.fromLTRB(4, 12, 4, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
