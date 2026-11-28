@@ -48,7 +48,7 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isFalse);
     await tester.enterText(find.byType(TextField), 'A boundary I want to practice');
     expect(find.text('A boundary I want to practice'), findsOneWidget);
-    expect(find.textContaining('this draft will disappear'), findsOneWidget);
+    expect(find.textContaining('Your draft and progress will disappear'), findsOneWidget);
     final practice = find.byType(CheckboxListTile).first;
     await tester.scrollUntilVisible(practice, 250,
       scrollable: find.byType(Scrollable).last);
