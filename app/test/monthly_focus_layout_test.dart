@@ -24,6 +24,18 @@ void main() {
       expect(overview[i].dx, greaterThan(overview[i - 1].dx));
     }
     expect(tester.widget<Text>(find.text('Building Boundaries')).maxLines, 1);
+    expect(tester.widget<Text>(find.text('Explore the C.A.R.E. lessons')).maxLines, 1);
+    expect(find.byKey(const ValueKey('monthly-focus-journal-1')), findsNothing);
+    final checkIn = find.byKey(const ValueKey('monthly-focus-week-1'));
+    await tester.scrollUntilVisible(checkIn, 250, scrollable: find.byType(Scrollable).last);
+    await tester.tap(checkIn);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('monthly-focus-journal-1')), findsOneWidget);
+    await tester.tap(checkIn);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('monthly-focus-journal-1')), findsNothing);
+    await tester.tap(checkIn);
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('monthly-focus-journal-1')), 250,
       scrollable: find.byType(Scrollable).last,
