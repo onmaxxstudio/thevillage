@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'growth_reference_art.dart';
+import 'boundaries_book_screen.dart';
 import 'village_plus_premium_section.dart';
 
 class GrowthStudioDashboard extends StatelessWidget {
@@ -8,10 +9,12 @@ class GrowthStudioDashboard extends StatelessWidget {
     required this.entries,
     required this.onOpenTool,
     required this.onMembership,
+    this.bookMembershipVerifier,
   });
   final List<Map<String, dynamic>> entries;
   final void Function(String) onOpenTool;
   final VoidCallback onMembership;
+  final Future<bool> Function()? bookMembershipVerifier;
   static const forest = Color(0xFF103A23);
   static const gold = Color(0xFFE6C579);
   static const cream = Color(0xFFFFFAF1);
@@ -205,8 +208,11 @@ class GrowthStudioDashboard extends StatelessWidget {
         shadowColor: const Color(0x554B391B),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _preview(context, titles[index]),
-          child: GrowthReferenceArt(
+          onTap: () => index == 0
+              ? Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => BoundariesBookScreen(membershipVerifier: bookMembershipVerifier)))
+              : _preview(context, titles[index]),
+          child: index == 0 ? _boundariesCover() : GrowthReferenceArt(
             region: regions[index],
             label: titles[index],
           ),
@@ -214,6 +220,43 @@ class GrowthStudioDashboard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _boundariesCover() => AspectRatio(
+    aspectRatio: 222 / 245,
+    child: Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xFF35644F), Color(0xFF12392D)],
+        ),
+        border: Border.all(color: gold, width: 2),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: 222, height: 245,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: const [
+              Text('ASK THE VILLAGE', textAlign: TextAlign.center, textScaler: TextScaler.noScaling,
+                style: TextStyle(color: gold, fontSize: 10, letterSpacing: 2)),
+              Spacer(),
+              Icon(Icons.spa_outlined, color: gold, size: 37),
+              SizedBox(height: 10),
+              Text('GROWTH STUDIO', textAlign: TextAlign.center, textScaler: TextScaler.noScaling,
+                style: TextStyle(color: gold, fontSize: 13, letterSpacing: 1.4)),
+              SizedBox(height: 9),
+              Text('Boundaries', textAlign: TextAlign.center, textScaler: TextScaler.noScaling,
+                style: TextStyle(fontFamily: 'VillagePlusDisplay', color: cream, fontSize: 28)),
+              Spacer(),
+              Text('LEARN · REFLECT · GROW', textAlign: TextAlign.center, textScaler: TextScaler.noScaling,
+                style: TextStyle(color: cream, fontSize: 9, letterSpacing: 1)),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
 
   void _preview(
     BuildContext context,

@@ -34,6 +34,7 @@ void main() {
                       ],
                       onOpenTool: (mode) => destination = mode,
                       onMembership: () => membershipOpened = true,
+                      bookMembershipVerifier: () async => true,
                     ),
                   ),
                 ),
@@ -87,15 +88,15 @@ void main() {
           );
           await tester.tap(find.byKey(const ValueKey('growth-book-0')));
           await tester.pumpAndSettle();
-          expect(
-            find.textContaining(
-              'This exclusive Village Plus journey is coming soon.',
-            ),
-            findsOneWidget,
-          );
-          await tester.tap(find.text('Explore current guided journals'));
+          expect(find.text('Boundaries'), findsOneWidget);
+          expect(find.byKey(const ValueKey('boundaries-book-page')), findsOneWidget);
+          final page = tester.getRect(find.byKey(const ValueKey('boundaries-book-page')));
+          await tester.tapAt(Offset(page.right - 12, page.center.dy));
+          await tester.pump(const Duration(milliseconds: 300));
           await tester.pumpAndSettle();
-          expect(destination, 'guided');
+          expect(find.text('A gentle beginning'), findsOneWidget);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
           expect(
             find.byKey(const ValueKey('growth-membership-price')),
             findsNothing,
