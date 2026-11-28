@@ -101,7 +101,7 @@ void main() {
           await tester.ensureVisible(find.byKey(const ValueKey('growth-book-1')));
           await tester.tap(find.byKey(const ValueKey('growth-book-1')));
           await tester.pumpAndSettle();
-          expect(find.text('Welcome to\\nStarting Over'), findsOneWidget);
+          expect(find.text('Welcome to\nStarting Over'), findsOneWidget);
           await tester.pageBack();
           await tester.pumpAndSettle();
           expect(
@@ -156,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('starting-over-preview-button')));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to\\nStarting Over'), findsOneWidget);
+    expect(find.text('Welcome to\nStarting Over'), findsOneWidget);
     Future<void> flip() async {
       final rect = tester.getRect(find.byKey(const ValueKey('starting-over-book-page')));
       await tester.tapAt(Offset(rect.right - 12, rect.center.dy));
