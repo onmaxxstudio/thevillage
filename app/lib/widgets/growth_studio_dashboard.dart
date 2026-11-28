@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'growth_reference_art.dart';
+import 'boundaries_book_screen.dart';
 import 'village_plus_premium_section.dart';
 
 class GrowthStudioDashboard extends StatelessWidget {
@@ -8,10 +9,12 @@ class GrowthStudioDashboard extends StatelessWidget {
     required this.entries,
     required this.onOpenTool,
     required this.onMembership,
+    this.bookMembershipVerifier,
   });
   final List<Map<String, dynamic>> entries;
   final void Function(String) onOpenTool;
   final VoidCallback onMembership;
+  final Future<bool> Function()? bookMembershipVerifier;
   static const forest = Color(0xFF103A23);
   static const gold = Color(0xFFE6C579);
   static const cream = Color(0xFFFFFAF1);
@@ -205,7 +208,10 @@ class GrowthStudioDashboard extends StatelessWidget {
         shadowColor: const Color(0x554B391B),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _preview(context, titles[index]),
+          onTap: () => index == 0
+              ? Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => BoundariesBookScreen(membershipVerifier: bookMembershipVerifier)))
+              : _preview(context, titles[index]),
           child: GrowthReferenceArt(
             region: regions[index],
             label: titles[index],
