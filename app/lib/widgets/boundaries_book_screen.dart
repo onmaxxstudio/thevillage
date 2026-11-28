@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'growth_reference_art.dart';
 
 /// The Growth Studio Boundaries book. Each reflection is stored in the
 /// signed-in member's existing private journal collection.
@@ -191,11 +190,11 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
                   ),
                   child: Container(
                     width: width,
-                    constraints: const BoxConstraints(minHeight: 650),
+                    constraints: const BoxConstraints(minHeight: 500),
                     decoration: BoxDecoration(
-                      color: _page == 0 ? forest : cream,
+                      color: cream,
                       borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: gold, width: _page == 0 ? 5 : 1),
+                      border: Border.all(color: gold),
                       boxShadow: const [BoxShadow(color: Color(0x44354B3A), blurRadius: 26, offset: Offset(8, 16))],
                     ),
                     child: _page == 0 ? _cover() : _interior(),
@@ -217,13 +216,37 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
   );
 
   // Use the exact cover already shown on the Growth Studio shelf.
-  Widget _cover() => const Padding(
-    padding: EdgeInsets.all(8),
-    child: Center(
-      child: GrowthReferenceArt(
-        region: Rect.fromLTWH(143, 728, 222, 245),
-        label: 'Boundaries book cover',
-      ),
+  Widget _cover() => Padding(
+    padding: const EdgeInsets.fromLTRB(26, 34, 26, 30),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Icons.spa_outlined, color: gold, size: 35),
+        const SizedBox(height: 18),
+        const Text('GROWTH STUDIO · GUIDED PATHWAYS',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: gold, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
+        const Text('Welcome to\nBoundaries',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontFamily: 'VillagePlusDisplay', color: forest, fontSize: 37, height: 1.13)),
+        const SizedBox(height: 18),
+        Container(width: 90, height: 2, color: gold),
+        const SizedBox(height: 22),
+        const Text(
+          'This is a quiet place to learn what your limits are, put them into words, and practice honoring them.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFF33483C), fontSize: 16, height: 1.55)),
+        const SizedBox(height: 16),
+        const Text(
+          'Move through the book at your own pace. Each page offers a short lesson, a question to reflect on, and one small step to try.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFF596C5F), fontSize: 14, height: 1.5)),
+        const SizedBox(height: 26),
+        const Text('Your needs belong here.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontFamily: 'VillagePlusDisplay', color: forest, fontSize: 23)),
+      ],
     ),
   );
 
