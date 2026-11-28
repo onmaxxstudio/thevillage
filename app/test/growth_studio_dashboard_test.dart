@@ -76,7 +76,7 @@ void main() {
             await tester.pumpAndSettle();
             if (action == 'monthly-focus' || action == 'monthly-challenge') {
               expect(find.text(action == 'monthly-focus'
-                  ? 'Monthly Focus is available to Village Plus members.'
+                  ? 'Monthly Focus is included with Village Plus.'
                   : 'Monthly Challenge is for Village Plus members.'), findsOneWidget);
               await tester.pageBack();
             } else {
