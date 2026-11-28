@@ -43,6 +43,7 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
   int _page = 0;
   bool _checking = true;
   bool _authorized = false;
+  bool _preview = false;
   bool _loading = false;
   bool _saving = false;
   String? _error;
@@ -90,7 +91,7 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
   }
 
   Future<bool> _save() async {
-    if (_page == 0 || _answer.text.trim().isEmpty) return true;
+    if (_preview || _page == 0 || _answer.text.trim().isEmpty) return true;
     final record = _entry(_page);
     if (record == null) { setState(() => _error = 'Sign in to save your reflection.'); return false; }
     setState(() { _saving = true; _error = null; });
@@ -114,7 +115,7 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
   }
 
   Future<void> _flip(int direction) async {
-    if (_moving || _loading || _saving || _page + direction < 0 || _page + direction > 14) return;
+    if (_moving || _loading || _saving || _page + direction < 0 || _page + direction > (_preview ? 2 : 14)) return;
     _moving = true;
     if (!await _save()) { _moving = false; return; }
     _turn.value = direction.toDouble();
@@ -123,7 +124,7 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
     setState(() { _page += direction; _answer.clear(); });
     _turn.value = 0;
     _moving = false;
-    await _load(_page);
+    if (!_preview) await _load(_page);
   }
 
   @override
@@ -140,13 +141,22 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
       title: const Text('Growth Studio · Boundaries', style: TextStyle(fontFamily: 'VillagePlusDisplay')),
     ),
     body: _checking ? const Center(child: CircularProgressIndicator())
-      : !_authorized ? Center(child: Padding(
+      : !_authorized && !_preview ? Center(child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.lock_outline, size: 42, color: forest),
             const SizedBox(height: 14),
             Text(_error ?? 'This book is included with Village Plus.', textAlign: TextAlign.center),
             const SizedBox(height: 12),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              key: const ValueKey('boundaries-preview-button'),
+              onPressed: () => setState(() { _preview = true; _page = 0; _error = null; }),
+              icon: const Icon(Icons.menu_book_outlined),
+              label: const Text('Preview book'),
+            ),
+            const SizedBox(height: 8),
+            const Text('See the cover and first two pages. Reflections are available to Village Plus members.', textAlign: TextAlign.center),
             TextButton(onPressed: () { setState(() => _checking = true); _checkAccess(); }, child: const Text('Check membership again')),
           ])))
       : LayoutBuilder(builder: (context, constraints) {
@@ -194,6 +204,11 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
               ),
               const SizedBox(height: 16),
               Text('${_page + 1} / 15', style: const TextStyle(color: forest, fontWeight: FontWeight.bold)),
+              if (_preview) ...[
+                const SizedBox(height: 8),
+                const Text('Preview · First two pages', style: TextStyle(color: forest)),
+                if (_page == 2) const Text('Join Village Plus to read the rest and save reflections.', textAlign: TextAlign.center, style: TextStyle(color: forest)),
+              ],
               const SizedBox(height: 8),
               const Text('Swipe the page or tap an edge to turn it.', style: TextStyle(color: forest)),
             ]),
@@ -237,13 +252,14 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
             const Text('PAUSE & REFLECT', style: TextStyle(color: forest, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
             const SizedBox(height: 7), Text(item.question, style: const TextStyle(fontSize: 14)),
             const SizedBox(height: 10),
-            if (_loading) const LinearProgressIndicator() else TextField(
+            if (_preview) const Text('Join Village Plus to write and save your reflection.')
+            else if (_loading) const LinearProgressIndicator() else TextField(
               controller: _answer, maxLines: 3, maxLength: 20000,
               decoration: const InputDecoration(hintText: 'Write your thoughts here…',
                 filled: true, fillColor: Colors.white, border: OutlineInputBorder(), counterText: ''),
             ),
             if (_saving) const LinearProgressIndicator(),
-            Align(alignment: Alignment.centerRight, child: TextButton.icon(
+            if (!_preview) Align(alignment: Alignment.centerRight, child: TextButton.icon(
               onPressed: _saving || _loading ? null : _save,
               icon: const Icon(Icons.save_outlined, size: 18), label: const Text('Save reflection'),
             )),
