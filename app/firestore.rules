@@ -177,7 +177,8 @@ service cloud.firestore {
         monthId.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') &&
         request.resource.data.keys().hasOnly([
           'topic', 'journal1', 'journal2', 'journal3', 'journal4',
-          'completedWeeks', 'updatedAt'
+          'completedWeeks', 'journalSavedWeeks',
+          'practice1', 'practice2', 'practice3', 'practice4', 'updatedAt'
         ]) &&
         request.resource.data.topic is string &&
         request.resource.data.topic.size() >= 3 &&
@@ -185,6 +186,18 @@ service cloud.firestore {
         request.resource.data.completedWeeks is list &&
         request.resource.data.completedWeeks.size() <= 4 &&
         request.resource.data.completedWeeks.hasOnly([1, 2, 3, 4]) &&
+        (!('journalSavedWeeks' in request.resource.data) ||
+          request.resource.data.journalSavedWeeks is list &&
+          request.resource.data.journalSavedWeeks.size() <= 4 &&
+          request.resource.data.journalSavedWeeks.hasOnly([1, 2, 3, 4])) &&
+        (!('practice1' in request.resource.data) || request.resource.data.practice1 is list &&
+          request.resource.data.practice1.size() <= 4 && request.resource.data.practice1.hasOnly([0, 1, 2, 3])) &&
+        (!('practice2' in request.resource.data) || request.resource.data.practice2 is list &&
+          request.resource.data.practice2.size() <= 4 && request.resource.data.practice2.hasOnly([0, 1, 2, 3])) &&
+        (!('practice3' in request.resource.data) || request.resource.data.practice3 is list &&
+          request.resource.data.practice3.size() <= 4 && request.resource.data.practice3.hasOnly([0, 1, 2, 3])) &&
+        (!('practice4' in request.resource.data) || request.resource.data.practice4 is list &&
+          request.resource.data.practice4.size() <= 4 && request.resource.data.practice4.hasOnly([0, 1, 2, 3])) &&
         (!('journal1' in request.resource.data) || request.resource.data.journal1 is string && request.resource.data.journal1.size() <= 20000) &&
         (!('journal2' in request.resource.data) || request.resource.data.journal2 is string && request.resource.data.journal2.size() <= 20000) &&
         (!('journal3' in request.resource.data) || request.resource.data.journal3 is string && request.resource.data.journal3.size() <= 20000) &&
