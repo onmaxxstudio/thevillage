@@ -120,6 +120,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('boundaries-preview-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('boundaries-book-page')), findsOneWidget);
+    expect(find.text('Welcome to\nBoundaries'), findsOneWidget);
     Future<void> flip() async {
       final rect = tester.getRect(find.byKey(const ValueKey('boundaries-book-page')));
       await tester.tapAt(Offset(rect.right - 12, rect.center.dy));
