@@ -188,7 +188,11 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
       const Text('VILLAGE PLUS  •  MONTHLY FOCUS', style: TextStyle(color: ink,
         fontWeight: FontWeight.w600, letterSpacing: 1.1, fontSize: 13)),
       const SizedBox(height: 8),
-      _heading('Building Boundaries', size: wide ? 42 : 34),
+      SizedBox(width: double.infinity, child: FittedBox(
+        fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+        child: Text('Building Boundaries', maxLines: 1, softWrap: false,
+          style: TextStyle(fontFamily: 'VillagePlusDisplay', fontWeight: FontWeight.bold,
+            fontSize: wide ? 42 : 34, color: green, height: 1.15)))),
       Container(margin: const EdgeInsets.symmetric(vertical: 9), width: 130, height: 4,
         decoration: BoxDecoration(color: gold, borderRadius: BorderRadius.circular(8))),
       const Text('A month of clarity, courage, and consistency. Learn to set, speak, and maintain healthy boundaries that protect your energy and keep you connected to what matters.',
@@ -204,8 +208,8 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
       Expanded(child: Image.asset('assets/images/monthly_focus_hero.jpg',
         height: 340, fit: BoxFit.cover)),
     ]) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Image.asset('assets/images/monthly_focus_hero.jpg', height: 190, fit: BoxFit.cover),
       _heroCopy(false),
+      Image.asset('assets/images/monthly_focus_hero.jpg', height: 140, fit: BoxFit.cover),
     ]),
   );
 
@@ -266,8 +270,63 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
     'Adjust your boundaries as you grow.',
   ];
 
+  static const lessonTeaching = [
+    'Notice the signals that a limit may be needed: resentment, exhaustion, dread, or agreeing too quickly. These feelings are information, not a verdict. Pause and ask what you have capacity for before you commit.',
+    'A clear boundary says what you can do and what you will do if a limit is crossed. Keep the words short and specific. You can be warm and firm at the same time; an explanation is optional.',
+    'People may need time to adjust to a new limit. Discomfort does not mean your boundary is wrong. Repeat it calmly, follow through on the action within your control, and seek support if a conversation feels unsafe.',
+    'A useful boundary can change as your needs and circumstances change. Review what gave you more peace, what felt too rigid, and where you need support. Progress is in practicing, adjusting, and trying again.',
+  ];
+  static const lessonExamples = [
+    'Example: “I need to check my schedule before I say yes.”',
+    'Example: “I can talk tonight for 20 minutes, then I need to rest.”',
+    'Example: “If the conversation becomes insulting, I will pause it and come back later.”',
+    'Example: “That limit helped last month; I need a different arrangement now.”',
+  ];
+  static const extraPrompts = <List<String>>[
+    [
+      'When do I feel most drained after saying yes?',
+      'What sensations or emotions tell me I need a pause?',
+      'Whose expectations am I carrying as if they are my responsibility?',
+      'What is one small limit I could notice without changing anything yet?',
+    ],
+    [
+      'What do I need more of: time, privacy, respect, help, or rest?',
+      'What sentence could state that need without apologizing for it?',
+      'Which part of my request is within my control?',
+      'What fear comes up when I imagine saying it out loud?',
+    ],
+    [
+      'How did I feel before, during, and after I held my limit?',
+      'What reaction from someone else was hardest for me to tolerate?',
+      'What can I say if I need to repeat my boundary?',
+      'Who or what helps me stay grounded when a conversation is difficult?',
+    ],
+    [
+      'Which boundary gave me more room to breathe this month?',
+      'Where was I too rigid, or where do I need a firmer limit?',
+      'What support would make this practice sustainable?',
+      'What will I revisit in two weeks, and how will I know it is working?',
+    ],
+  ];
+
+  Widget _careOverview() => _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _heading('C.A.R.E. at a glance', size: 28),
+    const SizedBox(height: 6),
+    const Text('Four steps for building boundaries. Tap a letter below to open its lesson.',
+      style: TextStyle(color: ink, height: 1.4)),
+    const SizedBox(height: 14),
+    for (var i = 0; i < 4; i++) Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${lessonLetters[i]}  ', style: const TextStyle(
+          fontFamily: 'VillagePlusDisplay', fontSize: 22, fontWeight: FontWeight.bold, color: green)),
+        Expanded(child: Text('${lessonWords[i]} — ${lessonDescriptions[i]}',
+          style: const TextStyle(color: ink, height: 1.4))),
+      ])),
+  ]), color: pale);
+
   Widget _lessonPath() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    _heading('The C.A.R.E. Path', size: 30),
+    _heading('Explore the C.A.R.E. lessons', size: 28),
     const SizedBox(height: 5),
     const Text('Tap each letter to explore its lesson. Move at your own pace.',
       style: TextStyle(color: ink, height: 1.4)),
@@ -323,6 +382,11 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
             ],
             Text(weeks[i].intention, style: const TextStyle(color: ink, height: 1.45)),
             const SizedBox(height: 12),
+            Text(lessonTeaching[i], style: const TextStyle(color: ink, height: 1.5)),
+            const SizedBox(height: 12),
+            Text(lessonExamples[i], style: const TextStyle(color: green,
+              fontWeight: FontWeight.w600, height: 1.45)),
+            const SizedBox(height: 12),
             Text(weeks[i].thought, style: const TextStyle(color: ink, height: 1.45)),
           ])),
           const SizedBox(height: 12),
@@ -339,16 +403,24 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
     Row(children: [const Icon(Icons.menu_book_outlined, color: green), const SizedBox(width: 9),
       Expanded(child: _heading('Journal Reflection'))]),
     const SizedBox(height: 13),
-    Text('Week ${_selectedWeek + 1}  •  Reflection Prompt',
+    Text('Lesson ${_selectedWeek + 1}  •  Reflection prompts',
       style: const TextStyle(color: ink, fontSize: 17)),
     const SizedBox(height: 8),
     Container(width: double.infinity, padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(color: softGreen, borderRadius: BorderRadius.circular(13)),
       child: Text('“${weeks[_selectedWeek].journal}”',
         style: const TextStyle(fontStyle: FontStyle.italic, color: ink, height: 1.4))),
-    const SizedBox(height: 14),
+    const SizedBox(height: 12),
+    for (var i = 0; i < extraPrompts[_selectedWeek].length; i++) Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text('${i + 2}. ${extraPrompts[_selectedWeek][i]}',
+        style: const TextStyle(color: ink, height: 1.4))),
+    const SizedBox(height: 8),
+    const Text('Write about any prompts that speak to you. Your entry stays private.',
+      style: TextStyle(color: ink, fontSize: 13)),
+    const SizedBox(height: 12),
     TextField(key: ValueKey('monthly-focus-journal-${_selectedWeek + 1}'),
-      controller: _entries[_selectedWeek], maxLength: 1000, minLines: 4, maxLines: 6,
+      controller: _entries[_selectedWeek], maxLength: 4000, minLines: 5, maxLines: 10,
       decoration: InputDecoration(hintText: 'Write your thoughts here...',
         filled: true, fillColor: cream, border: OutlineInputBorder(borderRadius: BorderRadius.circular(13)))),
     if (!_authorized) const Padding(
@@ -456,8 +528,9 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
             if (_preview && !_authorized) Padding(padding: const EdgeInsets.only(bottom: 12),
               child: _panel(const Text('Preview only · Explore all four weeks. Private journal saving and progress are available with Village Plus.',
                 style: TextStyle(color: green)))),
-            _hero(wide),
+            _careOverview(),
             const SizedBox(height: 14),
+            _hero(wide),
             const SizedBox(height: 20),
             _lessonPath(),
             const SizedBox(height: 12),
