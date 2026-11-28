@@ -55,7 +55,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(week4);
       await tester.pumpAndSettle();
-      expect(find.text('Week 4: Build a gentler rhythm'), findsOneWidget);
+      expect(find.text('Evolve'), findsOneWidget);
+      expect(find.text('Build a gentler rhythm'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
