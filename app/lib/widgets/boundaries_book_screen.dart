@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'growth_reference_art.dart';
 
 /// The Growth Studio Boundaries book. Each reflection is stored in the
 /// signed-in member's existing private journal collection.
@@ -200,25 +201,15 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
         }),
   );
 
-  Widget _cover() => Padding(
-    padding: const EdgeInsets.all(28),
-    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      const Text('ASK THE VILLAGE', style: TextStyle(color: gold, letterSpacing: 3, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 45),
-      const Icon(Icons.spa_outlined, color: gold, size: 78),
-      const SizedBox(height: 32),
-      const Text('GROWTH STUDIO', style: TextStyle(color: gold, letterSpacing: 3, fontSize: 16)),
-      const SizedBox(height: 12),
-      const Text('Boundaries', textAlign: TextAlign.center,
-        style: TextStyle(fontFamily: 'VillagePlusDisplay', color: cream, fontSize: 52, height: 1.1)),
-      const SizedBox(height: 25),
-      Container(width: 105, height: 2, color: gold),
-      const SizedBox(height: 25),
-      const Text('Learn · Reflect · Grow', style: TextStyle(color: cream, fontSize: 17)),
-      const SizedBox(height: 45),
-      const Text('Find your voice. Make room for your needs.', textAlign: TextAlign.center,
-        style: TextStyle(color: cream, fontStyle: FontStyle.italic, fontSize: 16)),
-    ]),
+  // Use the exact cover already shown on the Growth Studio shelf.
+  Widget _cover() => const Padding(
+    padding: EdgeInsets.all(8),
+    child: Center(
+      child: GrowthReferenceArt(
+        region: Rect.fromLTWH(143, 728, 222, 245),
+        label: 'Boundaries book cover',
+      ),
+    ),
   );
 
   Widget _interior() {
