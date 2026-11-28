@@ -1,4 +1,5 @@
 import 'package:ask_the_village/widgets/growth_studio_dashboard.dart';
+import 'package:ask_the_village/widgets/boundaries_book_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -106,4 +107,34 @@ void main() {
       );
     }
   }
+  testWidgets('Non-member can preview cover and two pages without a journal', (tester) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(home: BoundariesBookScreen(
+      membershipVerifier: () async => false,
+    )));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('boundaries-preview-button')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('boundaries-preview-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('boundaries-book-page')), findsOneWidget);
+    Future<void> flip() async {
+      final rect = tester.getRect(find.byKey(const ValueKey('boundaries-book-page')));
+      await tester.tapAt(Offset(rect.right - 12, rect.center.dy));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+    await flip();
+    expect(find.text('A gentle beginning'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await flip();
+    expect(find.text('What is a boundary?'), findsOneWidget);
+    await flip();
+    expect(find.text('What is a boundary?'), findsOneWidget);
+    expect(find.textContaining('Join Village Plus to read the rest'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
