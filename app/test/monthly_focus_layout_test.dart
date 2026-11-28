@@ -41,7 +41,9 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.textContaining('When do I feel most drained after saying yes?'), findsOneWidget);
-    expect(find.text('Save Reflection'), findsNothing);
+    expect(find.text('Save requires Village Plus'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(find.ancestor(
+      of: find.text('Save requires Village Plus'), matching: find.byType(OutlinedButton))).onPressed, isNull);
     expect(find.text('Mark Week Complete'), findsNothing);
     expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isFalse);
     await tester.enterText(find.byType(TextField), 'A boundary I want to practice');
@@ -56,7 +58,8 @@ void main() {
     await tester.tap(practice);
     await tester.pumpAndSettle();
     expect(tester.widget<CheckboxListTile>(practice).value, isTrue);
-    expect(find.textContaining('Preview checks are temporary'), findsOneWidget);
+    expect(find.text('5%'), findsOneWidget);
+    expect(find.textContaining('Preview checks and progress reset'), findsOneWidget);
   });
   for (final width in [320.0, 390.0, 768.0, 1280.0]) {
     testWidgets('Monthly Focus fits at $width and keeps every week accessible', (tester) async {
