@@ -90,7 +90,9 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Boundaries'), findsOneWidget);
           expect(find.byKey(const ValueKey('boundaries-book-page')), findsOneWidget);
-          await tester.drag(find.byKey(const ValueKey('boundaries-book-page')), const Offset(-220, 0));
+          final page = tester.getRect(find.byKey(const ValueKey('boundaries-book-page')));
+          await tester.tapAt(Offset(page.right - 12, page.center.dy));
+          await tester.pump(const Duration(milliseconds: 300));
           await tester.pumpAndSettle();
           expect(find.text('A gentle beginning'), findsOneWidget);
           await tester.pageBack();
