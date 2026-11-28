@@ -309,21 +309,37 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
     ],
   ];
 
-  Widget _careOverview() => _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _careOverview() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     _heading('C.A.R.E. at a glance', size: 28),
     const SizedBox(height: 6),
     const Text('Four steps for building boundaries. Tap a letter below to open its lesson.',
       style: TextStyle(color: ink, height: 1.4)),
-    const SizedBox(height: 14),
-    for (var i = 0; i < 4; i++) Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${lessonLetters[i]}  ', style: const TextStyle(
-          fontFamily: 'VillagePlusDisplay', fontSize: 22, fontWeight: FontWeight.bold, color: green)),
-        Expanded(child: Text('${lessonWords[i]} — ${lessonDescriptions[i]}',
-          style: const TextStyle(color: ink, height: 1.4))),
-      ])),
-  ]), color: pale);
+    const SizedBox(height: 20),
+    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < 4; i++) Expanded(
+        child: Padding(
+          key: ValueKey('care-overview-${i + 1}'),
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Column(children: [
+            Container(width: 54, height: 54,
+              decoration: BoxDecoration(color: pale, shape: BoxShape.circle,
+                border: Border.all(color: gold, width: 1.5)),
+              child: Icon([Icons.menu_book_outlined, Icons.edit_outlined,
+                Icons.track_changes, Icons.bar_chart][i], color: green, size: 28)),
+            const SizedBox(height: 8),
+            Text(lessonWords[i], maxLines: 2, textAlign: TextAlign.center,
+              style: const TextStyle(fontFamily: 'VillagePlusDisplay',
+                fontSize: 16, fontWeight: FontWeight.bold, color: green, height: 1.1)),
+            const SizedBox(height: 4),
+            Text(['Notice your limits', 'Speak your needs',
+              'Hold your boundary', 'Grow with practice'][i],
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: ink, fontSize: 11, height: 1.25)),
+          ]),
+        ),
+      ),
+    ]),
+  ]);
 
   Widget _lessonPath() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     _heading('Explore the C.A.R.E. lessons', size: 28),
