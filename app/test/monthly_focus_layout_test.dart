@@ -16,10 +16,13 @@ void main() {
     await tester.tap(find.text('Preview Monthly Focus'));
     await tester.pumpAndSettle();
     expect(find.text('Building Boundaries'), findsOneWidget);
+    expect(find.text('C.A.R.E. at a glance'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('Building Boundaries')).maxLines, 1);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('monthly-focus-journal-1')), 250,
       scrollable: find.byType(Scrollable).last,
     );
+    expect(find.textContaining('When do I feel most drained after saying yes?'), findsOneWidget);
     expect(find.text('Save Reflection'), findsNothing);
     expect(find.text('Mark Week Complete'), findsNothing);
     expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isFalse);
