@@ -17,6 +17,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Building Boundaries'), findsOneWidget);
     expect(find.text('C.A.R.E. at a glance'), findsOneWidget);
+    final overview = List.generate(4, (i) =>
+      tester.getTopLeft(find.byKey(ValueKey('care-overview-${i + 1}'))));
+    expect(overview.map((point) => point.dy).toSet(), hasLength(1));
+    for (var i = 1; i < overview.length; i++) {
+      expect(overview[i].dx, greaterThan(overview[i - 1].dx));
+    }
     expect(tester.widget<Text>(find.text('Building Boundaries')).maxLines, 1);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('monthly-focus-journal-1')), 250,
