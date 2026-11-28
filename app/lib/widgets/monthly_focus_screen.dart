@@ -595,8 +595,11 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.lock_outline, size: 42, color: green),
           const SizedBox(height: 14),
-          Text(_error ?? 'Monthly Focus is included with Village Plus.',
+          const Text('Monthly Focus is included with Village Plus.',
             textAlign: TextAlign.center),
+          if (_error != null) Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_error!, textAlign: TextAlign.center)),
           const SizedBox(height: 24),
           FilledButton.icon(
             key: const ValueKey('monthly-focus-preview-button'),
