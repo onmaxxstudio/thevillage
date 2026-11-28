@@ -29,6 +29,12 @@ const {doc, setDoc, getDoc, getDocs, collection, serverTimestamp} = require('fir
     await assertFails(setDoc(ref, {...entry, journal1: 'x'.repeat(20001)}));
     await assertFails(setDoc(ref, {...entry, public: true}));
     await assertFails(setDoc(ref, {...entry, completedWeeks: [5]}));
+    await assertFails(setDoc(ref, {...entry, practice1: [4]}));
+    await assertFails(setDoc(ref, {...entry, journalSavedWeeks: [5]}));
+    await assertSucceeds(setDoc(ref, {practice1: [0, 2], updatedAt: serverTimestamp()}, {merge: true}));
+    await assertSucceeds(setDoc(ref, {journalSavedWeeks: [1], updatedAt: serverTimestamp()}, {merge: true}));
+    if ((await getDoc(doc(secondDevice, path))).data().practice1.length !== 2)
+      throw Error('Practice actions did not persist across devices');
     await assertFails(setDoc(doc(member, 'users/member/monthlyFocus/invalid-month'), entry));
     await assertSucceeds(setDoc(ref, {journal2: 'More reflection', updatedAt: serverTimestamp()}, {merge: true}));
     if ((await getDoc(doc(secondDevice, path))).data().journal1 !== entry.journal1)

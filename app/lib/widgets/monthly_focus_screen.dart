@@ -58,6 +58,8 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
   final _entries = List.generate(4, (_) => TextEditingController());
   final _scrollController = ScrollController();
   final _completed = <int>{};
+  final _journalSaved = <int>{};
+  final _practice = List.generate(4, (_) => <int>{});
   final _saving = <int>{};
   int? _savedWeek;
   int _selectedWeek = 0;
@@ -107,8 +109,18 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
         _entries[i].text = (data['journal${i + 1}'] as String?) ?? '';
       }
       final completed = (data['completedWeeks'] as List<dynamic>?) ?? [];
+      final saved = (data['journalSavedWeeks'] as List<dynamic>?) ?? [];
+      final practices = List.generate(4, (i) =>
+        ((data['practice${i + 1}'] as List<dynamic>?) ?? [])
+          .whereType<int>().where((n) => n >= 0 && n < 4).toSet());
       setState(() {
         _completed.addAll(completed.whereType<int>().where((n) => n >= 1 && n <= 4));
+        _journalSaved.addAll(saved.whereType<int>().where((n) => n >= 1 && n <= 4));
+        for (var i = 0; i < 4; i++) {
+          _practice[i]..clear()..addAll(practices[i]);
+          // Entries saved before activity tracking were introduced still count.
+          if (_entries[i].text.trim().isNotEmpty) _journalSaved.add(i + 1);
+        }
         _loading = false;
       });
     } catch (_) {
@@ -119,23 +131,77 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
     }
   }
 
-  Future<void> _save(int week, {bool markComplete = false}) async {
+  int get _activityCount => List.generate(4, (i) => _completed.contains(i + 1)
+    ? 5 : _practice[i].length + (_journalSaved.contains(i + 1) ? 1 : 0))
+      .fold(0, (sum, count) => sum + count);
+
+  Future<void> _togglePractice(int week, int item, bool checked) async {
+    if (_saving.contains(week)) return;
+    final actions = _practice[week - 1];
+    setState(() {
+      if (checked) { actions.add(item); } else { actions.remove(item); }
+      _error = null;
+    });
+    if (!_authorized) return; // Preview progress lasts only until this page closes.
+    final nextCompleted = {..._completed};
+    if (actions.length == 4 && _journalSaved.contains(week)) {
+      nextCompleted.add(week);
+    } else {
+      nextCompleted.remove(week);
+    }
     final record = _record;
     if (record == null) {
-      setState(() => _error = 'Sign in to save your private reflections.');
+      setState(() {
+        if (checked) { actions.remove(item); } else { actions.add(item); }
+        _error = 'Sign in to save your progress.';
+      });
+      return;
+    }
+    setState(() => _saving.add(week));
+    try {
+      await record.set({
+        'topic': 'Building Boundaries',
+        'completedWeeks': nextCompleted.toList()..sort(),
+        'practice$week': actions.toList()..sort(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (mounted) setState(() => _completed..clear()..addAll(nextCompleted));
+    } catch (_) {
+      if (mounted) setState(() {
+        if (checked) { actions.remove(item); } else { actions.add(item); }
+        _error = 'Practice could not be saved. Please try again.';
+      });
+    } finally {
+      if (mounted) setState(() => _saving.remove(week));
+    }
+  }
+
+  Future<void> _save(int week) async {
+    final record = _record;
+    if (record == null) {
+      setState(() => _error = 'Sign in with Village Plus to save your private reflections.');
       return;
     }
     setState(() { _saving.add(week); _savedWeek = null; _error = null; });
     try {
+      final entry = _entries[week - 1].text.trim();
+      final nextSaved = {..._journalSaved};
+      if (entry.isEmpty) { nextSaved.remove(week); } else { nextSaved.add(week); }
       final nextCompleted = {..._completed};
-      if (markComplete) nextCompleted.add(week);
+      if (_practice[week - 1].length == 4 && entry.isNotEmpty) {
+        nextCompleted.add(week);
+      } else {
+        nextCompleted.remove(week);
+      }
       await record.set({
         'topic': 'Building Boundaries',
-        'journal$week': _entries[week - 1].text.trim(),
+        'journal$week': entry,
+        'journalSavedWeeks': nextSaved.toList()..sort(),
         'completedWeeks': nextCompleted.toList()..sort(),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (mounted) setState(() {
+        _journalSaved..clear()..addAll(nextSaved);
         _completed..clear()..addAll(nextCompleted);
         _savedWeek = week;
       });
@@ -156,7 +222,6 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
   static const ink = Color(0xFF133B29);
   static const border = Color(0xFFE0D4BC);
   static const softGreen = Color(0xFFE6EBD5);
-  final _practiceChecked = <int>{};
   int _section = 0;
 
   Widget _heading(String value, {double size = 26}) => Text(value,
@@ -235,11 +300,14 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
   ]));
 
   Widget _progressCard() {
-    final progress = _completed.length / 4;
+    final progress = _activityCount / 20;
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Your Monthly Progress', style: TextStyle(
         fontFamily: 'VillagePlusDisplay', fontSize: 25,
         fontWeight: FontWeight.bold, color: cream)),
+      const SizedBox(height: 4),
+      Text('$_activityCount of 20 actions complete${_authorized ? '' : ' · preview only'}',
+        style: const TextStyle(color: cream, fontSize: 13)),
       const SizedBox(height: 16),
       Row(children: [
         SizedBox(width: 112, height: 112, child: Stack(alignment: Alignment.center, children: [
@@ -254,7 +322,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
               Icon(_completed.contains(i) ? Icons.check_circle : Icons.radio_button_unchecked,
                 color: _completed.contains(i) ? gold : cream, size: 21),
               const SizedBox(width: 9),
-              Flexible(child: Text('Week $i${_completed.contains(i) ? ' Complete' : ''}',
+              Flexible(child: Text('Lesson $i · ${_completed.contains(i) ? 5 : _practice[i - 1].length + (_journalSaved.contains(i) ? 1 : 0)}/5',
                 style: const TextStyle(color: cream))),
             ])),
         ])),
@@ -365,7 +433,6 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
             } else {
               _selectedWeek = i;
               _lessonExpanded = true;
-              _practiceChecked.clear();
             }
           }),
           child: Container(
@@ -442,7 +509,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
       child: Text('${i + 2}. ${extraPrompts[_selectedWeek][i]}',
         style: const TextStyle(color: ink, height: 1.4))),
     const SizedBox(height: 8),
-    const Text('Write about any prompts that speak to you. Your entry stays private.',
+    const Text('Write about any prompts that speak to you. Village Plus entries are private.',
       style: TextStyle(color: ink, fontSize: 13)),
     const SizedBox(height: 12),
     TextField(key: ValueKey('monthly-focus-journal-${_selectedWeek + 1}'),
@@ -451,17 +518,17 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
         filled: true, fillColor: cream, border: OutlineInputBorder(borderRadius: BorderRadius.circular(13)))),
     if (!_authorized) const Padding(
       padding: EdgeInsets.only(bottom: 8),
-      child: Text('Preview entry · You can write here, but this draft will disappear when you leave. Join Village Plus to save private reflections.',
-        style: TextStyle(color: ink, fontSize: 12)),
+      child: Text('Preview only · Your draft and progress will disappear when you leave. Sign in with Village Plus to save.',
+        style: TextStyle(color: ink, fontSize: 13)),
     ),
     if (_savedWeek == _selectedWeek + 1)
       const Text('Saved to your private journal.', style: TextStyle(color: green)),
-    if (_authorized) Align(alignment: Alignment.centerRight, child: Wrap(spacing: 8, runSpacing: 7, children: [
-      OutlinedButton.icon(onPressed: _saving.isNotEmpty || _loading ? null : () => _save(_selectedWeek + 1),
-        icon: const Icon(Icons.save_outlined), label: const Text('Save Reflection')),
-      FilledButton.icon(onPressed: _saving.isNotEmpty || _loading ? null : () => _save(_selectedWeek + 1, markComplete: true),
-        icon: const Icon(Icons.check_circle_outline),
-        label: Text(_completed.contains(_selectedWeek + 1) ? 'Completed' : 'Mark Week Complete')),
+    Align(alignment: Alignment.centerRight, child: Wrap(spacing: 8, runSpacing: 7, children: [
+      OutlinedButton.icon(onPressed: !_authorized || _saving.isNotEmpty || _loading ? null : () => _save(_selectedWeek + 1),
+        icon: const Icon(Icons.save_outlined),
+        label: Text(_authorized ? 'Save Reflection' : 'Save requires Village Plus')),
+      if (_authorized && _completed.contains(_selectedWeek + 1))
+        const Chip(label: Text('Lesson complete')),
     ])),
   ]));
 
@@ -477,15 +544,16 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
       'Reflect on how it felt and what you learned.',
     ].indexed) CheckboxListTile(
       dense: true, contentPadding: EdgeInsets.zero,
-      value: _practiceChecked.contains(index),
-      onChanged: (v) => setState(() { if (v == true) { _practiceChecked.add(index); } else { _practiceChecked.remove(index); } }),
+      value: _practice[_selectedWeek].contains(index),
+      onChanged: _saving.contains(_selectedWeek + 1) ? null :
+        (v) => _togglePractice(_selectedWeek + 1, index, v == true),
       title: Text(label, style: const TextStyle(color: ink, fontSize: 13)),
       controlAffinity: ListTileControlAffinity.leading,
       activeColor: green,
     ),
-    if (!_authorized) const Text('Preview checks are temporary and reset when you leave this page or change weeks.',
+    if (!_authorized) const Text('Preview checks and progress reset when you leave this page.',
       style: TextStyle(fontSize: 12, color: ink)),
-    if (_authorized) const Text('Use Mark Week Complete to save your weekly progress.',
+    if (_authorized) const Text('Each check saves automatically. Save a journal entry and complete all four checks to finish this lesson.',
       style: TextStyle(fontSize: 12, color: ink)),
   ]));
 
@@ -552,7 +620,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
           child: ListView(controller: _scrollController,
             padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 6, wide ? 24 : 16, 42), children: [
             if (_preview && !_authorized) Padding(padding: const EdgeInsets.only(bottom: 12),
-              child: _panel(const Text('Preview only · Explore all four weeks. Private journal saving and progress are available with Village Plus.',
+              child: _panel(const Text('Preview only · You can try the lessons, but progress and journal drafts reset when you leave. Saving requires Village Plus.',
                 style: TextStyle(color: green)))),
             _careOverview(),
             const SizedBox(height: 14),
