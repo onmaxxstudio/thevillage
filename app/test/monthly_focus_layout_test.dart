@@ -15,7 +15,7 @@ void main() {
     expect(find.text('Building Boundaries'), findsNothing);
     final previewButton = find.byKey(const ValueKey('monthly-focus-preview-button'));
     expect(previewButton, findsOneWidget);
-    expect(find.ancestor(of: previewButton, matching: find.byType(FilledButton)), findsOneWidget);
+    expect(tester.widget<FilledButton>(previewButton), isA<FilledButton>());
     expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
     await tester.tap(previewButton);
     await tester.pumpAndSettle();
