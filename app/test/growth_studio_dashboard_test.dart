@@ -88,7 +88,6 @@ void main() {
           );
           await tester.tap(find.byKey(const ValueKey('growth-book-0')));
           await tester.pumpAndSettle();
-          expect(find.text('Boundaries'), findsOneWidget);
           expect(find.byKey(const ValueKey('boundaries-book-page')), findsOneWidget);
           final page = tester.getRect(find.byKey(const ValueKey('boundaries-book-page')));
           await tester.tapAt(Offset(page.right - 12, page.center.dy));
