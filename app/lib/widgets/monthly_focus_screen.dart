@@ -313,6 +313,14 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
             const SizedBox(height: 10),
             _heading(weeks[i].title, size: 26),
             const SizedBox(height: 8),
+            if (i == 0) ...[
+              const Text('What is a boundary?', style: TextStyle(
+                color: green, fontWeight: FontWeight.bold, fontSize: 17)),
+              const SizedBox(height: 5),
+              const Text('A boundary is a clear limit around what you can do, accept, or share. It protects your time, energy, values, and peace. It describes your own actions rather than controlling someone else’s response.',
+                style: TextStyle(color: ink, height: 1.45)),
+              const SizedBox(height: 12),
+            ],
             Text(weeks[i].intention, style: const TextStyle(color: ink, height: 1.45)),
             const SizedBox(height: 12),
             Text(weeks[i].thought, style: const TextStyle(color: ink, height: 1.45)),
