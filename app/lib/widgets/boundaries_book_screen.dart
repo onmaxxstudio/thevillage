@@ -46,6 +46,7 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
   bool _saving = false;
   String? _error;
   bool _moving = false;
+  double _dragDistance = 0;
 
   DocumentReference<Map<String, dynamic>>? _entry(int page) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -155,9 +156,15 @@ class _BoundariesBookScreenState extends State<BoundariesBookScreen> {
               GestureDetector(
                 key: const ValueKey('boundaries-book-page'),
                 behavior: HitTestBehavior.translucent,
+                onHorizontalDragStart: (_) => _dragDistance = 0,
+                onHorizontalDragUpdate: (details) => _dragDistance += details.primaryDelta ?? 0,
                 onHorizontalDragEnd: (details) {
                   final velocity = details.primaryVelocity ?? 0;
-                  if (velocity.abs() > 180) _flip(velocity < 0 ? 1 : -1);
+                  final travel = _dragDistance;
+                  _dragDistance = 0;
+                  if (travel.abs() > 45 || velocity.abs() > 180) {
+                    _flip((travel.abs() > 45 ? travel : velocity) < 0 ? 1 : -1);
+                  }
                 },
                 onTapUp: (details) {
                   final x = details.localPosition.dx;
