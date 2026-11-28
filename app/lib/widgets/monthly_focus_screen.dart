@@ -257,34 +257,83 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
     ]), color: green);
   }
 
-  Widget _journeyCard() => _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _heading('Your 4-Week Journey'),
-    const SizedBox(height: 14),
-    for (var i = 0; i < weeks.length; i++) Padding(
-      padding: const EdgeInsets.only(bottom: 8), child: Material(
-        color: _selectedWeek == i ? softGreen : pale,
-        borderRadius: BorderRadius.circular(17),
-        child: InkWell(key: ValueKey('monthly-focus-week-${i + 1}'),
-          borderRadius: BorderRadius.circular(17),
-          onTap: () => setState(() { _selectedWeek = i; _practiceChecked.clear(); }),
-          child: Container(padding: const EdgeInsets.all(11),
-            decoration: BoxDecoration(border: Border.all(color: border), borderRadius: BorderRadius.circular(17)),
+  static const lessonWords = ['Check in', 'Ask clearly', 'Reinforce', 'Evolve'];
+  static const lessonLetters = ['C', 'A', 'R', 'E'];
+  static const lessonDescriptions = [
+    'Notice where your energy and limits need attention.',
+    'Put your needs into clear, kind words.',
+    'Practice holding a limit when it feels uncomfortable.',
+    'Adjust your boundaries as you grow.',
+  ];
+
+  Widget _lessonPath() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    _heading('The C.A.R.E. Path', size: 30),
+    const SizedBox(height: 5),
+    const Text('Tap each letter to explore its lesson. Move at your own pace.',
+      style: TextStyle(color: ink, height: 1.4)),
+    const SizedBox(height: 16),
+    for (var i = 0; i < weeks.length; i++) ...[
+      Material(
+        color: _selectedWeek == i ? softGreen : cream,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          key: ValueKey('monthly-focus-week-${i + 1}'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => setState(() {
+            _selectedWeek = i;
+            _practiceChecked.clear();
+          }),
+          child: Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(border: Border.all(color: _selectedWeek == i ? gold : border),
+              borderRadius: BorderRadius.circular(20)),
             child: Row(children: [
-              CircleAvatar(radius: 27, backgroundColor: cream,
-                child: Icon([Icons.eco_outlined, Icons.campaign_outlined, Icons.shield_outlined, Icons.self_improvement][i],
-                  color: green)),
-              const SizedBox(width: 12),
+              Container(width: 54, height: 54, alignment: Alignment.center,
+                decoration: const BoxDecoration(color: green, shape: BoxShape.circle),
+                child: Text(lessonLetters[i], style: const TextStyle(color: cream,
+                  fontFamily: 'VillagePlusDisplay', fontSize: 29, fontWeight: FontWeight.bold))),
+              const SizedBox(width: 13),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _heading('Week ${i + 1}: ${weeks[i].title}', size: 17),
-                const SizedBox(height: 3),
-                Text(weeks[i].intention, style: const TextStyle(fontSize: 12, color: ink)),
+                _heading(lessonWords[i], size: 21),
+                Text('Lesson ${i + 1} · ${lessonDescriptions[i]}',
+                  style: const TextStyle(color: ink, height: 1.3, fontSize: 13)),
               ])),
-              Icon(_completed.contains(i + 1) ? Icons.check_circle : Icons.chevron_right,
-                color: green),
-            ])),
+              Icon(_completed.contains(i + 1) ? Icons.check_circle :
+                _selectedWeek == i ? Icons.expand_less : Icons.expand_more, color: green),
+            ]),
           ),
-      )),
-  ]));
+        ),
+      ),
+      if (_selectedWeek == i) Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('LESSON ${i + 1} · ${lessonLetters[i]} IS FOR ${lessonWords[i].toUpperCase()}',
+              style: const TextStyle(color: ink, fontWeight: FontWeight.bold, letterSpacing: 1)),
+            const SizedBox(height: 10),
+            _heading(weeks[i].title, size: 26),
+            const SizedBox(height: 8),
+            if (i == 0) ...[
+              const Text('What is a boundary?', style: TextStyle(
+                color: green, fontWeight: FontWeight.bold, fontSize: 17)),
+              const SizedBox(height: 5),
+              const Text('A boundary is a clear limit around what you can do, accept, or share. It protects your time, energy, values, and peace. It describes your own actions rather than controlling someone else’s response.',
+                style: TextStyle(color: ink, height: 1.45)),
+              const SizedBox(height: 12),
+            ],
+            Text(weeks[i].intention, style: const TextStyle(color: ink, height: 1.45)),
+            const SizedBox(height: 12),
+            Text(weeks[i].thought, style: const TextStyle(color: ink, height: 1.45)),
+          ])),
+          const SizedBox(height: 12),
+          _practiceCard(),
+          const SizedBox(height: 12),
+          _journalCard(),
+        ]),
+      ),
+      const SizedBox(height: 9),
+    ],
+  ]);
 
   Widget _journalCard() => _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(children: [const Icon(Icons.menu_book_outlined, color: green), const SizedBox(width: 9),
@@ -409,29 +458,11 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
                 style: TextStyle(color: green)))),
             _hero(wide),
             const SizedBox(height: 14),
-            Row(children: [
-              _feature(Icons.menu_book_outlined, 'Learn', 'Understand the topic'),
-              _feature(Icons.edit_outlined, 'Reflect', 'Journal & process'),
-              _feature(Icons.track_changes, 'Practice', 'Take weekly action'),
-              _feature(Icons.bar_chart, 'Grow', 'Build lasting change'),
-            ]),
             const SizedBox(height: 20),
-            pair(_focusCard(), _progressCard()),
-            const SizedBox(height: 16),
-            _sectionTabs(wide),
-            const SizedBox(height: 16),
-            pair(_journeyCard(), _journalCard()),
-            const SizedBox(height: 16),
-            pair(_practiceCard(), _insightCard()),
-            const SizedBox(height: 16),
-            _panel(Row(children: [const Icon(Icons.flag_outlined, color: green),
-              const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _heading('Month’s Goal', size: 21),
-                const Text('End this month with greater clarity, stronger boundaries, and more peace in your daily life.',
-                  style: TextStyle(color: ink, height: 1.4)),
-              ])), const SizedBox(width: 8),
-              if (_authorized) OutlinedButton(onPressed: () => setState(() => _section = 1),
-                child: const Text('Set My Intention'))])),
+            _lessonPath(),
+            const SizedBox(height: 12),
+            _progressCard(),
+            const SizedBox(height: 18),
             if (_loading) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
             if (_error != null) Padding(padding: const EdgeInsets.all(12),
               child: Text(_error!, style: const TextStyle(color: Colors.red))),
