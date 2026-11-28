@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'growth_reference_art.dart';
 import 'boundaries_book_screen.dart';
 import 'starting_over_book_screen.dart';
+import 'finding_myself_book_screen.dart';
 import 'village_plus_premium_section.dart';
 
 class GrowthStudioDashboard extends StatelessWidget {
@@ -215,7 +216,8 @@ class GrowthStudioDashboard extends StatelessWidget {
               : index == 1
                   ? Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => StartingOverBookScreen(membershipVerifier: bookMembershipVerifier)))
-                  : _preview(context, titles[index]),
+                  : Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => FindingMyselfBookScreen(membershipVerifier: bookMembershipVerifier))),
           child: GrowthReferenceArt(
             region: regions[index],
             label: titles[index],
