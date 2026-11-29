@@ -20,5 +20,12 @@ void main() {
     expect(find.textContaining('Village Plus members'), findsOneWidget);
     expect(find.text(novemberChallenge.first.action), findsNothing);
     expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('monthly-challenge-preview-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('30 Days of Choosing Yourself'), findsOneWidget);
+    expect(find.text(novemberChallenge.first.action), findsOneWidget);
+    expect(find.text(novemberChallenge[1].action), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Mark day complete'), findsNothing);
   });
 }

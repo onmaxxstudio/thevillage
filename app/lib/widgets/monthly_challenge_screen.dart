@@ -55,7 +55,7 @@ class _MonthlyChallengeScreenState extends State<MonthlyChallengeScreen> {
   final _journal = TextEditingController();
   final _records = <int, Map<String, dynamic>>{};
   int _selected = 1;
-  bool _checking = true, _member = false, _saving = false;
+  bool _checking = true, _member = false, _saving = false, _preview = false;
   String? _error;
   DocumentReference<Map<String, dynamic>> _day(int day) =>
       (widget.firestore ?? FirebaseFirestore.instance).collection('users')
@@ -130,16 +130,57 @@ class _MonthlyChallengeScreenState extends State<MonthlyChallengeScreen> {
   @override
   void dispose() { _journal.dispose(); super.dispose(); }
 
+  Widget _previewContent() => ListView(padding: const EdgeInsets.all(20), children: [
+    Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(
+      gradient: const LinearGradient(colors: [green, Color(0xFF196340)]),
+      borderRadius: BorderRadius.circular(22)), child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('VILLAGE PLUS  •  CHALLENGE PREVIEW', style: TextStyle(color: gold, letterSpacing: 1)),
+        SizedBox(height: 12),
+        Text('30 Days of Choosing Yourself', style: TextStyle(color: cream, fontFamily: 'VillagePlusDisplay', fontSize: 32)),
+        SizedBox(height: 8),
+        Text('One small action a day to reconnect with your needs, your voice, and your joy.', style: TextStyle(color: cream, height: 1.4)),
+      ])),
+    const SizedBox(height: 22),
+    const Text('Your four-week journey', style: TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: 25, color: green)),
+    for (var i = 0; i < 4; i++) ListTile(
+      leading: CircleAvatar(backgroundColor: gold, foregroundColor: green, child: Text('${i + 1}')),
+      title: Text(['Notice your needs', 'Make room for yourself', 'Speak up for yourself', 'Carry it forward'][i]),
+    ),
+    const SizedBox(height: 14),
+    Card(color: const Color(0xFFFFF4DF), child: Padding(padding: const EdgeInsets.all(18), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('A sample of Day 1', style: TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: 24, color: green)),
+        const SizedBox(height: 10),
+        Text(novemberChallenge.first.action, style: const TextStyle(fontSize: 18)),
+        const SizedBox(height: 10),
+        Text(novemberChallenge.first.prompt),
+      ]))),
+    const SizedBox(height: 20),
+    const Text('Join Village Plus to explore all 30 days, save private reflections, track progress, and earn milestones.',
+      textAlign: TextAlign.center),
+    const SizedBox(height: 8),
+    TextButton(onPressed: () { setState(() { _checking = true; _preview = false; }); _initialize(); },
+      child: const Text('Check membership again')),
+  ]);
+
   @override
   Widget build(BuildContext context) {
     final count = _records.values.where((entry) => entry['completed'] == true).length;
     final content = _checking
         ? const Center(child: CircularProgressIndicator())
+        : !_member && _preview
+            ? _previewContent()
         : !_member
             ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.lock_outline, size: 40, color: green),
                 const SizedBox(height: 12),
                 const Text('Monthly Challenge is for Village Plus members.'),
+                const SizedBox(height: 16),
+                FilledButton.icon(key: const ValueKey('monthly-challenge-preview-button'),
+                  onPressed: () => setState(() => _preview = true),
+                  icon: const Icon(Icons.visibility_outlined), label: const Text('Preview Monthly Challenge')),
+                const Padding(padding: EdgeInsets.all(12), child: Text('See the challenge overview and a sample day. Journaling and progress require Village Plus.', textAlign: TextAlign.center)),
                 TextButton(onPressed: () { setState(() => _checking = true); _initialize(); }, child: const Text('Check membership again')),
               ]))
             : ListView(padding: const EdgeInsets.all(18), children: [
