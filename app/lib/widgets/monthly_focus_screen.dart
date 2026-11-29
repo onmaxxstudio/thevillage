@@ -652,7 +652,11 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
               child: Text(_error!, style: const TextStyle(color: Colors.red))),
             const SizedBox(height: 18),
             _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _heading('Past Monthly Focus Topics'),
+              SizedBox(width: double.infinity, child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: _heading('Past Monthly Focus Topics'),
+              )),
               const SizedBox(height: 8),
               if (DateTime.now().isBefore(DateTime(2026, 12)))
                 const Text('Past topics will appear here after a new monthly topic is published.',
