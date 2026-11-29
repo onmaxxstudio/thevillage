@@ -593,12 +593,25 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
       appBar: AppBar(title: const Text('Monthly Focus'), backgroundColor: cream),
       body: Center(child: Padding(padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Monthly Focus is available to Village Plus members.'),
-          if (_error != null) Text(_error!),
+          const Icon(Icons.lock_outline, size: 42, color: green),
+          const SizedBox(height: 14),
+          const Text('Monthly Focus is included with Village Plus.',
+            textAlign: TextAlign.center),
+          if (_error != null) Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_error!, textAlign: TextAlign.center)),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            key: const ValueKey('monthly-focus-preview-button'),
+            onPressed: () => setState(() { _preview = true; _loading = false; _error = null; }),
+            icon: const Icon(Icons.menu_book_outlined),
+            label: const Text('Preview Monthly Focus'),
+          ),
+          const SizedBox(height: 8),
+          const Text('Explore the C.A.R.E. lessons. Saving reflections and progress requires Village Plus.',
+            textAlign: TextAlign.center),
           TextButton(onPressed: () { setState(() => _checkingAccess = true); _checkAccess(); },
             child: const Text('Check membership again')),
-          TextButton(onPressed: () => setState(() { _preview = true; _loading = false; _error = null; }),
-            child: const Text('Preview Monthly Focus')),
         ]))));
     return Scaffold(backgroundColor: cream,
       appBar: AppBar(title: Text('Monthly Focus', style: TextStyle(
