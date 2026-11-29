@@ -381,8 +381,10 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
   Widget _careOverview() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     _heading('C.A.R.E. at a glance', size: 28),
     const SizedBox(height: 6),
-    const Text('Four steps for building boundaries. Tap a letter below to open its lesson.',
-      style: TextStyle(color: ink, height: 1.4)),
+    Text(_authorized
+      ? 'Four steps for building boundaries. Tap a letter below to open its lesson.'
+      : 'Four steps for building boundaries. Join Village Plus to open each lesson.',
+      style: const TextStyle(color: ink, height: 1.4)),
     const SizedBox(height: 20),
     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (var i = 0; i < 4; i++) Expanded(
@@ -417,17 +419,19 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
         style: const TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: 28,
           fontWeight: FontWeight.bold, color: green, height: 1.15)))),
     const SizedBox(height: 5),
-    const Text('Tap each letter to explore its lesson. Move at your own pace.',
-      style: TextStyle(color: ink, height: 1.4)),
+    Text(_authorized
+      ? 'Tap each letter to explore its lesson. Move at your own pace.'
+      : 'Lesson details are available with Village Plus.',
+      style: const TextStyle(color: ink, height: 1.4)),
     const SizedBox(height: 16),
     for (var i = 0; i < weeks.length; i++) ...[
       Material(
-        color: _lessonExpanded && _selectedWeek == i ? softGreen : cream,
+        color: _authorized && _lessonExpanded && _selectedWeek == i ? softGreen : cream,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           key: ValueKey('monthly-focus-week-${i + 1}'),
           borderRadius: BorderRadius.circular(20),
-          onTap: () => setState(() {
+          onTap: !_authorized ? null : () => setState(() {
             if (_selectedWeek == i && _lessonExpanded) {
               _lessonExpanded = false;
             } else {
@@ -437,7 +441,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
           }),
           child: Container(
             padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(border: Border.all(color: _lessonExpanded && _selectedWeek == i ? gold : border),
+            decoration: BoxDecoration(border: Border.all(color: _authorized && _lessonExpanded && _selectedWeek == i ? gold : border),
               borderRadius: BorderRadius.circular(20)),
             child: Row(children: [
               Container(width: 54, height: 54, alignment: Alignment.center,
@@ -450,13 +454,13 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
                 Text('Lesson ${i + 1} · ${lessonDescriptions[i]}',
                   style: const TextStyle(color: ink, height: 1.3, fontSize: 13)),
               ])),
-              Icon(_completed.contains(i + 1) ? Icons.check_circle :
+              Icon(!_authorized ? Icons.lock_outline : _completed.contains(i + 1) ? Icons.check_circle :
                 _lessonExpanded && _selectedWeek == i ? Icons.expand_less : Icons.expand_more, color: green),
             ]),
           ),
         ),
       ),
-      if (_lessonExpanded && _selectedWeek == i) Padding(
+      if (_authorized && _lessonExpanded && _selectedWeek == i) Padding(
         padding: const EdgeInsets.fromLTRB(4, 12, 4, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -608,7 +612,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
             label: const Text('Preview Monthly Focus'),
           ),
           const SizedBox(height: 8),
-          const Text('Explore the C.A.R.E. lessons. Saving reflections and progress requires Village Plus.',
+          const Text('See the C.A.R.E. overview. The lessons and saved reflections require Village Plus.',
             textAlign: TextAlign.center),
           TextButton(onPressed: () { setState(() => _checkingAccess = true); _checkAccess(); },
             child: const Text('Check membership again')),
@@ -633,7 +637,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
           child: ListView(controller: _scrollController,
             padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 6, wide ? 24 : 16, 42), children: [
             if (_preview && !_authorized) Padding(padding: const EdgeInsets.only(bottom: 12),
-              child: _panel(const Text('Preview only · You can try the lessons, but progress and journal drafts reset when you leave. Saving requires Village Plus.',
+              child: _panel(const Text('Preview only · C.A.R.E. lessons and private journaling are available with Village Plus.',
                 style: TextStyle(color: green)))),
             _careOverview(),
             const SizedBox(height: 14),

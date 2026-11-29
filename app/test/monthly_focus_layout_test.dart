@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Nonmember preview accepts temporary typing without saving', (tester) async {
+  testWidgets('Nonmember preview shows CARE overview without opening lessons', (tester) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -34,36 +34,11 @@ void main() {
     await tester.scrollUntilVisible(checkIn, 250, scrollable: find.byType(Scrollable).last);
     await tester.tap(checkIn);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('monthly-focus-journal-1')), findsOneWidget);
-    await tester.tap(checkIn);
-    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('monthly-focus-journal-1')), findsNothing);
-    await tester.tap(checkIn);
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('monthly-focus-journal-1')), 250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.textContaining('When do I feel most drained after saying yes?'), findsOneWidget);
-    expect(find.text('Save requires Village Plus'), findsOneWidget);
-    expect(tester.widget<OutlinedButton>(find.ancestor(
-      of: find.text('Save requires Village Plus'), matching: find.byType(OutlinedButton))).onPressed, isNull);
-    expect(find.text('Mark Week Complete'), findsNothing);
-    expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isFalse);
-    await tester.enterText(find.byType(TextField), 'A boundary I want to practice');
-    expect(find.text('A boundary I want to practice'), findsOneWidget);
-    expect(find.textContaining('Your draft and progress will disappear'), findsOneWidget);
-    final practice = find.byType(CheckboxListTile).first;
-    await tester.scrollUntilVisible(practice, 250,
-      scrollable: find.byType(Scrollable).last);
-    await tester.ensureVisible(practice);
-    await tester.pumpAndSettle();
-    expect(tester.widget<CheckboxListTile>(practice).value, isFalse);
-    await tester.tap(practice);
-    await tester.pumpAndSettle();
-    expect(tester.widget<CheckboxListTile>(practice).value, isTrue);
-    expect(find.text('5%'), findsOneWidget);
-    expect(find.textContaining('Preview checks and progress reset'), findsOneWidget);
+    expect(tester.widget<InkWell>(checkIn).onTap, isNull);
+    expect(find.text('Lesson details are available with Village Plus.'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline), findsWidgets);
+    expect(find.text('0%'), findsOneWidget);
   });
   for (final width in [320.0, 390.0, 768.0, 1280.0]) {
     testWidgets('Monthly Focus fits at $width and keeps every week accessible', (tester) async {
