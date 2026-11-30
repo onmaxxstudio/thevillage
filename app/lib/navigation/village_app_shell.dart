@@ -25,6 +25,8 @@ import '../services/private_journal_service.dart';
 import '../services/personalization_service.dart';
 import '../screens/village_feed_screen.dart';
 import 'village_navigation_scope.dart';
+import 'navigation_reload_stub.dart'
+    if (dart.library.js_interop) 'navigation_reload_web.dart' as reload;
 import '../widgets/planner_viewport.dart';
 
 class VillageAppShell extends StatefulWidget {
@@ -86,7 +88,9 @@ class _VillageAppShellState extends State<VillageAppShell> {
   Future<void> _loadNavigation() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_navigationKey)?.split('|');
+      final saved = reload.isPageReload
+          ? prefs.getString(_navigationKey)?.split('|')
+          : null;
       if (!mounted) return;
       setState(() {
         if (saved != null && saved.length == 2) {
