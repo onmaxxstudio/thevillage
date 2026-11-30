@@ -170,6 +170,20 @@ service cloud.firestore {
       allow delete: if isSelf(uid);
     }
 
+    // Event attendance is private and requires an active Village Plus claim.
+    match /users/{uid}/gatheringRsvps/{eventId} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+      allow create, update: if isSelf(uid) &&
+        request.auth.token.villagePlus == true &&
+        eventId == '2026-12-18' &&
+        request.time < timestamp.date(2026, 12, 18) + duration.value(22, 'h') &&
+        request.resource.data.keys().hasOnly(['attending', 'updatedAt']) &&
+        request.resource.data.attending == true &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // Reflections are private and available only while Village Plus is active.
     match /users/{uid}/monthlyFocus/{monthId} {
       allow get, list: if isSelf(uid) && request.auth.token.villagePlus == true;

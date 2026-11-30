@@ -1,0 +1,69 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+
+/// Reminds registered members while the website is open.
+class GatheringReminder extends StatefulWidget {
+  const GatheringReminder({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<GatheringReminder> createState() => _GatheringReminderState();
+}
+
+class _GatheringReminderState extends State<GatheringReminder> {
+  Timer? timer;
+  bool? attending;
+  final shown = <String>{};
+  static final start = DateTime.utc(2026, 12, 18, 22);
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(minutes: 1), (_) => _check());
+  }
+
+  void _check() {
+    if (!mounted || attending != true) return;
+    final now = DateTime.now().toUtc();
+    for (final (key, at, message) in [
+      ('day', start.subtract(const Duration(days: 1)),
+       'The Monthly Gathering is tomorrow at 5 p.m. Eastern.'),
+      ('hour', start.subtract(const Duration(hours: 1)),
+       'The Monthly Gathering begins in one hour, at 5 p.m. Eastern.'),
+    ]) {
+      final end = key == 'day' ? start.subtract(const Duration(hours: 1)) : start;
+      if (!now.isBefore(at) && now.isBefore(end) && shown.add(key)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(message), duration: const Duration(seconds: 12)));
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return widget.child;
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('users').doc(user.uid)
+        .collection('gatheringRsvps').doc('2026-12-18').snapshots(),
+      builder: (context, snapshot) {
+        attending = snapshot.data?.data()?['attending'] == true;
+        if (attending == true) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+        }
+        return widget.child;
+      },
+    );
+  }
+}
