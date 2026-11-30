@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'monthly_focus_screen.dart';
-import 'monthly_gathering_screen.dart';
 import 'december_challenge_screen.dart';
+import 'monthly_gathering_screen.dart';
 
 /// Premium-only experiences are distinct from the free tools below this panel.
 /// Buttons show previews until enrollment and the event schedule are available.
