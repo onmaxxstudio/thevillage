@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../services/village_plus_access.dart';
 
 class MonthlyFocusScreen extends StatefulWidget {
   const MonthlyFocusScreen({super.key, this.membershipVerifier});
@@ -87,12 +88,10 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
 
   Future<void> _checkAccess() async {
     try {
-      final user = widget.membershipVerifier == null ? FirebaseAuth.instance.currentUser : null;
-      final token = await user?.getIdTokenResult(true);
-      if (!mounted) return;
       final authorized = widget.membershipVerifier != null
           ? await widget.membershipVerifier!()
-          : token?.claims?['villagePlus'] == true;
+          : await currentUserHasVillagePlusAccess();
+      if (!mounted) return;
       setState(() { _authorized = authorized; _checkingAccess = false; });
       if (authorized) await _load();
     } catch (_) {
