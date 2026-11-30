@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'monthly_focus_screen.dart';
 import 'december_challenge_screen.dart';
+import 'monthly_gathering_screen.dart';
 
 /// Premium-only experiences are distinct from the free tools below this panel.
 /// Buttons show previews until enrollment and the event schedule are available.
@@ -30,7 +31,7 @@ class VillagePlusPremiumSection extends StatelessWidget {
           0,
           Icons.groups_outlined,
           'Monthly Event',
-          'Finding Your Balance\nNov 25 • Live + replay',
+          'Choosing Yourself Without Guilt\nDec 18 • 5 PM ET',
           'View Event',
         ),
         _experience(
@@ -196,7 +197,11 @@ class VillagePlusPremiumSection extends StatelessWidget {
     int experience,
   ) => FilledButton(
     key: ValueKey('plus-$key'),
-    onPressed: () => experience == 3
+    onPressed: () => experience == 1
+        ? Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const MonthlyGatheringScreen(),
+          ))
+        : experience == 3
         ? Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => const DecemberChallengeScreen(),
           ))

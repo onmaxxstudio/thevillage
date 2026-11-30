@@ -1,5 +1,7 @@
 'use strict';
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const nodemailer = require('nodemailer');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const Stripe = require('stripe');
@@ -9,6 +11,61 @@ const stripeSecret = defineSecret('STRIPE_SECRET_KEY');
 const webhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
 const priceId = defineString('VILLAGE_PLUS_PRICE_ID');
 const siteUrl = defineString('VILLAGE_PLUS_RETURN_URL');
+const mailPassword = defineSecret('GATHERING_SMTP_PASSWORD');
+const mailHost = defineString('GATHERING_SMTP_HOST');
+const mailUser = defineString('GATHERING_SMTP_USER');
+const mailFrom = defineString('GATHERING_MAIL_FROM');
+const gatheringStart = new Date('2026-12-18T17:00:00-05:00');
+const gatheringId = '2026-12-18';
+
+exports.rsvpMonthlyGathering = onCall({region:'us-east1'}, async request => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  if (request.auth.token.villagePlus !== true)
+    throw new HttpsError('permission-denied', 'Village Plus membership is required.');
+  if (Date.now() >= gatheringStart.getTime())
+    throw new HttpsError('failed-precondition', 'Registration has closed.');
+  const user = await admin.auth().getUser(request.auth.uid);
+  if (!user.email) throw new HttpsError('failed-precondition', 'An email address is required for reminders.');
+  await db.collection('monthly_gatherings').doc(gatheringId)
+    .collection('attendees').doc(request.auth.uid).set({
+      email: user.email,
+      registeredAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, {merge:true});
+  return {attending:true};
+});
+
+exports.sendGatheringReminders = onSchedule({schedule:'every 5 minutes', timeZone:'America/New_York',
+  region:'us-east1', secrets:[mailPassword]}, async () => {
+  const now = Date.now();
+  const reminders = [
+    {key:'oneDay', target:gatheringStart.getTime()-24*60*60*1000, subject:'Your gathering is tomorrow'},
+    {key:'oneHour', target:gatheringStart.getTime()-60*60*1000, subject:'Your gathering begins in one hour'},
+  ];
+  const due = reminders.find(r => now >= r.target && now < r.target+5*60*1000);
+  if (!due) return;
+  const transporter = nodemailer.createTransport({host:mailHost.value(), port:465, secure:true,
+    auth:{user:mailUser.value(), pass:mailPassword.value()}});
+  const attendees = await db.collection('monthly_gatherings').doc(gatheringId)
+    .collection('attendees').get();
+  for (const attendee of attendees.docs) {
+    const sent = attendee.ref.collection('reminders').doc(due.key);
+    try {
+      await sent.create({claimedAt:admin.firestore.FieldValue.serverTimestamp()});
+    } catch (error) {
+      if (error.code === 6) continue;
+      throw error;
+    }
+    try {
+      await transporter.sendMail({from:mailFrom.value(), to:attendee.get('email'),
+        subject:`${due.subject}: Choosing Yourself Without Guilt`,
+        text:'The Monthly Gathering is December 18 at 5:00 p.m. Eastern. Open Ask the Village for event details: https://askthevillage.app'});
+      await sent.update({sentAt:admin.firestore.FieldValue.serverTimestamp()});
+    } catch (error) {
+      await sent.delete();
+      console.error('Gathering reminder failed', attendee.id, error);
+    }
+  }
+});
 const productionProject = 'the-village-d7af4';
 function requireTestProject() {
   const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
