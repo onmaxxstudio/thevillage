@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'monthly_focus_screen.dart';
-import 'monthly_challenge_screen.dart';
-import 'january_challenge_screen.dart';
+import 'december_challenge_screen.dart';
 
 /// Premium-only experiences are distinct from the free tools below this panel.
 /// Buttons show previews until enrollment and the event schedule are available.
@@ -199,9 +198,7 @@ class VillagePlusPremiumSection extends StatelessWidget {
     key: ValueKey('plus-$key'),
     onPressed: () => experience == 3
         ? Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => DateTime.now().isBefore(DateTime(2027, 1, 1))
-                ? const MonthlyChallengeScreen()
-                : const JanuaryChallengeScreen(),
+            builder: (_) => const DecemberChallengeScreen(),
           ))
         : experience == 2
         ? Navigator.of(context).push(MaterialPageRoute<void>(
