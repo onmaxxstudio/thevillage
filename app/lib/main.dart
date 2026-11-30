@@ -1,3 +1,4 @@
+import 'widgets/gathering_reminder.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -109,7 +110,7 @@ class _SignedInDestinationState extends State<_SignedInDestination> {
           );
         }
         return snapshot.data!
-            ? const VillageAppShell()
+            ? const GatheringReminder(child: VillageAppShell())
             : const VillagePromiseScreen();
       },
     );
