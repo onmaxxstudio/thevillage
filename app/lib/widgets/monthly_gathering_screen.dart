@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_functions/firebase_functions.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class MonthlyGatheringScreen extends StatefulWidget {
   const MonthlyGatheringScreen({super.key});
@@ -11,72 +11,99 @@ class MonthlyGatheringScreen extends StatefulWidget {
 }
 
 class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
-  bool busy = false;
-  String? error;
-  final eventStart = DateTime.utc(2026, 12, 18, 22);
+  bool _busy = false;
+  bool _attending = false;
+  String? _message;
 
-  Future<void> rsvp() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) { setState(() => error = 'Sign in to attend.'); return; }
-    setState(() { busy = true; error = null; });
+  @override
+  void initState() {
+    super.initState();
+    _checkRsvp();
+  }
+
+  Future<void> _checkRsvp() async {
+    if (FirebaseAuth.instance.currentUser == null) return;
     try {
-      final claims = await user.getIdTokenResult(true);
-      if (claims.claims?['villagePlus'] != true) {
-        setState(() => error = 'Village Plus membership is required to attend.');
-        return;
-      }
-      await FirebaseFirestore.instance.collection('users').doc(user.uid)
-        .collection('gatheringRsvps').doc('2026-12-18').set({
-          'attending': true,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+      final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
+          .httpsCallable('getMonthlyGatheringAccess').call();
+      if (mounted) setState(() => _attending = result.data['attending'] == true);
     } catch (_) {
-      if (mounted) setState(() => error = 'RSVP could not be saved. Please try again.');
+      // Nonmembers and guests can still read the event details.
+    }
+  }
+
+  Future<void> _join() async {
+    setState(() { _busy = true; _message = null; });
+    try {
+      final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
+          .httpsCallable('getMonthlyGatheringAccess').call();
+      final url = Uri.tryParse(result.data['meetUrl'] as String? ?? '');
+      if (url == null || url.scheme != 'https' || url.host != 'meet.google.com' ||
+          !await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        throw Exception('Could not open Google Meet.');
+      }
+    } catch (_) {
+      if (mounted) setState(() => _message = 'Could not open the event. Check your RSVP and Village Plus membership.');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _rsvp() async {
+    setState(() { _busy = true; _message = null; });
+    try {
+      if (FirebaseAuth.instance.currentUser == null) {
+        throw Exception('Sign in to reserve your spot.');
+      }
+      await FirebaseFunctions.instanceFor(region: 'us-east1')
+          .httpsCallable('rsvpMonthlyGathering').call();
+      if (mounted) setState(() {
+        _attending = true;
+        _message = 'You’re attending! Return here to join the gathering.';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _message = 'Could not reserve your spot. Check your Village Plus membership and try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final user = Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
-    return Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFFFFFAF1),
     appBar: AppBar(title: const Text('The Monthly Gathering'),
       backgroundColor: const Color(0xFFFFFAF1)),
     body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720),
       child: ListView(padding: const EdgeInsets.all(24), children: [
-        const Text('VILLAGE PLUS EXCLUSIVE', style: TextStyle(
-          color: Color(0xFF9A712B), fontWeight: FontWeight.bold, letterSpacing: 1.3)),
+        const Text('VILLAGE PLUS EXCLUSIVE', style: TextStyle(color: Color(0xFF9A712B),
+          fontWeight: FontWeight.bold, letterSpacing: 1.3)),
         const SizedBox(height: 12),
         const Text('Choosing Yourself Without Guilt', style: TextStyle(
           fontFamily: 'VillagePlusDisplay', fontSize: 34, color: Color(0xFF003B23))),
         const Text('Connect. Learn. Grow together.', style: TextStyle(fontSize: 18)),
         const SizedBox(height: 20),
-        const Text('December 18, 2026 · 5:00 p.m. Eastern Time',
+        const Text('December 18, 2026 · 5:00–5:45 p.m. Eastern Time',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+        const Text('Optional Q&A afterward'),
+        const Text('Hosted by Onmaxx LLC'),
         const SizedBox(height: 16),
         const Text('Join us for a guided conversation about honoring your needs while staying connected to your people. We’ll connect December’s Choosing Yourself challenge with the boundary practices in Monthly Focus.'),
         const SizedBox(height: 20),
-        const Text('What to expect', style: TextStyle(fontSize: 23,
-          fontWeight: FontWeight.bold, color: Color(0xFF003B23))),
+        const Text('What to expect', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold,
+          color: Color(0xFF003B23))),
         const SizedBox(height: 8),
-        const Text('A short teaching on guilt and boundaries, a private reflection, optional conversation about holiday expectations, and one clear boundary to take home.'),
+        const Text('A short teaching on guilt and boundaries, a private reflection, optional conversation about holiday expectations, and one clear boundary to take home. Stay afterward if you would like to ask questions.'),
         const SizedBox(height: 24),
-        if (user != null) StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance.collection('users').doc(user.uid)
-            .collection('gatheringRsvps').doc('2026-12-18').snapshots(),
-          builder: (context, snapshot) {
-            final attending = snapshot.data?.data()?['attending'] == true;
-            return FilledButton(onPressed: busy || attending || DateTime.now().isAfter(eventStart) ? null : rsvp,
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF003B23)),
-              child: Text(attending ? 'You’re attending' : busy ? 'Saving…' : 'I’m Attending'));
-          },
-        ) else FilledButton(onPressed: null, child: const Text('Sign in to attend')),
-        if (error != null) Text(error!),
-        const SizedBox(height: 8),
-        const Text('We’ll show reminders in Ask the Village one day and one hour before the event while the app is open.'),
+        FilledButton(onPressed: _busy || _attending ? null : _rsvp,
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF003B23),
+            padding: const EdgeInsets.all(16)),
+          child: Text(_busy ? 'Reserving…' : _attending ? 'You’re attending' : 'I’m Attending')),
+        if (_attending) Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: FilledButton(onPressed: _busy ? null : _join,
+            child: const Text('Join Google Meet')),
+        ),
+        if (_message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_message!)),
       ]))),
   );
-  }
 }
