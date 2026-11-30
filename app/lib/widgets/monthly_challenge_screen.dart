@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../services/village_plus_access.dart';
 
 /// Published challenges are immutable so saved days remain meaningful later.
 class ChallengeDay {
@@ -73,7 +74,7 @@ class _MonthlyChallengeScreenState extends State<MonthlyChallengeScreen> {
     try {
       final allowed = widget.membershipVerifier != null
           ? await widget.membershipVerifier!()
-          : (await FirebaseAuth.instance.currentUser?.getIdTokenResult(true))?.claims?['villagePlus'] == true;
+          : await currentUserHasVillagePlusAccess();
       if (!mounted) return;
       setState(() { _member = allowed; _checking = false; });
       if (allowed) await _load();

@@ -11,6 +11,7 @@ import '../services/circle_service.dart';
 import '../services/notification_service.dart';
 import '../services/profile_service.dart';
 import '../services/personalization_service.dart';
+import '../services/village_plus_access.dart';
 import '../navigation/village_navigation_scope.dart';
 import '../widgets/village_avatar.dart';
 import '../widgets/daily_village_census_card.dart';
@@ -54,11 +55,11 @@ class _HomeScreenState extends State<HomeScreen>
     final auth = FirebaseAuth.instance;
     _plusSubscription = auth.idTokenChanges().asyncMap((user) async {
       if (user == null) return false;
+      if (user.uid == founderVillagePlusUid) return true;
       final token = await user.getIdTokenResult();
-      // Only a trusted subscription backend may set this custom claim.
-      // It must remain true through a paid cancellation's access end date,
-      // and be removed when subscription access actually expires.
-      return token.claims?['villagePlus'] == true;
+      // Paid access comes from a trusted subscription claim. The founder's
+      // separate entitlement is bound to her Firebase Auth UID.
+      return hasVillagePlusAccess(user.uid, token.claims);
     }).listen((isMember) {
       if (mounted) setState(() => _isVillagePlusMember = isMember);
     }, onError: (Object error) {

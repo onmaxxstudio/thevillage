@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../services/village_plus_access.dart';
 
 class MonthlyGatheringScreen extends StatefulWidget {
   const MonthlyGatheringScreen({super.key});
@@ -12,7 +13,6 @@ class MonthlyGatheringScreen extends StatefulWidget {
 }
 
 class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
-  static const founderTestUid = 'GHOb6secI7RVWcs0O3I9agabc1z1';
   bool busy = false;
   String? error;
   final eventStart = DateTime.utc(2026, 12, 18, 22);
@@ -22,8 +22,7 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
     if (user == null) { setState(() => error = 'Sign in to attend.'); return; }
     setState(() { busy = true; error = null; });
     try {
-      final claims = await user.getIdTokenResult(true);
-      if (claims.claims?['villagePlus'] != true && user.uid != founderTestUid) {
+      if (!await currentUserHasVillagePlusAccess()) {
         setState(() => error = 'Village Plus membership is required to attend.');
         return;
       }

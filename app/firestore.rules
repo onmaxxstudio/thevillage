@@ -16,9 +16,9 @@ service cloud.firestore {
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
     }
 
-    // Founder test access for the December gathering only. This does not unlock
-    // the other Village Plus experiences or grant a paid membership claim.
-    function canAttendDecemberGathering() {
+    // The founder has permanent Village Plus access without a Stripe subscription.
+    // Keep this policy shared by every premium collection and future event.
+    function hasVillagePlusAccess() {
       return signedIn() &&
         (request.auth.token.villagePlus == true ||
           request.auth.uid == 'GHOb6secI7RVWcs0O3I9agabc1z1');
@@ -178,9 +178,9 @@ service cloud.firestore {
       allow delete: if isSelf(uid);
     }
 
-    // Event attendance is private and requires an active Village Plus claim.
+    // Event attendance is private and requires Village Plus access.
     match /gathering_links/{eventId} {
-      allow get: if canAttendDecemberGathering() &&
+      allow get: if hasVillagePlusAccess() &&
         eventId == '2026-12-18' &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)/gatheringRsvps/$(eventId)).data.attending == true;
       allow list, create, update, delete: if false;
@@ -190,7 +190,7 @@ service cloud.firestore {
       allow get: if isSelf(uid);
       allow list: if false;
       allow create, update: if isSelf(uid) &&
-        canAttendDecemberGathering() &&
+        hasVillagePlusAccess() &&
         eventId == '2026-12-18' &&
         request.time < timestamp.date(2026, 12, 18) + duration.value(22, 'h') &&
         request.resource.data.keys().hasOnly(['attending', 'updatedAt']) &&
@@ -201,8 +201,8 @@ service cloud.firestore {
 
     // Reflections are private and available only while Village Plus is active.
     match /users/{uid}/monthlyFocus/{monthId} {
-      allow get, list: if isSelf(uid) && request.auth.token.villagePlus == true;
-      allow create, update: if isSelf(uid) && request.auth.token.villagePlus == true &&
+      allow get, list: if isSelf(uid) && hasVillagePlusAccess();
+      allow create, update: if isSelf(uid) && hasVillagePlusAccess() &&
         monthId.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') &&
         request.resource.data.keys().hasOnly([
           'topic', 'journal1', 'journal2', 'journal3', 'journal4',
@@ -237,8 +237,8 @@ service cloud.firestore {
 
     // Each day's reflection and completion belong to one paid member only.
     match /users/{uid}/monthlyChallenges/{challengeId}/days/{dayId} {
-      allow get, list: if isSelf(uid) && request.auth.token.villagePlus == true;
-      allow create, update: if isSelf(uid) && request.auth.token.villagePlus == true &&
+      allow get, list: if isSelf(uid) && hasVillagePlusAccess();
+      allow create, update: if isSelf(uid) && hasVillagePlusAccess() &&
         ((challengeId == '2026-11' && dayId.matches('^(0[1-9]|[12][0-9]|30)$')) ||
          (challengeId == '2026-12' && dayId.matches('^(0[1-9]|1[0-9]|20)$'))) &&
         request.resource.data.keys().hasOnly(['journal', 'completed', 'updatedAt']) &&
