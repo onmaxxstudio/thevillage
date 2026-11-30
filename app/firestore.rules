@@ -211,8 +211,7 @@ service cloud.firestore {
       allow get, list: if isSelf(uid) && request.auth.token.villagePlus == true;
       allow create, update: if isSelf(uid) && request.auth.token.villagePlus == true &&
         ((challengeId == '2026-11' && dayId.matches('^(0[1-9]|[12][0-9]|30)$')) ||
-         (challengeId == '2026-12' && dayId.matches('^(0[1-9]|1[0-9]|20)$') &&
-          request.time >= timestamp.date(2026, 12, 1) + duration.value(5, 'h'))) &&
+         (challengeId == '2026-12' && dayId.matches('^(0[1-9]|1[0-9]|20)$'))) &&
         request.resource.data.keys().hasOnly(['journal', 'completed', 'updatedAt']) &&
         request.resource.data.keys().hasAll(['journal', 'completed', 'updatedAt']) &&
         request.resource.data.journal is string && request.resource.data.journal.size() <= 20000 &&
