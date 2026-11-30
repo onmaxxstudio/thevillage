@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class MonthlyGatheringScreen extends StatefulWidget {
   const MonthlyGatheringScreen({super.key});
@@ -37,6 +38,23 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
     }
   }
 
+  Future<void> join() async {
+    setState(() { busy = true; error = null; });
+    try {
+      final doc = await FirebaseFirestore.instance.collection('gathering_links')
+          .doc('2026-12-18').get();
+      final url = Uri.tryParse(doc.data()?['meetUrl'] as String? ?? '');
+      if (url == null || url.scheme != 'https' || url.host != 'meet.google.com' ||
+          !await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        throw Exception('Unavailable');
+      }
+    } catch (_) {
+      if (mounted) setState(() => error = 'Could not open the gathering. Check your membership and RSVP.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
@@ -53,8 +71,9 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
           fontFamily: 'VillagePlusDisplay', fontSize: 34, color: Color(0xFF003B23))),
         const Text('Connect. Learn. Grow together.', style: TextStyle(fontSize: 18)),
         const SizedBox(height: 20),
-        const Text('December 18, 2026 · 5:00 p.m. Eastern Time',
+        const Text('December 18, 2026 · 5:00–5:45 p.m. Eastern Time',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+        const Text('Optional Q&A afterward · Hosted by Onmaxx LLC'),
         const SizedBox(height: 16),
         const Text('Join us for a guided conversation about honoring your needs while staying connected to your people. We’ll connect December’s Choosing Yourself challenge with the boundary practices in Monthly Focus.'),
         const SizedBox(height: 20),
@@ -68,9 +87,13 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
             .collection('gatheringRsvps').doc('2026-12-18').snapshots(),
           builder: (context, snapshot) {
             final attending = snapshot.data?.data()?['attending'] == true;
-            return FilledButton(onPressed: busy || attending || DateTime.now().isAfter(eventStart) ? null : rsvp,
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF003B23)),
-              child: Text(attending ? 'You’re attending' : busy ? 'Saving…' : 'I’m Attending'));
+            return Column(children: [
+              FilledButton(onPressed: busy || attending || DateTime.now().isAfter(eventStart) ? null : rsvp,
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF003B23)),
+                child: Text(attending ? 'You’re attending' : busy ? 'Saving…' : 'I’m Attending')),
+              if (attending) FilledButton(onPressed: busy ? null : join,
+                child: const Text('Join Google Meet')),
+            ]);
           },
         ) else FilledButton(onPressed: null, child: const Text('Sign in to attend')),
         if (error != null) Text(error!),
