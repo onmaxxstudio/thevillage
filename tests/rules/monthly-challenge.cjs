@@ -21,7 +21,11 @@ const {doc, setDoc, getDoc, getDocs, collection, serverTimestamp} = require('fir
     await assertFails(setDoc(doc(member, path), {...valid, journal: 'x'.repeat(20001)}));
     await assertFails(setDoc(doc(member, path), {...valid, public: true}));
     await assertFails(setDoc(doc(member, 'users/member/monthlyChallenges/2026-11/days/31'), valid));
-    await assertFails(setDoc(doc(member, 'users/member/monthlyChallenges/2026-12/days/01'), valid));
+    const december = 'users/member/monthlyChallenges/2026-12/days/01';
+    await assertSucceeds(setDoc(doc(member, december), valid));
+    await assertFails(getDoc(doc(other, december)));
+    await assertFails(setDoc(doc(free, 'users/free/monthlyChallenges/2026-12/days/01'), valid));
+    await assertFails(setDoc(doc(member, 'users/member/monthlyChallenges/2026-12/days/21'), valid));
     console.log('Monthly Challenge privacy and validation passed');
   } finally { await env.cleanup(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
