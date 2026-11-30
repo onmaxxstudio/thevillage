@@ -16,6 +16,14 @@ service cloud.firestore {
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
     }
 
+    // Founder test access for the December gathering only. This does not unlock
+    // the other Village Plus experiences or grant a paid membership claim.
+    function canAttendDecemberGathering() {
+      return signedIn() &&
+        (request.auth.token.villagePlus == true ||
+          request.auth.uid == 'GHOb6secI7RVWcs0O3I9agabc1z1');
+    }
+
     function validUsername(value) {
       return value is string &&
         value.size() >= 3 &&
@@ -172,8 +180,7 @@ service cloud.firestore {
 
     // Event attendance is private and requires an active Village Plus claim.
     match /gathering_links/{eventId} {
-      allow get: if signedIn() &&
-        request.auth.token.villagePlus == true &&
+      allow get: if canAttendDecemberGathering() &&
         eventId == '2026-12-18' &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)/gatheringRsvps/$(eventId)).data.attending == true;
       allow list, create, update, delete: if false;
@@ -183,7 +190,7 @@ service cloud.firestore {
       allow get: if isSelf(uid);
       allow list: if false;
       allow create, update: if isSelf(uid) &&
-        request.auth.token.villagePlus == true &&
+        canAttendDecemberGathering() &&
         eventId == '2026-12-18' &&
         request.time < timestamp.date(2026, 12, 18) + duration.value(22, 'h') &&
         request.resource.data.keys().hasOnly(['attending', 'updatedAt']) &&
