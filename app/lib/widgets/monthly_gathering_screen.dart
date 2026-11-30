@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 class MonthlyGatheringScreen extends StatefulWidget {
@@ -38,7 +39,7 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
     return Scaffold(
     backgroundColor: const Color(0xFFFFFAF1),
     appBar: AppBar(title: const Text('The Monthly Gathering'),
