@@ -171,6 +171,14 @@ service cloud.firestore {
     }
 
     // Event attendance is private and requires an active Village Plus claim.
+    match /gathering_links/{eventId} {
+      allow get: if signedIn() &&
+        request.auth.token.villagePlus == true &&
+        eventId == '2026-12-18' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)/gatheringRsvps/$(eventId)).data.attending == true;
+      allow list, create, update, delete: if false;
+    }
+
     match /users/{uid}/gatheringRsvps/{eventId} {
       allow get: if isSelf(uid);
       allow list: if false;
