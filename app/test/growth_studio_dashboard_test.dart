@@ -80,8 +80,8 @@ void main() {
                   : 'December challenge · Village Plus exclusive'), findsOneWidget);
               await tester.pageBack();
             } else {
-              expect(find.text('VILLAGE PLUS · COMING SOON'), findsOneWidget);
-              await tester.tap(find.text('Back to Growth Studio'));
+              expect(find.text('Choosing Yourself Without Guilt'), findsWidgets);
+              await tester.pageBack();
             }
             await tester.pumpAndSettle();
           }
