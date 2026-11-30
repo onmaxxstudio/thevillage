@@ -9,6 +9,32 @@ const stripeSecret = defineSecret('STRIPE_SECRET_KEY');
 const webhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
 const priceId = defineString('VILLAGE_PLUS_PRICE_ID');
 const siteUrl = defineString('VILLAGE_PLUS_RETURN_URL');
+const gatheringMeetUrl = defineSecret('GATHERING_MEET_URL');
+const gatheringStart = new Date('2026-12-18T17:00:00-05:00');
+const gatheringId = '2026-12-18';
+
+exports.rsvpMonthlyGathering = onCall({region:'us-east1'}, async request => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  if (request.auth.token.villagePlus !== true)
+    throw new HttpsError('permission-denied', 'Village Plus membership is required.');
+  if (Date.now() >= gatheringStart.getTime())
+    throw new HttpsError('failed-precondition', 'Registration has closed.');
+  await db.collection('monthly_gatherings').doc(gatheringId)
+    .collection('attendees').doc(request.auth.uid).set({
+      registeredAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, {merge:true});
+  return {attending:true};
+});
+
+exports.getMonthlyGatheringAccess = onCall({region:'us-east1', secrets:[gatheringMeetUrl]}, async request => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  if (request.auth.token.villagePlus !== true)
+    throw new HttpsError('permission-denied', 'An active Village Plus membership is required.');
+  const attendee = await db.collection('monthly_gatherings').doc(gatheringId)
+    .collection('attendees').doc(request.auth.uid).get();
+  if (!attendee.exists) throw new HttpsError('permission-denied', 'RSVP before joining.');
+  return {attending:true, meetUrl:gatheringMeetUrl.value()};
+});
 const productionProject = 'the-village-d7af4';
 function requireTestProject() {
   const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
