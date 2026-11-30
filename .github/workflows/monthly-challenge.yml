@@ -15,7 +15,7 @@ jobs:
           flutter-version: 3.38.7
           channel: stable
       - run: flutter pub get
-      - run: flutter test test/monthly_challenge_test.dart test/growth_studio_dashboard_test.dart test/growth_studio_experience_test.dart test/monthly_focus_layout_test.dart
+      - run: flutter test test/january_challenge_test.dart test/monthly_challenge_test.dart test/growth_studio_dashboard_test.dart test/growth_studio_experience_test.dart test/monthly_focus_layout_test.dart
       - run: flutter analyze --no-fatal-warnings --no-fatal-infos
   firestore:
     runs-on: ubuntu-latest
