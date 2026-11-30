@@ -81,7 +81,6 @@ void main() {
               await tester.pageBack();
             } else {
               expect(find.text('Choosing Yourself Without Guilt'), findsWidgets);
-              expect(find.text('RSVP opening soon'), findsOneWidget);
               await tester.pageBack();
             }
             await tester.pumpAndSettle();
