@@ -2468,9 +2468,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   Widget _circleOrbit() {
     final name = _circleDisplayName;
     final people = _visibleCircleMembers.take(5).toList();
-    final moreCount = _isTestCircle
-        ? 14
-        : math.max(0, _visibleCircleMembers.length - people.length);
+    final moreCount = math.max(0, _visibleCircleMembers.length - people.length);
 
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(
@@ -2481,12 +2479,12 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
         final turn = _orbitController.value * 2 * math.pi;
         return LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth.clamp(310.0, 390.0);
+            const width = 390.0;
             final centerX = width / 2;
-            const centerY = 180.0;
+            const centerY = 195.0;
             // Keep the orbit moving exactly as before, but give the center
             // message a clear lower pocket inside the ring.
-            const ringRadius = 150.0;
+            const ringRadius = 165.0;
             const outerDiameter = 64.0;
             const badgeSize = 78.0;
 
@@ -2506,14 +2504,12 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
             return SizedBox(
               width: double.infinity,
-              height: _compactPhone
-                  ? 220 / (MediaQuery.sizeOf(this.context).width / 768)
-                  : 244,
+              height: constraints.maxWidth.clamp(310.0, 390.0) * 396 / 390,
               child: FittedBox(
                 fit: BoxFit.contain,
                 child: SizedBox(
                 width: width,
-                height: 366,
+                height: 396,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -2521,7 +2517,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                       left: centerX - ringRadius,
                       top: centerY - ringRadius,
                       child: CustomPaint(
-                        size: const Size(300, 300),
+                        size: const Size(330, 330),
                         painter: const _OrbitRingPainter(),
                       ),
                     ),
@@ -2571,7 +2567,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                     ),
                     Positioned(
                       left: centerX - 88,
-                      top: 222,
+                      top: centerY + 42,
                       child: SizedBox(
                         width: 176,
                         child: Column(children: [
