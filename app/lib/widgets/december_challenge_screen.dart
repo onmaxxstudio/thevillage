@@ -60,10 +60,6 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
   }
 
   Future<void> _initialize() async {
-    if (DateTime.now().isBefore(DateTime(2026, 12, 1))) {
-      if (mounted) setState(() { _checking = false; _member = false; });
-      return;
-    }
     try {
       final allowed = widget.membershipVerifier != null
           ? await widget.membershipVerifier!()
