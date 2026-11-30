@@ -34,7 +34,8 @@ class _GatheringReminderState extends State<GatheringReminder> {
       ('hour', start.subtract(const Duration(hours: 1)),
        'The Monthly Gathering begins in one hour, at 5 p.m. Eastern.'),
     ]) {
-      if (!now.isBefore(at) && now.isBefore(start) && shown.add(key)) {
+      final end = key == 'day' ? start.subtract(const Duration(hours: 1)) : start;
+      if (!now.isBefore(at) && now.isBefore(end) && shown.add(key)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(
             SnackBar(content: Text(message), duration: const Duration(seconds: 12)));
