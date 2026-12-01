@@ -1051,11 +1051,13 @@ class _HomeScreenState extends State<HomeScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            for (final member in circleMembers.take(5))
-                              Align(
-                                widthFactor: .76,
-                                child: VillageAvatar(uid: member.uid, radius: 15),
-                              ),
+                            for (var index = 0;
+                                index < circleMembers.length && index < 5;
+                                index++) ...[
+                              if (index > 0)
+                                const SizedBox(width: 7),
+                              VillageAvatar(uid: circleMembers[index].uid, radius: 15),
+                            ],
                             if (circleMembers.length > 5) ...[
                               const SizedBox(width: 6),
                               Semantics(
