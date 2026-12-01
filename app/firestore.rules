@@ -915,6 +915,7 @@ service cloud.firestore {
           'spotting',
           'flowLevel',
           'symptoms',
+          'feelingTags',
           'healthNotes',
           'createdAt',
           'updatedAt'
@@ -935,6 +936,8 @@ service cloud.firestore {
         request.resource.data.flowLevel in ['', 'Light', 'Medium', 'Heavy'] &&
         request.resource.data.symptoms is list &&
         request.resource.data.symptoms.size() <= 6 &&
+        request.resource.data.feelingTags is list &&
+        request.resource.data.feelingTags.size() <= 8 &&
         request.resource.data.healthNotes is string &&
         request.resource.data.healthNotes.size() <= 500 &&
         request.resource.data.createdAt is timestamp;
