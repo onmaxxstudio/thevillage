@@ -176,7 +176,8 @@ class CheckInService {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       } on FirebaseException {
-        // The private device copy is retained and can be replaced after sync.
+        // Keep the device copy, but never report a rejected cloud write as saved.
+        rethrow;
       }
     }
     return history;
