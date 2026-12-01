@@ -251,17 +251,26 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     );
     if (result == null) return;
-    final saved = await checkInService.saveToday(
-      mood: result.mood,
-      details: result.details,
-      periodStarted: result.periodStarted,
-      healthNotes: result.healthNotes,
-      periodEnded: result.periodEnded,
-      spotting: result.spotting,
-      flowLevel: result.flowLevel,
-      symptoms: result.symptoms,
-      feelingTags: result.feelingTags,
-    );
+    late final List<MoodCheckIn> saved;
+    try {
+      saved = await checkInService.saveToday(
+        mood: result.mood,
+        details: result.details,
+        periodStarted: result.periodStarted,
+        healthNotes: result.healthNotes,
+        periodEnded: result.periodEnded,
+        spotting: result.spotting,
+        flowLevel: result.flowLevel,
+        symptoms: result.symptoms,
+        feelingTags: result.feelingTags,
+      );
+    } on FirebaseException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Check-in saved on this device, but could not sync. Please try again.')),
+      );
+      return;
+    }
     if (!mounted) return;
     setState(() => history = saved);
     ScaffoldMessenger.of(context).showSnackBar(
