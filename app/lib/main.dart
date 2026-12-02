@@ -11,11 +11,15 @@ import 'screens/village_promise_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/auth_service.dart';
 
+const _villagePlusTestMode = bool.fromEnvironment('VILLAGE_PLUS_TEST');
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
+      options: kIsWeb && _villagePlusTestMode
+          ? DefaultFirebaseOptions.villagePlusTestWeb
+          : DefaultFirebaseOptions.currentPlatform,
     );
   } on UnsupportedError {
     // The UI remains available for preview before `flutterfire configure`.
