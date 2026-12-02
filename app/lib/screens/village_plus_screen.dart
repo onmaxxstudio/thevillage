@@ -136,7 +136,7 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Join Village Plus — $4.99/month'),
+                    : const Text('Join Village Plus — \$4.99/month'),
               ),
               const SizedBox(height: 12),
               if (_error != null)
