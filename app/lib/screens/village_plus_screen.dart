@@ -1,7 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-class VillagePlusScreen extends StatelessWidget {
+class VillagePlusScreen extends StatefulWidget {
   const VillagePlusScreen({super.key});
+
+  @override
+  State<VillagePlusScreen> createState() => _VillagePlusScreenState();
+}
+
+class _VillagePlusScreenState extends State<VillagePlusScreen> {
+  bool _startingCheckout = false;
+  String? _error;
+
+  Future<void> _startCheckout() async {
+    if (_startingCheckout) return;
+    setState(() {
+      _startingCheckout = true;
+      _error = null;
+    });
+    try {
+      final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
+          .httpsCallable('createVillagePlusCheckout')
+          .call();
+      final rawUrl = result.data is Map ? result.data['url'] : null;
+      final checkoutUrl = rawUrl is String ? Uri.tryParse(rawUrl) : null;
+      if (checkoutUrl == null || checkoutUrl.scheme != 'https') {
+        throw StateError('The checkout link was not returned.');
+      }
+      if (!await launchUrl(checkoutUrl, mode: LaunchMode.externalApplication)) {
+        throw StateError('Could not open the checkout page.');
+      }
+    } on FirebaseFunctionsException catch (error) {
+      if (mounted) setState(() => _error = error.message ?? 'Checkout could not be started.');
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString().replaceFirst('StateError: ', ''));
+    } finally {
+      if (mounted) setState(() => _startingCheckout = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,18 +123,30 @@ class VillagePlusScreen extends StatelessWidget {
               const Center(child: Text('\$4.99/month',
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: green))),
               const SizedBox(height: 18),
-              // Enrollment stays disabled until server-verified subscriptions exist.
               FilledButton(
                 key: const ValueKey('join-village-plus'),
-                onPressed: null,
+                onPressed: _startingCheckout ? null : _startCheckout,
                 style: FilledButton.styleFrom(
                   disabledBackgroundColor: const Color(0xFFD9DCCF),
                   disabledForegroundColor: green,
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18)),
-                child: const Text('Join Village Plus'),
+                child: _startingCheckout
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Join Village Plus — \$4.99/month'),
               ),
               const SizedBox(height: 12),
-              const Text('Membership enrollment is coming soon. Payments are not yet available.',
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(_error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.redAccent, height: 1.5)),
+                ),
+              const Text('Secure sandbox checkout. Your membership unlocks after payment confirmation.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: green, height: 1.5)),
             ],

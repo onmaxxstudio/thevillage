@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "the-village-d7af4"
+    "default": "the-village-d7af4",
+    "payments-test": "village-plus-payments-test"
   }
 }
