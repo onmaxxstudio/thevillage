@@ -66,6 +66,11 @@ exports.createVillagePlusPortal = onCall({region:'us-east1',secrets:[stripeSecre
   return {url:portal.url};
 });
 
+async function setMembershipClaims(uid, active){
+  const user=await admin.auth().getUser(uid);
+  await admin.auth().setCustomUserClaims(uid,{...user.customClaims,villagePlus:active});
+}
+
 async function syncSubscription(subscription){
   const matchingPrice=subscription.items?.data?.some(item=>item.price?.id===priceId.value());
   if(!matchingPrice) throw new Error('Subscription does not contain the configured Village Plus price.');
@@ -77,8 +82,7 @@ async function syncSubscription(subscription){
   const active=['active','trialing'].includes(subscription.status);
   const periodEnd=subscription.items?.data?.[0]?.current_period_end ?? subscription.current_period_end ?? null;
   // Custom claims are the authorization source for premium features.
-  const user=await admin.auth().getUser(uid);
-  await admin.auth().setCustomUserClaims(uid,{...user.customClaims,villagePlus:active});
+  await setMembershipClaims(uid,active);
   await ref.set({stripeCustomerId:customerId,stripeSubscriptionId:subscription.id,
     status:subscription.status,villagePlus:active,
     currentPeriodEnd:periodEnd ? admin.firestore.Timestamp.fromMillis(periodEnd*1000) : null,
@@ -86,18 +90,46 @@ async function syncSubscription(subscription){
     updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
 }
 
+exports.refreshVillagePlusAccess=onCall({region:'us-east1',secrets:[stripeSecret],enforceAppCheck:false},async(request)=>{
+  requireTestProject();
+  if(!request.auth) throw new HttpsError('unauthenticated','Sign in before checking membership.');
+  const uid=request.auth.uid;
+  const ref=db.collection('village_plus_memberships').doc(uid);
+  const current=await ref.get();
+  const customerId=current.exists ? current.get('stripeCustomerId') : null;
+  if(!customerId){
+    await setMembershipClaims(uid,false);
+    return {active:false};
+  }
+  const subscriptions=await stripeClient().subscriptions.list({customer:customerId,status:'all',limit:100});
+  const matching=subscriptions.data.find(subscription=>
+    subscription.items?.data?.some(item=>item.price?.id===priceId.value()) &&
+    ['active','trialing'].includes(subscription.status));
+  if(!matching){
+    await setMembershipClaims(uid,false);
+    await ref.set({status:'inactive',villagePlus:false,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+    return {active:false};
+  }
+  await syncSubscription(matching);
+  return {active:true};
+});
+
 exports.stripeVillagePlusWebhook=onRequest({region:'us-east1',secrets:[stripeSecret,webhookSecret]},async(req,res)=>{
   try {requireTestProject();} catch(e) {res.status(503).send('Test project required');return;}
   let event;
   try {event=stripeClient().webhooks.constructEvent(req.rawBody,req.get('stripe-signature'),webhookSecret.value());}
   catch(e){res.status(400).send('Invalid signature');return;}
-  const supported=['customer.subscription.created','customer.subscription.updated','customer.subscription.deleted'];
+  const supported=['checkout.session.completed','customer.subscription.created','customer.subscription.updated','customer.subscription.deleted'];
   if(!supported.includes(event.type)){res.status(200).send('Ignored');return;}
   const eventRef=db.collection('stripe_processed_events').doc(event.id);
   try{
     if((await eventRef.get()).exists){res.status(200).send('Already processed');return;}
     // Retrieve latest subscription state: out-of-order webhook events cannot revert access.
-    const subscription=await stripeClient().subscriptions.retrieve(event.data.object.id);
+    const subscriptionId=event.type==='checkout.session.completed'
+      ? event.data.object.subscription
+      : event.data.object.id;
+    if(!subscriptionId){res.status(200).send('No subscription');return;}
+    const subscription=await stripeClient().subscriptions.retrieve(subscriptionId);
     await syncSubscription(subscription);
     await eventRef.create({type:event.type,processedAt:admin.firestore.FieldValue.serverTimestamp()});
     res.status(200).send('OK');

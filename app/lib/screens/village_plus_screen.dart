@@ -13,6 +13,22 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
   bool _startingCheckout = false;
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    _refreshMembership();
+  }
+
+  Future<void> _refreshMembership() async {
+    try {
+      await FirebaseFunctions.instanceFor(region: 'us-east1')
+          .httpsCallable('refreshVillagePlusAccess')
+          .call();
+    } catch (_) {
+      // Checkout remains usable if the optional reconciliation call is unavailable.
+    }
+  }
+
   Future<void> _startCheckout() async {
     if (_startingCheckout) return;
     setState(() {
