@@ -39,7 +39,8 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   if(price.livemode || !price.active || price.currency !== 'usd' || price.unit_amount !== 499 ||
       price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1)
     throw new HttpsError('failed-precondition','The configured sandbox price must be $4.99 per month.');
-  // Always create a fresh sandbox customer for inactive test attempts; this avoids reusing stale IDs from failed tests.\n  let customerId=null;
+    // Always create a fresh sandbox customer for inactive test attempts; this avoids reusing stale IDs from failed tests.
+  let customerId=null;
   if(!customerId){
     const customer=await stripe.customers.create({email:user.email,metadata:{firebaseUid:uid}});
     customerId=customer.id;
