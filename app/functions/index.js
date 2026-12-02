@@ -52,6 +52,7 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
     client_reference_id:uid,
     subscription_data:{metadata:{firebaseUid:uid}},
     allow_promotion_codes:false,
+    managed_payments:{enabled:false},
   });
   return {url:session.url};
 });
