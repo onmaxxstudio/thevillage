@@ -49,7 +49,7 @@ const checkout = byId('checkout');
 const portal = byId('portal');
 
 function report(error) {
-  status.textContent = 'Error: ' + (error.code || error.message);
+  status.textContent = 'Error: ' + (error.code || error.message) + (error.message ? ' — ' + error.message : '');
 }
 
 async function check(user, force) {
