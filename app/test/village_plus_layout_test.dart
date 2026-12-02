@@ -33,7 +33,7 @@ void main() {
         }
         final join = find.byKey(const ValueKey('join-village-plus'));
         await tester.scrollUntilVisible(join, 200);
-        expect(tester.widget<FilledButton>(join).onPressed, isNull);
+        expect(tester.widget<FilledButton>(join).onPressed, isNotNull);
         expect(find.text('\$4.99/month'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pageBack();
