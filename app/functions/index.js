@@ -24,6 +24,7 @@ function returnUrl() {
 const stripeClient = () => new Stripe(stripeSecret.value());
 
 exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSecret],enforceAppCheck:false},async(request)=>{
+  try {
   requireTestProject();
   if(!request.auth) throw new HttpsError('unauthenticated','Sign in before subscribing.');
   const uid=request.auth.uid;
@@ -54,6 +55,10 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
     allow_promotion_codes:false,
   });
   return {url:session.url};
+  } catch (error) {
+    console.error('CHECKOUT_FAILURE', error?.type || 'unknown', error?.message || error);
+    throw new HttpsError('internal', 'Checkout failed: ' + (error?.raw?.message || error?.message || 'Unknown server error'));
+  }
 });
 
 exports.createVillagePlusPortal = onCall({region:'us-east1',secrets:[stripeSecret]},async(request)=>{
