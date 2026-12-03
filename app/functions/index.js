@@ -10,12 +10,18 @@ const webhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
 const priceId = defineString('VILLAGE_PLUS_PRICE_ID');
 const siteUrl = defineString('VILLAGE_PLUS_RETURN_URL');
 const productionProject = 'the-village-d7af4';
+const testProject = 'village-plus-payments-test';
+const testReturnUrl = 'https://village-plus-payments-test.web.app';
 function requireTestProject() {
   const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
   if (!project || project === productionProject)
     throw new HttpsError('failed-precondition', 'Village Plus test functions require a separate Firebase project.');
 }
 function returnUrl() {
+  const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+  // Never allow the sandbox to inherit the production return URL from an
+  // older deployment or parameter value.
+  if (project === testProject) return testReturnUrl;
   const url = new URL(siteUrl.value());
   if (url.protocol !== 'https:' || url.hostname === 'askthevillage.app')
     throw new HttpsError('failed-precondition', 'Configure a secure, nonproduction return URL.');
@@ -104,7 +110,15 @@ exports.refreshVillagePlusAccess=onCall({region:'us-east1',secrets:[stripeSecret
   const uid=request.auth.uid;
   const ref=db.collection('village_plus_memberships').doc(uid);
   const current=await ref.get();
-  const customerId=current.exists ? current.get('stripeCustomerId') : null;
+  let customerId=current.exists ? current.get('stripeCustomerId') : null;
+  // If the tester signed in with the same email but a newly-created Firebase
+  // UID, link the existing sandbox Stripe customer to this UID.
+  if(!customerId){
+    const customers=await stripeClient().customers.list({email:(await admin.auth().getUser(uid)).email||undefined,limit:10});
+    const existing=customers.data.find(customer=>customer.metadata?.firebaseUid===uid)||customers.data[0];
+    customerId=existing?.id||null;
+    if(customerId) await ref.set({stripeCustomerId:customerId,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+  }
   if(!customerId){
     await setMembershipClaims(uid,false);
     return {active:false};
@@ -150,3 +164,4 @@ exports.stripeVillagePlusWebhook=onRequest({region:'us-east1',secrets:[stripeSec
     res.status(200).send('OK');
   }catch(e){console.error('Stripe event processing failed',event.id,e);res.status(500).send('Retry later');}
 });
+
