@@ -139,7 +139,15 @@ exports.refreshVillagePlusAccess=onCall({region:'us-east1',secrets:[stripeSecret
     await ref.set({status:'inactive',villagePlus:false,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
     return {active:false};
   }
-  await syncSubscription(matching);
+  // Always grant the entitlement to the UID that is making this request.
+  // This handles a test account recreated with a new Firebase UID.
+  const periodEnd=matching.items?.data?.[0]?.current_period_end ?? matching.current_period_end ?? null;
+  await setMembershipClaims(uid,true);
+  await ref.set({stripeCustomerId:customerId,stripeSubscriptionId:matching.id,
+    status:matching.status,villagePlus:true,
+    currentPeriodEnd:periodEnd ? admin.firestore.Timestamp.fromMillis(periodEnd*1000) : null,
+    cancelAtPeriodEnd:!!matching.cancel_at_period_end,
+    updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
   return {active:true};
 });
 
