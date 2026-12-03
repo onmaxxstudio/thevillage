@@ -75,9 +75,17 @@ async function syncSubscription(subscription){
   const matchingPrice=subscription.items?.data?.some(item=>item.price?.id===priceId.value());
   if(!matchingPrice) throw new Error('Subscription does not contain the configured Village Plus price.');
   const customerId=typeof subscription.customer==='string'?subscription.customer:subscription.customer.id;
-  const matches=await db.collection('village_plus_memberships').where('stripeCustomerId','==',customerId).limit(1).get();
-  if(matches.empty) throw new Error('Unknown Stripe customer; manual reconciliation required: '+customerId);
-  const ref=matches.docs[0].ref;
+  let matches=await db.collection('village_plus_memberships').where('stripeCustomerId','==',customerId).limit(1).get();
+  let ref;
+  if(!matches.empty){
+    ref=matches.docs[0].ref;
+  }else if(subscription.metadata?.firebaseUid){
+    ref=db.collection('village_plus_memberships').doc(subscription.metadata.firebaseUid);
+    const userDoc=await ref.get();
+    if(!userDoc.exists) throw new Error('Unknown Firebase user; manual reconciliation required: '+subscription.metadata.firebaseUid);
+  }else{
+    throw new Error('Unknown Stripe customer; manual reconciliation required: '+customerId);
+  }
   const uid=ref.id;
   const active=['active','trialing'].includes(subscription.status);
   const periodEnd=subscription.items?.data?.[0]?.current_period_end ?? subscription.current_period_end ?? null;
@@ -101,10 +109,17 @@ exports.refreshVillagePlusAccess=onCall({region:'us-east1',secrets:[stripeSecret
     await setMembershipClaims(uid,false);
     return {active:false};
   }
-  const subscriptions=await stripeClient().subscriptions.list({customer:customerId,status:'all',limit:100});
-  const matching=subscriptions.data.find(subscription=>
+  let subscriptions=await stripeClient().subscriptions.list({customer:customerId,status:'all',limit:100});
+  let matching=subscriptions.data.find(subscription=>
     subscription.items?.data?.some(item=>item.price?.id===priceId.value()) &&
     ['active','trialing'].includes(subscription.status));
+  if(!matching){
+    subscriptions=await stripeClient().subscriptions.list({status:'all',limit:100});
+    matching=subscriptions.data.find(subscription=>
+      subscription.metadata?.firebaseUid===uid &&
+      subscription.items?.data?.some(item=>item.price?.id===priceId.value()) &&
+      ['active','trialing'].includes(subscription.status));
+  }
   if(!matching){
     await setMembershipClaims(uid,false);
     await ref.set({status:'inactive',villagePlus:false,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
