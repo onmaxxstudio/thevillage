@@ -5,6 +5,14 @@
   "storage": {
     "rules": "storage.rules"
   },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
   "emulators": {
     "auth": {
       "host": "127.0.0.1",
@@ -20,3 +28,4 @@
     "runtime": "nodejs22"
   }
 }
+
