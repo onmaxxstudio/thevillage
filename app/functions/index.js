@@ -24,6 +24,7 @@ function returnUrl() {
 const stripeClient = () => new Stripe(stripeSecret.value());
 
 exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSecret],enforceAppCheck:false},async(request)=>{
+  try {
   requireTestProject();
   if(!request.auth) throw new HttpsError('unauthenticated','Sign in before subscribing.');
   const uid=request.auth.uid;
@@ -38,7 +39,8 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   if(price.livemode || !price.active || price.currency !== 'usd' || price.unit_amount !== 499 ||
       price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1)
     throw new HttpsError('failed-precondition','The configured sandbox price must be $4.99 per month.');
-  let customerId=current.exists ? current.get('stripeCustomerId') : null;
+    // Always create a fresh sandbox customer for inactive test attempts; this avoids reusing stale IDs from failed tests.
+  let customerId=null;
   if(!customerId){
     const customer=await stripe.customers.create({email:user.email,metadata:{firebaseUid:uid}});
     customerId=customer.id;
@@ -54,6 +56,10 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
     allow_promotion_codes:false,
   });
   return {url:session.url};
+  } catch (error) {
+    console.error('CHECKOUT_FAILURE', error?.type || 'unknown', error?.message || error);
+    throw new HttpsError('internal', 'Checkout failed: ' + (error?.raw?.message || error?.message || 'Unknown server error'));
+  }
 });
 
 exports.createVillagePlusPortal = onCall({region:'us-east1',secrets:[stripeSecret]},async(request)=>{
