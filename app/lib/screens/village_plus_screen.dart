@@ -11,6 +11,8 @@ class VillagePlusScreen extends StatefulWidget {
 
 class _VillagePlusScreenState extends State<VillagePlusScreen> {
   bool _startingCheckout = false;
+  bool _checkingMembership = false;
+  bool _membershipActive = false;
   String? _error;
 
   @override
@@ -20,12 +22,28 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
   }
 
   Future<void> _refreshMembership() async {
+    if (_checkingMembership) return;
+    if (mounted) {
+      setState(() {
+        _checkingMembership = true;
+        _error = null;
+      });
+    }
     try {
-      await FirebaseFunctions.instanceFor(region: 'us-east1')
+      final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
           .httpsCallable('refreshVillagePlusAccess')
           .call();
+      final data = result.data;
+      final active = data is Map && data['active'] == true;
+      if (mounted) setState(() => _membershipActive = active);
+    } on FirebaseFunctionsException catch (error) {
+      if (mounted) {
+        setState(() => _error = error.message ?? 'Membership status could not be checked.');
+      }
     } catch (_) {
-      // Checkout remains usable if the optional reconciliation call is unavailable.
+      if (mounted) setState(() => _error = 'Membership status could not be checked.');
+    } finally {
+      if (mounted) setState(() => _checkingMembership = false);
     }
   }
 
@@ -136,12 +154,22 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
                   ),
                 ),
               const SizedBox(height: 10),
+              Text(
+                _membershipActive ? 'Village Plus access is active.' : 'Village Plus access is inactive.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _membershipActive ? green : Colors.black87,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 18),
               const Center(child: Text('\$4.99/month',
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: green))),
               const SizedBox(height: 18),
               FilledButton(
                 key: const ValueKey('join-village-plus'),
-                onPressed: _startingCheckout ? null : _startCheckout,
+                onPressed: _startingCheckout || _membershipActive ? null : _startCheckout,
                 style: FilledButton.styleFrom(
                   disabledBackgroundColor: const Color(0xFFD9DCCF),
                   disabledForegroundColor: green,
@@ -153,6 +181,17 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Text('Join Village Plus — \$4.99/month'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: _checkingMembership ? null : _refreshMembership,
+                child: _checkingMembership
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Check membership'),
               ),
               const SizedBox(height: 12),
               if (_error != null)
