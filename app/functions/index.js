@@ -43,6 +43,7 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
     throw new HttpsError('already-exists', 'Membership is already active.');
   }
   const appUrl = returnUrl();
+  const live = billingIsLive();
   const user=await admin.auth().getUser(uid);
   if(!user.email) throw new HttpsError('failed-precondition','An email address is required for billing.');
   const ref=db.collection('village_plus_memberships').doc(uid);
@@ -72,7 +73,8 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   const openSessions = await stripe.checkout.sessions.list({customer:customerId, status:'open', limit:20});
   const openSession = openSessions.data.find(session =>
     session.mode === 'subscription' && session.client_reference_id === uid &&
-    session.metadata?.villagePlusPrice === price.id && session.livemode === billingIsLive());
+    session.metadata?.villagePlusPrice === price.id && session.livemode === live &&
+    (!live || session.metadata?.villagePlusCheckout === 'standard'));
   if (openSession?.url) return {url:openSession.url};
 
   const session=await stripe.checkout.sessions.create({
@@ -81,10 +83,12 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
     success_url:appUrl+'/?villagePlusCheckout=success',
     cancel_url:appUrl+'/?villagePlusCheckout=cancelled',
     client_reference_id:uid,
-    metadata:{villagePlusPrice:price.id},
+    metadata:{villagePlusPrice:price.id, ...(live ? {villagePlusCheckout:'standard'} : {})},
+    // Use standard Checkout for live Village Plus sessions only.
+    ...(live ? {managed_payments:{enabled:false}} : {}),
     subscription_data:{metadata:{firebaseUid:uid}},
     allow_promotion_codes:false,
-  }, {idempotencyKey:'village-plus-checkout-' + uid + '-' + price.id + '-' + Math.floor(Date.now() / 60000)});
+  }, {idempotencyKey:'village-plus-checkout-' + uid + '-' + price.id + '-' + (live ? 'standard-' : '') + Math.floor(Date.now() / 60000)});
   if (!session.url || session.livemode !== billingIsLive()) {
     throw new HttpsError('unavailable', 'Stripe checkout is temporarily unavailable.');
   }
