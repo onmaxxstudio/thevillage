@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../services/village_plus_access.dart';
+import 'village_plus_join_button.dart';
 
 /// Published challenges are immutable so saved days remain meaningful later.
 class ChallengeDay {
@@ -168,6 +169,7 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
     if (!enabled) const Padding(padding: EdgeInsets.all(16),
       child: Text('Preview only · Activities and private journaling open for Village Plus members December 1.',
         textAlign: TextAlign.center)),
+    if (!enabled) Center(child: VillagePlusJoinButton(onReturn: _initialize)),
     if (enabled) FilledButton(onPressed: () => setState(() => _journey = false),
       child: Text('Continue with Day $_selected')),
   ]);
@@ -223,8 +225,9 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
           FilledButton.icon(key: const ValueKey('december-preview-button'),
             onPressed: () => setState(() { _preview = true; _journey = true; }),
             icon: const Icon(Icons.visibility_outlined), label: const Text('Preview full journey')),
-          TextButton(onPressed: () { setState(() => _checking = true); _initialize(); },
-            child: const Text('Check membership again')),
+          const SizedBox(height: 12),
+          VillagePlusJoinButton(onReturn: _initialize),
+          if (_error != null) Text(_error!, textAlign: TextAlign.center),
         ])))
       : _journey ? _journeyView(count, _member) : _journalView(count);
     return Scaffold(backgroundColor: cream,

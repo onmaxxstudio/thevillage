@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../services/village_plus_access.dart';
+import 'village_plus_join_button.dart';
 
 class MonthlyFocusScreen extends StatefulWidget {
   const MonthlyFocusScreen({super.key, this.membershipVerifier});
@@ -613,8 +614,8 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
           const SizedBox(height: 8),
           const Text('See the C.A.R.E. overview. The lessons and saved reflections require Village Plus.',
             textAlign: TextAlign.center),
-          TextButton(onPressed: () { setState(() => _checkingAccess = true); _checkAccess(); },
-            child: const Text('Check membership again')),
+          const SizedBox(height: 12),
+          VillagePlusJoinButton(onReturn: _checkAccess),
         ]))));
     return Scaffold(backgroundColor: cream,
       appBar: AppBar(title: Text('Monthly Focus', style: TextStyle(
@@ -636,8 +637,11 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
           child: ListView(controller: _scrollController,
             padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 6, wide ? 24 : 16, 42), children: [
             if (_preview && !_authorized) Padding(padding: const EdgeInsets.only(bottom: 12),
-              child: _panel(const Text('Preview only · C.A.R.E. lessons and private journaling are available with Village Plus.',
-                style: TextStyle(color: green)))),
+              child: _panel(Column(children: [
+                const Text('Preview only · C.A.R.E. lessons and private journaling are available with Village Plus.',
+                  style: TextStyle(color: green)),
+                VillagePlusJoinButton(onReturn: _checkAccess),
+              ]))),
             _careOverview(),
             const SizedBox(height: 14),
             _hero(wide),

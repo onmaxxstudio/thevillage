@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../services/village_plus_access.dart';
+import 'village_plus_join_button.dart';
 
 /// The Growth Studio Finding Myself Again book. Each reflection is stored in the
 /// signed-in member's existing private journal collection.
@@ -69,8 +70,13 @@ class _FindingMyselfBookScreenState extends State<FindingMyselfBookScreen> {
           ? await widget.membershipVerifier!()
           : await currentUserHasVillagePlusAccess();
       if (!mounted) return;
-      setState(() { _authorized = allowed; _checking = false; });
-      if (allowed) await _load(0);
+      setState(() {
+        _authorized = allowed;
+        _checking = false;
+        _error = null;
+        if (allowed) _preview = false;
+      });
+      if (allowed) await _load(_page);
     } catch (_) {
       if (mounted) setState(() { _checking = false; _error = 'Membership could not be verified. Try again.'; });
     }
@@ -157,7 +163,8 @@ class _FindingMyselfBookScreenState extends State<FindingMyselfBookScreen> {
             ),
             const SizedBox(height: 8),
             const Text('See the cover and first two pages. Reflections are available to Village Plus members.', textAlign: TextAlign.center),
-            TextButton(onPressed: () { setState(() => _checking = true); _checkAccess(); }, child: const Text('Check membership again')),
+            const SizedBox(height: 12),
+            VillagePlusJoinButton(onReturn: _checkAccess),
           ])))
       : LayoutBuilder(builder: (context, constraints) {
           final width = math.min(constraints.maxWidth - 24, 660.0);
@@ -208,6 +215,7 @@ class _FindingMyselfBookScreenState extends State<FindingMyselfBookScreen> {
                 const SizedBox(height: 8),
                 const Text('Preview · First two pages', style: TextStyle(color: forest)),
                 if (_page == 2) const Text('Join Village Plus to read the rest and save reflections.', textAlign: TextAlign.center, style: TextStyle(color: forest)),
+                VillagePlusJoinButton(onReturn: _checkAccess),
               ],
               const SizedBox(height: 8),
               const Text('Swipe the page or tap an edge to turn it.', style: TextStyle(color: forest)),
