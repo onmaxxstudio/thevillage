@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/village_plus_access.dart';
+import 'village_plus_join_button.dart';
 
 class MonthlyGatheringScreen extends StatefulWidget {
   const MonthlyGatheringScreen({super.key});
@@ -13,6 +14,21 @@ class MonthlyGatheringScreen extends StatefulWidget {
 }
 
 class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
+  late Future<bool> _membership;
+
+  @override
+  void initState() {
+    super.initState();
+    _membership = _checkMembership();
+  }
+
+  Future<bool> _checkMembership() async =>
+      Firebase.apps.isNotEmpty && await currentUserHasVillagePlusAccess();
+
+  void _refreshMembership() {
+    setState(() => _membership = _checkMembership());
+  }
+
   bool busy = false;
   String? error;
   final eventStart = DateTime.utc(2026, 12, 18, 22);
@@ -23,7 +39,12 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
     setState(() { busy = true; error = null; });
     try {
       if (!await currentUserHasVillagePlusAccess()) {
-        setState(() => error = 'Village Plus membership is required to attend.');
+        if (mounted) {
+          setState(() {
+            error = 'Village Plus membership is required to attend.';
+            _membership = Future.value(false);
+          });
+        }
         return;
       }
       await FirebaseFirestore.instance.collection('users').doc(user.uid)
@@ -82,20 +103,37 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
         const SizedBox(height: 8),
         const Text('A short teaching on guilt and boundaries, a private reflection, optional conversation about holiday expectations, and one clear boundary to take home.'),
         const SizedBox(height: 24),
-        if (user != null) StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance.collection('users').doc(user.uid)
-            .collection('gatheringRsvps').doc('2026-12-18').snapshots(),
-          builder: (context, snapshot) {
-            final attending = snapshot.data?.data()?['attending'] == true;
-            return Column(children: [
-              FilledButton(onPressed: busy || attending || DateTime.now().isAfter(eventStart) ? null : rsvp,
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF003B23)),
-                child: Text(attending ? 'You’re attending' : busy ? 'Saving…' : 'I’m Attending')),
-              if (attending) FilledButton(onPressed: busy ? null : join,
-                child: const Text('Join Google Meet')),
-            ]);
+        FutureBuilder<bool>(
+          future: _membership,
+          builder: (context, membership) {
+            if (membership.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (membership.hasError) {
+              return Center(child: TextButton(
+                onPressed: _refreshMembership,
+                child: const Text('Retry membership check'),
+              ));
+            }
+            if (membership.data != true || user == null) {
+              return Center(child: VillagePlusJoinButton(onReturn: _refreshMembership));
+            }
+            return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('users').doc(user.uid)
+                  .collection('gatheringRsvps').doc('2026-12-18').snapshots(),
+                builder: (context, snapshot) {
+                  final attending = snapshot.data?.data()?['attending'] == true;
+                  return Column(children: [
+                    FilledButton(onPressed: busy || attending || DateTime.now().isAfter(eventStart) ? null : rsvp,
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF003B23)),
+                      child: Text(attending ? 'You’re attending' : busy ? 'Saving…' : 'I’m Attending')),
+                    if (attending) FilledButton(onPressed: busy ? null : join,
+                      child: const Text('Join Google Meet')),
+                  ]);
+                },
+            );
           },
-        ) else FilledButton(onPressed: null, child: const Text('Sign in to attend')),
+        ),
         if (error != null) Text(error!),
         const SizedBox(height: 8),
         const Text('We’ll show reminders in Ask the Village one day and one hour before the event while the app is open.'),

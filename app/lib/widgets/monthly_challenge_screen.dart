@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../services/village_plus_access.dart';
+import 'village_plus_join_button.dart';
 
 /// Published challenges are immutable so saved days remain meaningful later.
 class ChallengeDay {
@@ -161,8 +162,7 @@ class _MonthlyChallengeScreenState extends State<MonthlyChallengeScreen> {
     const Text('Join Village Plus to explore all 30 days, save private reflections, track progress, and earn milestones.',
       textAlign: TextAlign.center),
     const SizedBox(height: 8),
-    TextButton(onPressed: () { setState(() { _checking = true; _preview = false; }); _initialize(); },
-      child: const Text('Check membership again')),
+    Center(child: VillagePlusJoinButton(onReturn: _initialize)),
   ]);
 
   @override
@@ -182,7 +182,7 @@ class _MonthlyChallengeScreenState extends State<MonthlyChallengeScreen> {
                   onPressed: () => setState(() => _preview = true),
                   icon: const Icon(Icons.visibility_outlined), label: const Text('Preview Monthly Challenge')),
                 const Padding(padding: EdgeInsets.all(12), child: Text('See the challenge overview and a sample day. Journaling and progress require Village Plus.', textAlign: TextAlign.center)),
-                TextButton(onPressed: () { setState(() => _checking = true); _initialize(); }, child: const Text('Check membership again')),
+                VillagePlusJoinButton(onReturn: _initialize),
               ]))
             : ListView(padding: const EdgeInsets.all(18), children: [
                 Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(
