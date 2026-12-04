@@ -212,12 +212,21 @@ class GrowthStudioDashboard extends StatelessWidget {
         child: InkWell(
           onTap: () => index == 0
               ? Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => BoundariesBookScreen(membershipVerifier: bookMembershipVerifier)))
+                  builder: (_) => BoundariesBookScreen(
+                    membershipVerifier: bookMembershipVerifier,
+                    onMembership: onMembership,
+                  )))
               : index == 1
                   ? Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => StartingOverBookScreen(membershipVerifier: bookMembershipVerifier)))
+                      builder: (_) => StartingOverBookScreen(
+                        membershipVerifier: bookMembershipVerifier,
+                        onMembership: onMembership,
+                      )))
                   : Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => FindingMyselfBookScreen(membershipVerifier: bookMembershipVerifier))),
+                      builder: (_) => FindingMyselfBookScreen(
+                        membershipVerifier: bookMembershipVerifier,
+                        onMembership: onMembership,
+                      ))),
           child: GrowthReferenceArt(
             region: regions[index],
             label: titles[index],
