@@ -1,3 +1,37 @@
+diff --git a/app/lib/widgets/monthly_focus_screen.dart b/app/lib/widgets/monthly_focus_screen.dart
+index c5d64a9..cf807ed 100644
+--- a/app/lib/widgets/monthly_focus_screen.dart
++++ b/app/lib/widgets/monthly_focus_screen.dart
+@@ -479,13 +479,6 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
+             ],
+             Text(weeks[i].intention, style: const TextStyle(color: ink, height: 1.45)),
+             const SizedBox(height: 12),
+-            if (!_authorized && widget.onMembership != null)
+-              FilledButton.icon(
+-                key: const ValueKey('monthly-focus-join-button'),
+-                onPressed: widget.onMembership,
+-                icon: const Icon(Icons.workspace_premium_outlined),
+-                label: const Text('Join Village Plus'),
+-              ),
+             Text(lessonTeaching[i], style: const TextStyle(color: ink, height: 1.5)),
+             const SizedBox(height: 12),
+             Text(lessonExamples[i], style: const TextStyle(color: green,
+@@ -618,6 +611,15 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
+             icon: const Icon(Icons.menu_book_outlined),
+             label: const Text('Preview Monthly Focus'),
+           ),
++          if (widget.onMembership != null) ...[
++            const SizedBox(height: 12),
++            FilledButton.icon(
++              key: const ValueKey('monthly-focus-join-button'),
++              onPressed: widget.onMembership,
++              icon: const Icon(Icons.workspace_premium_outlined),
++              label: const Text('Join Village Plus'),
++            ),
++          ],
+           const SizedBox(height: 8),
+           const Text('See the C.A.R.E. overview. The lessons and saved reflections require Village Plus.',
+             textAlign: TextAlign.center),
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
