@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../services/village_plus_access.dart';
 
 class VillagePlusScreen extends StatefulWidget {
   const VillagePlusScreen({super.key});
@@ -12,6 +15,18 @@ class VillagePlusScreen extends StatefulWidget {
 class _VillagePlusScreenState extends State<VillagePlusScreen> {
   bool _startingCheckout = false;
   String? _error;
+  late final String? _checkoutResult;
+  Future<bool>? _membership;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkoutResult = Uri.base.queryParameters['villagePlusCheckout'];
+    if (_checkoutResult == 'success') {
+      _membership = currentUserHasVillagePlusAccess();
+    }
+  }
+
 
   Future<void> _startCheckout() async {
     if (_startingCheckout) return;
@@ -25,16 +40,28 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
           .call();
       final rawUrl = result.data is Map ? result.data['url'] : null;
       final checkoutUrl = rawUrl is String ? Uri.tryParse(rawUrl) : null;
-      if (checkoutUrl == null || checkoutUrl.scheme != 'https') {
+      if (checkoutUrl == null || checkoutUrl.scheme != 'https' || checkoutUrl.host != 'checkout.stripe.com') {
         throw StateError('The checkout link was not returned.');
       }
-      if (!await launchUrl(checkoutUrl, mode: LaunchMode.externalApplication)) {
+      if (!await launchUrl(
+        checkoutUrl,
+        mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+        webOnlyWindowName: '_self',
+      )) {
         throw StateError('Could not open the checkout page.');
       }
     } on FirebaseFunctionsException catch (error) {
-      if (mounted) setState(() => _error = error.message ?? 'Checkout could not be started.');
-    } catch (error) {
-      if (mounted) setState(() => _error = error.toString().replaceFirst('StateError: ', ''));
+      if (mounted) {
+        setState(() => _error = switch (error.code) {
+          'already-exists' => 'Your Village Plus membership is already active.',
+          'unauthenticated' => 'Sign in before subscribing to Village Plus.',
+          _ => 'Checkout is temporarily unavailable. Please try again shortly.',
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not open checkout. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _startingCheckout = false);
     }
@@ -123,7 +150,28 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
               const Center(child: Text('\$4.99/month',
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: green))),
               const SizedBox(height: 18),
-              FilledButton(
+              if (_membership != null)
+                FutureBuilder<bool>(
+                  future: _membership,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.data == true) {
+                      return const Text('Your Village Plus membership is active.',
+                        textAlign: TextAlign.center);
+                    }
+                    return Column(children: [
+                      const Text('We’re waiting for payment confirmation. Your access will update when Stripe confirms your subscription.',
+                        textAlign: TextAlign.center),
+                      TextButton(
+                        onPressed: () => setState(() => _membership = currentUserHasVillagePlusAccess()),
+                        child: const Text('Refresh membership'),
+                      ),
+                    ]);
+                  },
+                )
+              else FilledButton(
                 key: const ValueKey('join-village-plus'),
                 onPressed: _startingCheckout ? null : _startCheckout,
                 style: FilledButton.styleFrom(
@@ -146,7 +194,10 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.redAccent, height: 1.5)),
                 ),
-              const Text('Secure sandbox checkout. Your membership unlocks after payment confirmation.',
+              if (_checkoutResult == 'cancelled')
+                const Text('Checkout canceled. You can try again whenever you’re ready.',
+                  textAlign: TextAlign.center),
+              const Text('Secure checkout with Stripe. Your membership unlocks after payment confirmation.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: green, height: 1.5)),
             ],

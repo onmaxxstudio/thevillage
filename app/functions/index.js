@@ -10,23 +10,39 @@ const webhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
 const priceId = defineString('VILLAGE_PLUS_PRICE_ID');
 const siteUrl = defineString('VILLAGE_PLUS_RETURN_URL');
 const productionProject = 'the-village-d7af4';
-function requireTestProject() {
+const sandboxProject = 'village-plus-payments-test';
+const founderUid = 'GHOb6secI7RVWcs0O3I9agabc1z1';
+function billingIsLive() {
   const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
-  if (!project || project === productionProject)
-    throw new HttpsError('failed-precondition', 'Village Plus test functions require a separate Firebase project.');
+  if (project === productionProject) return true;
+  if (project === sandboxProject) return false;
+  throw new HttpsError('failed-precondition', 'Village Plus billing is unavailable in this project.');
 }
 function returnUrl() {
-  const url = new URL(siteUrl.value());
-  if (url.protocol !== 'https:' || url.hostname === 'askthevillage.app')
-    throw new HttpsError('failed-precondition', 'Configure a secure, nonproduction return URL.');
-  return url.origin + url.pathname.replace(/\/$/, '');
+  const origin = billingIsLive()
+    ? 'https://askthevillage.app'
+    : 'https://village-plus-payments-test.web.app';
+  if (new URL(siteUrl.value()).origin !== origin) {
+    throw new HttpsError('failed-precondition', 'Village Plus billing return URL is misconfigured.');
+  }
+  return origin;
 }
-const stripeClient = () => new Stripe(stripeSecret.value());
+function stripeClient() {
+  const key = stripeSecret.value();
+  const mode = billingIsLive() ? 'live' : 'test';
+  if (!key.startsWith('rk_' + mode + '_') && !key.startsWith('sk_' + mode + '_')) {
+    throw new HttpsError('failed-precondition', 'Village Plus billing credentials are misconfigured.');
+  }
+  return new Stripe(key);
+}
 
 exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSecret],enforceAppCheck:false},async(request)=>{
-  requireTestProject();
   if(!request.auth) throw new HttpsError('unauthenticated','Sign in before subscribing.');
   const uid=request.auth.uid;
+  if (uid === founderUid || request.auth.token.villagePlus === true) {
+    throw new HttpsError('already-exists', 'Membership is already active.');
+  }
+  const appUrl = returnUrl();
   const user=await admin.auth().getUser(uid);
   if(!user.email) throw new HttpsError('failed-precondition','An email address is required for billing.');
   const ref=db.collection('village_plus_memberships').doc(uid);
@@ -35,29 +51,47 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
     throw new HttpsError('already-exists','Membership is already active.');
   const stripe=stripeClient();
   const price=await stripe.prices.retrieve(priceId.value());
-  if(price.livemode || !price.active || price.currency !== 'usd' || price.unit_amount !== 499 ||
+  if(price.livemode !== billingIsLive() || !price.active || price.currency !== 'usd' || price.unit_amount !== 499 ||
       price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1)
-    throw new HttpsError('failed-precondition','The configured sandbox price must be $4.99 per month.');
+    throw new HttpsError('failed-precondition','The configured Village Plus price must be $4.99 per month.');
   let customerId=current.exists ? current.get('stripeCustomerId') : null;
   if(!customerId){
-    const customer=await stripe.customers.create({email:user.email,metadata:{firebaseUid:uid}});
+    const customer=await stripe.customers.create(
+      {email:user.email,metadata:{firebaseUid:uid}},
+      {idempotencyKey:'village-plus-customer-' + uid}
+    );
     customerId=customer.id;
     await ref.set({stripeCustomerId:customerId,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
   }
+  const subscriptions = await stripe.subscriptions.list({customer:customerId, status:'all', limit:100});
+  if (subscriptions.data.some(subscription =>
+    ['active', 'trialing', 'past_due', 'unpaid', 'paused'].includes(subscription.status) &&
+    subscription.items.data.some(item => item.price.id === price.id))) {
+    throw new HttpsError('already-exists','An existing Village Plus subscription requires attention.');
+  }
+  const openSessions = await stripe.checkout.sessions.list({customer:customerId, status:'open', limit:20});
+  const openSession = openSessions.data.find(session =>
+    session.mode === 'subscription' && session.client_reference_id === uid &&
+    session.metadata?.villagePlusPrice === price.id && session.livemode === billingIsLive());
+  if (openSession?.url) return {url:openSession.url};
+
   const session=await stripe.checkout.sessions.create({
     mode:'subscription',customer:customerId,
     line_items:[{price:priceId.value(),quantity:1}],
-    success_url:returnUrl()+'/#/village-plus?checkout=success',
-    cancel_url:returnUrl()+'/#/village-plus?checkout=cancelled',
+    success_url:appUrl+'/?villagePlusCheckout=success',
+    cancel_url:appUrl+'/?villagePlusCheckout=cancelled',
     client_reference_id:uid,
+    metadata:{villagePlusPrice:price.id},
     subscription_data:{metadata:{firebaseUid:uid}},
     allow_promotion_codes:false,
-  });
+  }, {idempotencyKey:'village-plus-checkout-' + uid + '-' + price.id + '-' + Math.floor(Date.now() / 60000)});
+  if (!session.url || session.livemode !== billingIsLive()) {
+    throw new HttpsError('unavailable', 'Stripe checkout is temporarily unavailable.');
+  }
   return {url:session.url};
 });
 
 exports.createVillagePlusPortal = onCall({region:'us-east1',secrets:[stripeSecret]},async(request)=>{
-  requireTestProject();
   if(!request.auth) throw new HttpsError('unauthenticated','Sign in first.');
   const snap=await db.collection('village_plus_memberships').doc(request.auth.uid).get();
   const customerId=snap.get('stripeCustomerId');
@@ -68,13 +102,23 @@ exports.createVillagePlusPortal = onCall({region:'us-east1',secrets:[stripeSecre
 
 async function syncSubscription(subscription){
   const matchingPrice=subscription.items?.data?.some(item=>item.price?.id===priceId.value());
-  if(!matchingPrice) throw new Error('Subscription does not contain the configured Village Plus price.');
+  if(!matchingPrice) return;
   const customerId=typeof subscription.customer==='string'?subscription.customer:subscription.customer.id;
   const matches=await db.collection('village_plus_memberships').where('stripeCustomerId','==',customerId).limit(1).get();
-  if(matches.empty) throw new Error('Unknown Stripe customer; manual reconciliation required: '+customerId);
+  if(matches.empty) return;
   const ref=matches.docs[0].ref;
   const uid=ref.id;
+  if (subscription.metadata?.firebaseUid !== uid) {
+    throw new Error('Village Plus subscription is attached to a different Firebase member.');
+  }
   const active=['active','trialing'].includes(subscription.status);
+  if (!active && matches.docs[0].get('stripeSubscriptionId') !== subscription.id) {
+    const existingId = matches.docs[0].get('stripeSubscriptionId');
+    if (existingId) {
+      const existing = await stripeClient().subscriptions.retrieve(existingId);
+      if (['active', 'trialing'].includes(existing.status)) return;
+    }
+  }
   const periodEnd=subscription.items?.data?.[0]?.current_period_end ?? subscription.current_period_end ?? null;
   // Custom claims are the authorization source for premium features.
   const user=await admin.auth().getUser(uid);
@@ -86,20 +130,60 @@ async function syncSubscription(subscription){
     updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
 }
 
+const subscriptionEvents = new Set([
+  'customer.subscription.created', 'customer.subscription.updated',
+  'customer.subscription.deleted', 'checkout.session.completed',
+  'invoice.paid', 'invoice.payment_failed',
+]);
+const paymentRiskEvents = new Set([
+  'charge.dispute.created', 'charge.refunded', 'radar.early_fraud_warning.created',
+]);
+
 exports.stripeVillagePlusWebhook=onRequest({region:'us-east1',secrets:[stripeSecret,webhookSecret]},async(req,res)=>{
-  try {requireTestProject();} catch(e) {res.status(503).send('Test project required');return;}
+  if (req.method !== 'POST') { res.status(405).send('POST required'); return; }
+  let stripe;
+  try { stripe = stripeClient(); }
+  catch (_) { res.status(503).send('Billing unavailable'); return; }
   let event;
-  try {event=stripeClient().webhooks.constructEvent(req.rawBody,req.get('stripe-signature'),webhookSecret.value());}
-  catch(e){res.status(400).send('Invalid signature');return;}
-  const supported=['customer.subscription.created','customer.subscription.updated','customer.subscription.deleted'];
-  if(!supported.includes(event.type)){res.status(200).send('Ignored');return;}
+  try {
+    event=stripe.webhooks.constructEvent(req.rawBody,req.get('stripe-signature'),webhookSecret.value());
+  } catch (_) { res.status(400).send('Invalid signature'); return; }
+  if (event.livemode !== billingIsLive()) { res.status(400).send('Incorrect Stripe mode'); return; }
+  if (!subscriptionEvents.has(event.type) && !paymentRiskEvents.has(event.type)) {
+    res.status(200).send('Ignored'); return;
+  }
   const eventRef=db.collection('stripe_processed_events').doc(event.id);
-  try{
+  try {
     if((await eventRef.get()).exists){res.status(200).send('Already processed');return;}
-    // Retrieve latest subscription state: out-of-order webhook events cannot revert access.
-    const subscription=await stripeClient().subscriptions.retrieve(event.data.object.id);
-    await syncSubscription(subscription);
-    await eventRef.create({type:event.type,processedAt:admin.firestore.FieldValue.serverTimestamp()});
+    const object = event.data.object;
+    if (paymentRiskEvents.has(event.type)) {
+      const charge = event.type === 'charge.refunded'
+        ? object
+        : await stripe.charges.retrieve(typeof object.charge === 'string' ? object.charge : object.charge.id);
+      const customer = typeof charge.customer === 'string' ? charge.customer : charge.customer?.id;
+      if (customer) {
+        const member = await db.collection('village_plus_memberships')
+          .where('stripeCustomerId', '==', customer).limit(1).get();
+        if (!member.empty) {
+          await eventRef.set({type:event.type, reviewRequired:true, stripeChargeId:charge.id,
+            processedAt:admin.firestore.FieldValue.serverTimestamp()});
+          console.warn('Village Plus payment requires review', event.type, event.id);
+          res.status(200).send('Recorded for review'); return;
+        }
+      }
+    } else {
+      const subscription = event.type.startsWith('customer.subscription.') ? object.id
+        : object.parent?.subscription_details?.subscription ?? object.subscription;
+      const subscriptionId = typeof subscription === 'string' ? subscription : subscription?.id;
+      if (subscriptionId) {
+        // Read current Stripe state so a delayed event cannot restore old access.
+        await syncSubscription(await stripe.subscriptions.retrieve(subscriptionId));
+      }
+    }
+    await eventRef.set({type:event.type,processedAt:admin.firestore.FieldValue.serverTimestamp()});
     res.status(200).send('OK');
-  }catch(e){console.error('Stripe event processing failed',event.id,e);res.status(500).send('Retry later');}
+  } catch (e) {
+    console.error('Stripe event processing failed', event.id, e.code ?? e.name);
+    res.status(500).send('Retry later');
+  }
 });
