@@ -6,7 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/village_plus_access.dart';
 
 class MonthlyGatheringScreen extends StatefulWidget {
-  const MonthlyGatheringScreen({super.key});
+  const MonthlyGatheringScreen({super.key, this.onMembership});
+  final VoidCallback? onMembership;
 
   @override
   State<MonthlyGatheringScreen> createState() => _MonthlyGatheringScreenState();
@@ -14,8 +15,24 @@ class MonthlyGatheringScreen extends StatefulWidget {
 
 class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
   bool busy = false;
+  bool membershipActive = false;
   String? error;
   final eventStart = DateTime.utc(2026, 12, 18, 22);
+
+  @override
+  void initState() {
+    super.initState();
+    _checkMembership();
+  }
+
+  Future<void> _checkMembership() async {
+    try {
+      final active = await currentUserHasVillagePlusAccess();
+      if (mounted) setState(() => membershipActive = active);
+    } catch (_) {
+      // Keep the join action visible if membership cannot be verified.
+    }
+  }
 
   Future<void> rsvp() async {
     final user = FirebaseAuth.instance.currentUser;
@@ -96,6 +113,13 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
             ]);
           },
         ) else FilledButton(onPressed: null, child: const Text('Sign in to attend')),
+        if (!membershipActive && widget.onMembership != null)
+          FilledButton.icon(
+            key: const ValueKey('monthly-gathering-join-button'),
+            onPressed: widget.onMembership,
+            icon: const Icon(Icons.workspace_premium_outlined),
+            label: const Text('Join Village Plus'),
+          ),
         if (error != null) Text(error!),
         const SizedBox(height: 8),
         const Text('We’ll show reminders in Ask the Village one day and one hour before the event while the app is open.'),
