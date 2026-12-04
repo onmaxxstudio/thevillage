@@ -87,6 +87,15 @@ class _VillageAppShellState extends State<VillageAppShell> {
 
   Future<void> _loadNavigation() async {
     try {
+      final checkoutResult = Uri.base.queryParameters['villagePlusCheckout'];
+      if (checkoutResult == 'success' || checkoutResult == 'cancelled') {
+        setState(() {
+          _restoredPage = 'village_plus';
+          _currentPages[0] = _restoredPage;
+          _loadingNavigation = false;
+        });
+        return;
+      }
       final prefs = await SharedPreferences.getInstance();
       final saved = reload.isPageReload
           ? prefs.getString(_navigationKey)?.split('|')

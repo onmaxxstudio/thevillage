@@ -1,14 +1,35 @@
-# Village Plus payments — development only
+# Village Plus billing
 
-No payment endpoints have been deployed by this commit. Never commit Stripe keys or webhook signing secrets.
+The Firebase projects `village-plus-payments-test` and `the-village-d7af4`
+use separate Stripe credentials, prices, and webhook destinations. Checkout
+validates the Stripe mode and an active USD 4.99 monthly recurring price.
 
-1. Confirm Firebase Blaze and billing budget alerts.
-2. The Onmaxx LLC sandbox already has a recurring USD 4.99/month price: `price_1UdERrBS765EDoWJqr4PSRnn` (verify its product and account before configuring it). Never use a live-mode price.
-3. Create a separate Firebase project with Blaze enabled, then explicitly select its project ID with `--project` on every Firebase command. Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` with `firebase functions:secrets:set` on that test project only. Configure `VILLAGE_PLUS_PRICE_ID` to the sandbox price and `VILLAGE_PLUS_RETURN_URL` to a separate HTTPS test site. Never store credentials in the repository, shell history, or `.env` committed to Git. The functions refuse to run when the project is missing or is `the-village-d7af4`, and reject the production return hostname.
-4. Install packages under `app/functions` with `npm install`, then deploy only the three payment functions to the test project with an explicit `--project TEST_PROJECT_ID`. The webhook URL is provided by Firebase deployment; register it in the Stripe sandbox webhook destinations for `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Store its unique signing secret in the test project's Secret Manager and redeploy the webhook function.
-5. Use two test-project Firebase users. Test successful checkout and membership claim refresh, canceled checkout, renewal, failed payment, cancellation at period end, webhook retries, and access denied to the unpaid user. Do not use production users or data.
-6. Premium Firestore rules must enforce `request.auth.token.villagePlus == true` for each premium collection before live checkout is enabled. Hiding a UI card is not access control.
-7. Ensure Stripe customer portal configuration is active and refresh Firebase ID tokens after webhook membership changes.
-8. For native iOS/Android apps, review Apple/Google digital-subscription in-app purchase rules before exposing this web checkout inside store-distributed apps.
+| Firebase project | Stripe mode | Checkout return |
+| --- | --- | --- |
+| village-plus-payments-test | Sandbox | https://village-plus-payments-test.web.app |
+| the-village-d7af4 | Live | https://askthevillage.app |
 
-The membership UI remains disabled until the backend, security rules and test payment flow are verified.
+1. Configure `VILLAGE_PLUS_PRICE_ID` and `VILLAGE_PLUS_RETURN_URL` for the
+   selected Firebase project. Store its Stripe restricted API key and webhook
+   signing secret in that project's Secret Manager as `STRIPE_SECRET_KEY` and
+   `STRIPE_WEBHOOK_SECRET`. Keep credential values out of Git and logs.
+2. Create a Stripe event destination in the matching mode at
+   `https://us-east1-PROJECT_ID.cloudfunctions.net/stripeVillagePlusWebhook`.
+   Subscribe to `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted`,
+   `invoice.paid`, `invoice.payment_failed`, `charge.dispute.created`,
+   `charge.refunded`, and `radar.early_fraud_warning.created`.
+   Refunds, disputes, and fraud warnings for known Village Plus customers
+   create records with `reviewRequired` in `stripe_processed_events`.
+3. Deploy the payment functions from `app` using the explicit project ID.
+   Deploy the webhook first, verify Stripe delivery, then deploy checkout.
+
+   ```sh
+   firebase deploy --only functions:stripeVillagePlusWebhook --project PROJECT_ID
+   firebase deploy --only functions:createVillagePlusCheckout --project PROJECT_ID
+   ```
+
+4. Confirm premium Firestore rules enforce the Village Plus claim, then verify
+   sandbox checkout, cancellation, webhook delivery, and membership unlocking
+   with a test account. On production, confirm that the button reaches Stripe
+   Checkout with the live USD 4.99 monthly price before inviting subscribers.
