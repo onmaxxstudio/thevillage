@@ -199,15 +199,15 @@ class VillagePlusPremiumSection extends StatelessWidget {
     key: ValueKey('plus-$key'),
     onPressed: () => experience == 1
         ? Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const MonthlyGatheringScreen(),
+            builder: (_) => MonthlyGatheringScreen(onMembership: onMembership),
           ))
         : experience == 3
         ? Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const DecemberChallengeScreen(),
+            builder: (_) => DecemberChallengeScreen(onMembership: onMembership),
           ))
         : experience == 2
         ? Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const MonthlyFocusScreen(),
+            builder: (_) => MonthlyFocusScreen(onMembership: onMembership),
           ))
         : _preview(context, experience),
     style: FilledButton.styleFrom(
