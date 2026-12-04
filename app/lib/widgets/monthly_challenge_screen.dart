@@ -43,8 +43,9 @@ const novemberChallenge = <ChallengeDay>[
 ];
 
 class MonthlyChallengeScreen extends StatefulWidget {
-  const MonthlyChallengeScreen({super.key, this.membershipVerifier, this.firestore, this.uid});
+  const MonthlyChallengeScreen({super.key, this.membershipVerifier, this.firestore, this.uid, this.onMembership});
   final Future<bool> Function()? membershipVerifier;
+  final VoidCallback? onMembership;
   final FirebaseFirestore? firestore;
   final String? uid;
   @override
@@ -182,6 +183,13 @@ class _MonthlyChallengeScreenState extends State<MonthlyChallengeScreen> {
                   onPressed: () => setState(() => _preview = true),
                   icon: const Icon(Icons.visibility_outlined), label: const Text('Preview Monthly Challenge')),
                 const Padding(padding: EdgeInsets.all(12), child: Text('See the challenge overview and a sample day. Journaling and progress require Village Plus.', textAlign: TextAlign.center)),
+                if (widget.onMembership != null)
+                  FilledButton.icon(
+                    key: const ValueKey('monthly-challenge-join-button'),
+                    onPressed: widget.onMembership,
+                    icon: const Icon(Icons.workspace_premium_outlined),
+                    label: const Text('Join Village Plus'),
+                  ),
                 TextButton(onPressed: () { setState(() => _checking = true); _initialize(); }, child: const Text('Check membership again')),
               ]))
             : ListView(padding: const EdgeInsets.all(18), children: [
