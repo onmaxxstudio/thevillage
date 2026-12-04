@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import '../services/village_plus_access.dart';
 
 class MonthlyFocusScreen extends StatefulWidget {
-  const MonthlyFocusScreen({super.key, this.membershipVerifier});
+  const MonthlyFocusScreen({super.key, this.membershipVerifier, this.onMembership});
 
   final Future<bool> Function()? membershipVerifier;
+  final VoidCallback? onMembership;
 
   @override
   State<MonthlyFocusScreen> createState() => _MonthlyFocusScreenState();
@@ -478,6 +479,13 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
             ],
             Text(weeks[i].intention, style: const TextStyle(color: ink, height: 1.45)),
             const SizedBox(height: 12),
+            if (!_authorized && widget.onMembership != null)
+              FilledButton.icon(
+                key: const ValueKey('monthly-focus-join-button'),
+                onPressed: widget.onMembership,
+                icon: const Icon(Icons.workspace_premium_outlined),
+                label: const Text('Join Village Plus'),
+              ),
             Text(lessonTeaching[i], style: const TextStyle(color: ink, height: 1.5)),
             const SizedBox(height: 12),
             Text(lessonExamples[i], style: const TextStyle(color: green,
