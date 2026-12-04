@@ -8,8 +8,9 @@ import '../services/village_plus_access.dart';
 /// The Growth Studio Finding Myself Again book. Each reflection is stored in the
 /// signed-in member's existing private journal collection.
 class FindingMyselfBookScreen extends StatefulWidget {
-  const FindingMyselfBookScreen({super.key, this.membershipVerifier});
+  const FindingMyselfBookScreen({super.key, this.membershipVerifier, this.onMembership});
   final Future<bool> Function()? membershipVerifier;
+  final VoidCallback? onMembership;
 
   @override
   State<FindingMyselfBookScreen> createState() => _FindingMyselfBookScreenState();
@@ -155,6 +156,13 @@ class _FindingMyselfBookScreenState extends State<FindingMyselfBookScreen> {
               icon: const Icon(Icons.menu_book_outlined),
               label: const Text('Preview book'),
             ),
+            if (widget.onMembership != null)
+              FilledButton.icon(
+                key: const ValueKey('finding-myself-join-button'),
+                onPressed: widget.onMembership,
+                icon: const Icon(Icons.workspace_premium_outlined),
+                label: const Text('Join Village Plus'),
+              ),
             const SizedBox(height: 8),
             const Text('See the cover and first two pages. Reflections are available to Village Plus members.', textAlign: TextAlign.center),
             TextButton(onPressed: () { setState(() => _checking = true); _checkAccess(); }, child: const Text('Check membership again')),
