@@ -3,11 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/admin_access_service.dart';
+import '../services/auth_service.dart';
 import 'community_safety_screen.dart';
 import 'legal_screen.dart';
 import 'personalization_screen.dart';
 import 'profile_screen.dart';
 import 'village_admin_screen.dart';
+import 'welcome_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -54,6 +56,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> update(String key, bool value) => preferences.setBool(key, value);
+
+  Future<void> signOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: cream,
+        title: const Text('Sign out?'),
+        content: const Text('You can sign back in anytime with your account.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Sign Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await AuthService().signOut();
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
+      (route) => false,
+    );
+  }
 
   Widget section(String title, Widget child) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,20 +238,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 section(
                   'Account',
                   card(
-                    ListTile(
-                      leading: const Icon(Icons.person_outline_rounded,
-                          color: sage),
-                      title: const Text('Profile and account',
-                          style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: const Text(
-                          'Username, email, password, blocked accounts and sign out.'),
-                      trailing:
-                          const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                            builder: (_) => const ProfileScreen()),
+                    Column(children: [
+                      ListTile(
+                        leading: const Icon(Icons.person_outline_rounded,
+                            color: sage),
+                        title: const Text('Profile and account',
+                            style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: const Text(
+                            'Username, email, password and blocked accounts.'),
+                        trailing:
+                            const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => const ProfileScreen()),
+                        ),
                       ),
-                    ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.logout_rounded, color: sage),
+                        title: const Text('Sign Out',
+                            style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: const Text('Sign out of Ask the Village.'),
+                        onTap: signOut,
+                      ),
+                    ]),
                     color: paleSage,
                   ),
                 ),

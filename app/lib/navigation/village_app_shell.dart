@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/profile_service.dart';
+import '../services/auth_service.dart';
 
 import '../screens/ask_village_screen.dart';
 import '../screens/circle_screen.dart';
@@ -18,6 +19,7 @@ import '../screens/about_contact_screen.dart';
 import '../screens/village_plus_screen.dart';
 import '../screens/my_space_screen.dart';
 import '../screens/my_space_tools_screen.dart';
+import '../screens/welcome_screen.dart';
 import '../screens/plan_my_week_screen.dart';
 import '../screens/find_help_screen.dart';
 import '../screens/write_freely_screen.dart';
@@ -87,15 +89,6 @@ class _VillageAppShellState extends State<VillageAppShell> {
 
   Future<void> _loadNavigation() async {
     try {
-      final checkoutResult = Uri.base.queryParameters['villagePlusCheckout'];
-      if (checkoutResult == 'success' || checkoutResult == 'cancelled') {
-        setState(() {
-          _restoredPage = 'village_plus';
-          _currentPages[0] = _restoredPage;
-          _loadingNavigation = false;
-        });
-        return;
-      }
       final prefs = await SharedPreferences.getInstance();
       final saved = reload.isPageReload
           ? prefs.getString(_navigationKey)?.split('|')
@@ -244,6 +237,35 @@ class _VillageAppShellState extends State<VillageAppShell> {
       );
     }
 
+    Future<void> signOut() async {
+      final dialogContext = context;
+      final confirmed = await showDialog<bool>(
+        context: dialogContext,
+        builder: (context) => AlertDialog(
+          backgroundColor: cream,
+          title: const Text('Sign out?'),
+          content: const Text('You can sign back in anytime with your account.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Sign Out'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await AuthService().signOut();
+      if (!mounted) return;
+      Navigator.of(this.context, rootNavigator: true).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
+        (route) => false,
+      );
+    }
+
     return Drawer(
       backgroundColor: cream,
       child: SafeArea(
@@ -277,6 +299,8 @@ class _VillageAppShellState extends State<VillageAppShell> {
             _drawerItem(Icons.person_outline_rounded, 'Profile', () => closeAndPush(const ProfileScreen())),
             _drawerItem(Icons.info_outline_rounded, 'About & Contact', () => closeAndPush(const AboutContactScreen())),
             _drawerItem(Icons.settings_outlined, 'Settings', () => closeAndPush(const SettingsScreen())),
+            const Divider(height: 30),
+            _drawerItem(Icons.logout_rounded, 'Sign Out', signOut),
           ],
         ),
       ),
