@@ -354,6 +354,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               backgroundColor: joined ? softSage : sage,
               foregroundColor: joined ? sage : Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              minimumSize: const Size.fromHeight(48),
+              alignment: Alignment.center,
             ),
             icon: Icon(joined ? Icons.check_rounded : Icons.add_rounded, size: 17),
             label: Text(joined ? 'Joined' : 'Join'),
@@ -380,7 +382,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Align(alignment: Alignment.centerRight, child: joinButton),
+                SizedBox(width: double.infinity, child: joinButton),
               ],
             );
           }
