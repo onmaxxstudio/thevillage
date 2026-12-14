@@ -324,15 +324,16 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         ),
       );
 
-  Widget _membershipRow() => Row(
-        children: [
-          Container(
+  Widget _membershipRow() => LayoutBuilder(
+        builder: (context, constraints) {
+          final memberChip = Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
             decoration: BoxDecoration(
               color: softSage,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.people_outline_rounded, size: 17, color: sage),
                 const SizedBox(width: 6),
@@ -346,14 +347,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'A supportive, judgment-free space',
-            style: GoogleFonts.inter(fontSize: 10.5, color: const Color(0xFF667066)),
-          ),
-          const Spacer(),
-          FilledButton.icon(
+          );
+          final joinButton = FilledButton.icon(
             onPressed: _toggleJoin,
             style: FilledButton.styleFrom(
               backgroundColor: joined ? softSage : sage,
@@ -362,10 +357,50 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             ),
             icon: Icon(joined ? Icons.check_rounded : Icons.add_rounded, size: 17),
             label: Text(joined ? 'Joined' : 'Join'),
-          ),
-        ],
-      );
+          );
 
+          if (constraints.maxWidth < 480) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    memberChip,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'A supportive, judgment-free space',
+                        style: GoogleFonts.inter(
+                          fontSize: 10.5,
+                          color: const Color(0xFF667066),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Align(alignment: Alignment.centerRight, child: joinButton),
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              memberChip,
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'A supportive, judgment-free space',
+                  style: TextStyle(fontSize: 10.5, color: Color(0xFF667066)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              joinButton,
+            ],
+          );
+        },
+      );
   Widget _startHere() => Container(
         padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
