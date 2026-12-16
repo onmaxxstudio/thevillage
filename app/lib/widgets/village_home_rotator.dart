@@ -222,7 +222,6 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                             ],
                           ),
                         ),
-                      ]),
                         if (!compact) Container(
                           width: 1, height: bounds.maxHeight * .55,
                           margin: EdgeInsets.symmetric(
@@ -246,6 +245,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                             ],
                           ),
                         ),
+                      ]),
                     ),
                   ]);
                 }),
