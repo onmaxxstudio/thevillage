@@ -120,7 +120,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                   final phoneWidth = bounds.maxWidth < 800;
                   final perspectiveButton = SizedBox(
                     width: double.infinity,
-                    height: compact ? 42 : 64,
+                    height: compact ? 44 : 68,
                     child: FilledButton(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -131,7 +131,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         backgroundColor: const Color(0xFFFFF8E9),
                         foregroundColor: forest,
                         padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
-                        minimumSize: Size(0, compact ? 42 : 64),
+                        minimumSize: Size(0, compact ? 44 : 68),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
                         shape: const StadiumBorder(),
@@ -142,8 +142,10 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                             child: Text(
                               compact ? 'Share Your Perspective' : 'Share Your\nPerspective',
                               textAlign: TextAlign.center,
+                              maxLines: compact ? 1 : 2,
+                              softWrap: false,
                               style: TextStyle(
-                                fontSize: compact ? 12 : 15,
+                                fontSize: compact ? 12 : 14,
                                 height: 1.1,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -163,7 +165,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     )),
                     Positioned(
                       left: 0, top: 0, bottom: 0,
-                      width: phoneWidth ? bounds.maxWidth * .30 : 215,
+                      width: phoneWidth ? bounds.maxWidth * .26 : 215,
                       child: ShaderMask(
                         blendMode: BlendMode.dstIn,
                         shaderCallback: (rect) => const LinearGradient(
@@ -182,11 +184,11 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     ),
                     Padding(
                       padding: EdgeInsets.fromLTRB(
-                        phoneWidth ? bounds.maxWidth * .18 : 126, 8,
+                        phoneWidth ? bounds.maxWidth * .28 : 230, 8,
                         phoneWidth ? 12 : 20, 26),
                       child: Row(children: [
                         Expanded(
-                          flex: compact ? 8 : 7,
+                          flex: compact ? 8 : 6,
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.start,
