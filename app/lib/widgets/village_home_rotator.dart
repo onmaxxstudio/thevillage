@@ -245,12 +245,19 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         if (!compact) Container(
                           width: 1, height: bounds.maxHeight * .55,
                           margin: EdgeInsets.symmetric(
-                            horizontal: compact ? 7 : 5),
+                            horizontal: compact ? 7 : 12),
                           color: gold.withValues(alpha: .8),
                         ),
                         if (!compact) Expanded(
                           flex: 4,
-                          child: Center(child: perspectiveButton),
+                          child: LayoutBuilder(
+                            builder: (context, panel) => Center(
+                              child: SizedBox(
+                                width: panel.maxWidth * .88,
+                                child: perspectiveButton,
+                              ),
+                            ),
+                          ),
                         ),
                       ]),
                     ),
