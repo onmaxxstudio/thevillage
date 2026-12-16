@@ -118,6 +118,43 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                 child: LayoutBuilder(builder: (context, bounds) {
                   final compact = bounds.maxWidth < 470;
                   final phoneWidth = bounds.maxWidth < 800;
+                  final perspectiveButton = SizedBox(
+                    width: double.infinity,
+                    height: compact ? 42 : 64,
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => DailyVillageQuestionScreen(dateKey: date),
+                        ),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFF8E9),
+                        foregroundColor: forest,
+                        padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
+                        minimumSize: Size(0, compact ? 42 : 64),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              compact ? 'Share Your Perspective' : 'Share Your\\nPerspective',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: compact ? 12 : 15,
+                                height: 1.1,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(Icons.arrow_forward, size: compact ? 18 : 26),
+                        ],
+                      ),
+                    ),
+                  );
                   return Stack(children: [
                     const Positioned.fill(child: DecoratedBox(
                       decoration: BoxDecoration(gradient: LinearGradient(
@@ -198,29 +235,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                               ),
                               if (compact) ...[
                                 const SizedBox(height: 4),
-                                FilledButton.icon(
-                                  onPressed: () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => DailyVillageQuestionScreen(dateKey: date),
-                                    ),
-                                  ),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: const Color(0xFFFFF8E9),
-                                    foregroundColor: forest,
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                                    minimumSize: const Size(0, 38),
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  iconAlignment: IconAlignment.end,
-                                  icon: const Icon(Icons.arrow_forward, size: 14),
-                                  label: Text('Share Your Perspective',
-                                    style: TextStyle(
-                                      fontSize: phoneWidth ? 12 : 13,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
+                                perspectiveButton,
                               ],
                             ],
                           ),
@@ -233,31 +248,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         ),
                         if (!compact) Expanded(
                           flex: 3,
-                          child: Center(
-                            child: FilledButton.icon(
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => DailyVillageQuestionScreen(dateKey: date),
-                                ),
-                              ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFFFFF8E9),
-                                foregroundColor: forest,
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                minimumSize: const Size(0, 44),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              iconAlignment: IconAlignment.end,
-                              icon: const Icon(Icons.arrow_forward, size: 14),
-                              label: Text('Share Your Perspective',
-                                style: TextStyle(
-                                  fontSize: phoneWidth ? 12 : 13,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
+                          child: Center(child: perspectiveButton),
                         ),
                       ]),
                     ),
