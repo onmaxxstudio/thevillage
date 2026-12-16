@@ -120,7 +120,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                   final phoneWidth = bounds.maxWidth < 800;
                   final perspectiveButton = SizedBox(
                     width: double.infinity,
-                    height: compact ? 44 : 68,
+                    height: compact ? 44 : 60,
                     child: FilledButton(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -131,7 +131,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         backgroundColor: const Color(0xFFFFF8E9),
                         foregroundColor: forest,
                         padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 7),
-                        minimumSize: Size(0, compact ? 44 : 68),
+                        minimumSize: Size(0, compact ? 44 : 60),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
                         shape: const StadiumBorder(),
@@ -188,7 +188,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         phoneWidth ? 0 : 16, 26),
                       child: Row(children: [
                         Expanded(
-                          flex: compact ? 8 : 5,
+                          flex: compact ? 8 : 7,
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,7 +249,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           color: gold.withValues(alpha: .8),
                         ),
                         if (!compact) Expanded(
-                          flex: 6,
+                          flex: 4,
                           child: Center(child: perspectiveButton),
                         ),
                       ]),
