@@ -461,23 +461,26 @@ class _AskVillageScreenState extends State<AskVillageScreen> {
                     color: const Color(0xFFFFF1DE),
                     borderRadius: BorderRadius.circular(15),
                   ),
-                  child: SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      'Need Support Today?',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Need Support Today?',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        'Let neighbors know you could use extra support.',
+                      ),
+                      secondary: const Icon(
+                        Icons.volunteer_activism_outlined,
+                        color: gold,
+                        size: 34,
+                      ),
+                      activeThumbColor: sage,
+                      value: needsSupport,
+                      onChanged: (value) => setState(() => needsSupport = value),
                     ),
-                    subtitle: const Text(
-                      'Let neighbors know you could use extra support.',
-                    ),
-                    secondary: const Icon(
-                      Icons.volunteer_activism_outlined,
-                      color: gold,
-                      size: 34,
-                    ),
-                    activeThumbColor: sage,
-                    value: needsSupport,
-                    onChanged: (value) => setState(() => needsSupport = value),
                   ),
                 ),
                 const SizedBox(height: 9),
