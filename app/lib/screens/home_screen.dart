@@ -2543,7 +2543,7 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
     _panel('Your Mood Journey', subtitle: 'See how your mood has changed over time.',
       child: Column(children: [_MoodTrendChart(history: widget.history), const SizedBox(height: 12), _counts(data)])),
     const SizedBox(height: 12),
-    _panel('Mood Patterns', child: Row(children: [
+    _panel('Mood Patterns', trailing: 'View All', onTrailingTap: _openAllCheckIns, child: Row(children: [
       const Icon(Icons.lightbulb_outline_rounded, color: _HomeScreenState.gold),
       const SizedBox(width: 10),
       Expanded(child: Text(data.length < 3
@@ -2551,7 +2551,7 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
         : 'Your mood history reflects the check-ins you have saved.')),
     ])),
     const SizedBox(height: 12),
-    for (final e in data) _entry(e),
+    for (final e in data.take(3)) _entry(e),
   ]);
 
   Widget _cycle(List<MoodCheckIn> data) => _panel(
