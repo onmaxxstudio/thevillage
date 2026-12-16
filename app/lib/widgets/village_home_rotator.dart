@@ -130,7 +130,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFFFFF8E9),
                         foregroundColor: forest,
-                        padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 9),
+                        padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 7),
                         minimumSize: Size(0, compact ? 44 : 68),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
@@ -145,7 +145,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                               maxLines: compact ? 1 : 2,
                               softWrap: false,
                               style: TextStyle(
-                                fontSize: compact ? 12 : 13,
+                                fontSize: compact ? 12 : 14,
                                 height: 1.1,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -184,8 +184,8 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     ),
                     Padding(
                       padding: EdgeInsets.fromLTRB(
-                        phoneWidth ? bounds.maxWidth * .30 : 230, 8,
-                        phoneWidth ? 12 : 20, 26),
+                        phoneWidth ? bounds.maxWidth * .28 : 230, 8,
+                        phoneWidth ? 4 : 16, 26),
                       child: Row(children: [
                         Expanded(
                           flex: compact ? 8 : 5,
@@ -228,7 +228,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                   return Text(
                                     published && question != null && question.trim().isNotEmpty
                                         ? question : 'Come with a question. Leave with a perspective.',
-                                    maxLines: compact ? 4 : (phoneWidth ? 3 : 4),
+                                    maxLines: compact ? 5 : (phoneWidth ? 4 : 5),
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(color: Colors.white,
                                       fontSize: compact ? 12 : (phoneWidth ? 14 : 16), height: 1.2),
@@ -245,7 +245,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         if (!compact) Container(
                           width: 1, height: bounds.maxHeight * .55,
                           margin: EdgeInsets.symmetric(
-                            horizontal: compact ? 7 : 12),
+                            horizontal: compact ? 7 : 8),
                           color: gold.withValues(alpha: .8),
                         ),
                         if (!compact) Expanded(
