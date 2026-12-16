@@ -61,70 +61,115 @@ class MoodCheckIn {
   }
 }
 
+// Keep one entry per local calendar day. Pending device entries take precedence
+// until their write is acknowledged by Firestore.
+List<MoodCheckIn> mergeCheckInHistory(
+  Iterable<MoodCheckIn> device,
+  Iterable<MoodCheckIn> cloud,
+  Iterable<MoodCheckIn> pending,
+) {
+  String day(MoodCheckIn entry) {
+    final date = entry.createdAt.toLocal();
+    return '${date.year}-${date.month}-${date.day}';
+  }
+
+  final byDay = <String, MoodCheckIn>{};
+  for (final entry in [...device, ...cloud, ...pending]) {
+    byDay[day(entry)] = entry;
+  }
+  return byDay.values.toList()
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+}
+
 class CheckInService {
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
+  static Future<void> _tail = Future<void>.value();
 
-  String get _storageKey {
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'signed_out';
-    return 'ask_the_village_mood_history_$uid';
+  // Serialize saves and loads so a background refresh cannot overwrite a save.
+  Future<T> _run<T>(Future<T> Function() operation) {
+    final result = _tail.then((_) => operation());
+    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return result;
   }
 
-  bool get _cloudReady =>
-      Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser != null;
+  String _key(String uid) => 'ask_the_village_mood_history_$uid';
+  String _pendingKey(String uid) => '${_key(uid)}_pending';
 
-  CollectionReference<Map<String, dynamic>> get _items {
-    final uid = FirebaseAuth.instance.currentUser!.uid;
-    return FirebaseFirestore.instance
-        .collection('check_ins')
-        .doc(uid)
-        .collection('items');
+  String _dayId(DateTime value) {
+    final date = value.toLocal();
+    return '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
   }
 
-  Future<List<MoodCheckIn>> load() async {
-    if (_cloudReady) {
-      try {
-        final snapshot = await _items
-            .orderBy('createdAt', descending: true)
-            .limit(370)
-            .get();
-        final checkIns = snapshot.docs.map((document) {
-          final data = document.data();
-          final rawCreatedAt = data['createdAt'];
-          return MoodCheckIn.fromJson({
-            ...data,
-            'createdAt': rawCreatedAt is Timestamp
-                ? rawCreatedAt.toDate().toIso8601String()
-                : rawCreatedAt,
-          });
-        }).toList();
-        await _saveLocal(checkIns);
-        return checkIns;
-      } on FirebaseException {
-        // Use this account's private device cache while offline.
-      }
-    }
+  CollectionReference<Map<String, dynamic>> _items(String uid) =>
+      FirebaseFirestore.instance.collection('check_ins').doc(uid).collection('items');
 
-    final stored = await _preferences.getStringList(_storageKey) ?? const [];
-    final checkIns = <MoodCheckIn>[];
+  String _uid() => FirebaseAuth.instance.currentUser?.uid ?? 'signed_out';
+
+  Future<List<MoodCheckIn>> _read(String key) async {
+    final stored = await _preferences.getStringList(key) ?? const [];
+    final entries = <MoodCheckIn>[];
     for (final item in stored) {
       try {
-        checkIns.add(
-          MoodCheckIn.fromJson(jsonDecode(item) as Map<String, dynamic>),
-        );
+        entries.add(MoodCheckIn.fromJson(jsonDecode(item) as Map<String, dynamic>));
       } on Object {
-        // Ignore a damaged local entry without losing the rest of the history.
+        // Preserve other entries if one local record is damaged.
       }
     }
-    checkIns.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return checkIns;
+    return entries;
   }
 
-  Future<void> _saveLocal(List<MoodCheckIn> history) {
-    return _preferences.setStringList(
-      _storageKey,
-      history.map((entry) => jsonEncode(entry.toJson())).toList(),
-    );
+  Future<void> _write(String key, List<MoodCheckIn> entries) =>
+      _preferences.setStringList(key, entries.map((e) => jsonEncode(e.toJson())).toList());
+
+  Future<void> _upload(String uid, MoodCheckIn entry) async {
+    await _items(uid).doc(_dayId(entry.createdAt)).set({
+      ...entry.toJson(),
+      'createdAt': Timestamp.fromDate(entry.createdAt),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }).timeout(const Duration(seconds: 15));
   }
+
+  Future<List<MoodCheckIn>> load() => _run(() async {
+    final uid = _uid();
+    final pending = await _read(_pendingKey(uid));
+    final device = mergeCheckInHistory(await _read(_key(uid)), [], pending);
+    if (uid == 'signed_out') return mergeCheckInHistory(device, [], pending);
+
+    // Only remove a pending entry after the server acknowledges the write.
+    final remaining = <MoodCheckIn>[];
+    for (final entry in pending) {
+      try {
+        await _upload(uid, entry);
+      } on Object {
+        remaining.add(entry);
+      }
+    }
+    await _write(_pendingKey(uid), remaining);
+
+    try {
+      final snapshot = await _items(uid)
+          .orderBy('createdAt', descending: true)
+          .limit(370)
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 15));
+      final cloud = snapshot.docs.map((document) {
+        final data = document.data();
+        final date = data['createdAt'];
+        return MoodCheckIn.fromJson({
+          ...data,
+          'createdAt': date is Timestamp ? date.toDate().toIso8601String() : date,
+        });
+      }).toList();
+      final merged = mergeCheckInHistory(device, cloud, remaining);
+      await _write(_key(uid), merged);
+      return merged;
+    } on Object {
+      // A failed or empty offline query must never wipe device history.
+      return mergeCheckInHistory(device, [], remaining);
+    }
+  });
 
   Future<List<MoodCheckIn>> saveToday({
     required String mood,
@@ -136,54 +181,33 @@ class CheckInService {
     String flowLevel = '',
     List<String> symptoms = const [],
     List<String> feelingTags = const [],
-  }) async {
-    final history = await load();
-    final now = DateTime.now();
-    history.removeWhere((entry) => _sameDay(entry.createdAt, now));
-    history.insert(
-      0,
-      MoodCheckIn(
-        mood: mood,
-        createdAt: now,
-        details: details.trim(),
-        periodStarted: periodStarted,
-        healthNotes: healthNotes.trim(),
-        periodEnded: periodEnded,
-        spotting: spotting,
-        flowLevel: flowLevel,
-        symptoms: symptoms,
-        feelingTags: feelingTags,
-      ),
+  }) => _run(() async {
+    final uid = _uid();
+    final entry = MoodCheckIn(
+      mood: mood,
+      createdAt: DateTime.now(),
+      details: details.trim(),
+      periodStarted: periodStarted,
+      healthNotes: healthNotes.trim(),
+      periodEnded: periodEnded,
+      spotting: spotting,
+      flowLevel: flowLevel,
+      symptoms: symptoms,
+      feelingTags: feelingTags,
     );
-    await _saveLocal(history);
-    if (_cloudReady) {
-      final dayId =
-          '${now.year.toString().padLeft(4, '0')}-'
-          '${now.month.toString().padLeft(2, '0')}-'
-          '${now.day.toString().padLeft(2, '0')}';
-      try {
-        await _items.doc(dayId).set({
-          'mood': mood,
-          'details': details.trim(),
-          'periodStarted': periodStarted,
-          'healthNotes': healthNotes.trim(),
-          'periodEnded': periodEnded,
-          'spotting': spotting,
-          'flowLevel': flowLevel,
-          'symptoms': symptoms,
-          'feelingTags': feelingTags,
-          'createdAt': Timestamp.fromDate(now),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      } on FirebaseException {
-        // Keep the device copy, but never report a rejected cloud write as saved.
-        rethrow;
-      }
+    final history = mergeCheckInHistory(await _read(_key(uid)), [], [entry]);
+    if (uid != 'signed_out') {
+      final pending = mergeCheckInHistory(await _read(_pendingKey(uid)), [], [entry]);
+      await _write(_pendingKey(uid), pending);
+    }
+    await _write(_key(uid), history);
+    if (uid != 'signed_out') {
+      await _upload(uid, entry);
+      final pending = await _read(_pendingKey(uid));
+      await _write(_pendingKey(uid), pending.where(
+        (e) => _dayId(e.createdAt) != _dayId(entry.createdAt),
+      ).toList());
     }
     return history;
-  }
-
-  bool _sameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
-  }
+  });
 }
