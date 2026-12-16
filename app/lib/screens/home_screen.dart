@@ -1197,7 +1197,7 @@ class _HomeScreenState extends State<HomeScreen>
           height: compact ? 194 : 184,
           padding: const EdgeInsets.fromLTRB(22, 18, 18, 18),
           decoration: BoxDecoration(
-            color: sage,
+            color: const Color(0xFF073C24),
             borderRadius: BorderRadius.circular(24),
             boxShadow: const [
               BoxShadow(
