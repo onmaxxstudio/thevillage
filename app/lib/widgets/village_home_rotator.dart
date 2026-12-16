@@ -130,7 +130,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFFFFF8E9),
                         foregroundColor: forest,
-                        padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
+                        padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 9),
                         minimumSize: Size(0, compact ? 44 : 68),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
@@ -145,14 +145,14 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                               maxLines: compact ? 1 : 2,
                               softWrap: false,
                               style: TextStyle(
-                                fontSize: compact ? 12 : 14,
+                                fontSize: compact ? 12 : 13,
                                 height: 1.1,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Icon(Icons.arrow_forward, size: compact ? 18 : 26),
+                          const SizedBox(width: 3),
+                          Icon(Icons.arrow_forward, size: compact ? 18 : 22),
                         ],
                       ),
                     ),
@@ -165,7 +165,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     )),
                     Positioned(
                       left: 0, top: 0, bottom: 0,
-                      width: phoneWidth ? bounds.maxWidth * .26 : 215,
+                      width: phoneWidth ? bounds.maxWidth * .25 : 215,
                       child: ShaderMask(
                         blendMode: BlendMode.dstIn,
                         shaderCallback: (rect) => const LinearGradient(
@@ -184,11 +184,11 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     ),
                     Padding(
                       padding: EdgeInsets.fromLTRB(
-                        phoneWidth ? bounds.maxWidth * .28 : 230, 8,
+                        phoneWidth ? bounds.maxWidth * .30 : 230, 8,
                         phoneWidth ? 12 : 20, 26),
                       child: Row(children: [
                         Expanded(
-                          flex: compact ? 8 : 6,
+                          flex: compact ? 8 : 5,
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,11 +245,11 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         if (!compact) Container(
                           width: 1, height: bounds.maxHeight * .55,
                           margin: EdgeInsets.symmetric(
-                            horizontal: compact ? 7 : 20),
+                            horizontal: compact ? 7 : 12),
                           color: gold.withValues(alpha: .8),
                         ),
                         if (!compact) Expanded(
-                          flex: 3,
+                          flex: 5,
                           child: Center(child: perspectiveButton),
                         ),
                       ]),
