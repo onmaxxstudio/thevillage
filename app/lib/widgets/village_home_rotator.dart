@@ -140,7 +140,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         children: [
                           Expanded(
                             child: Text(
-                              compact ? 'Share Your Perspective' : 'Share Your\\nPerspective',
+                              compact ? 'Share Your Perspective' : 'Share Your\nPerspective',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: compact ? 12 : 15,
