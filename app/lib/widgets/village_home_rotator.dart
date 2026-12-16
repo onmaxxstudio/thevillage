@@ -196,29 +196,32 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                   );
                                 },
                               ),
-                              const SizedBox(height: 4),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF8E9),
-                                  borderRadius: BorderRadius.circular(24),
+                              if (compact) ...[
+                                const SizedBox(height: 4),
+                                FilledButton.icon(
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => DailyVillageQuestionScreen(dateKey: date),
+                                    ),
+                                  ),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFFFFF8E9),
+                                    foregroundColor: forest,
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                    minimumSize: const Size(0, 38),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  iconAlignment: IconAlignment.end,
+                                  icon: const Icon(Icons.arrow_forward, size: 14),
+                                  label: Text('Share Your Perspective',
+                                    style: TextStyle(
+                                      fontSize: phoneWidth ? 12 : 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text('Share Your Perspective',
-                                        style: TextStyle(color: forest,
-                                          fontSize: compact ? 10 : (phoneWidth ? 12 : 13),
-                                          fontWeight: FontWeight.bold)),
-                                      const SizedBox(width: 5),
-                                      const Icon(Icons.arrow_forward,
-                                        color: forest, size: 14),
-                                    ]),
-                                ),
-                              ),
-
+                              ],
                             ],
                           ),
                         ),
@@ -230,19 +233,30 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         ),
                         if (!compact) Expanded(
                           flex: 3,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.groups_rounded,
-                                color: gold, size: 34),
-                              const SizedBox(height: 7),
-                              Text('Come with a thought. Leave with a perspective.',
-                                textAlign: TextAlign.center,
-                                maxLines: 4,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: Colors.white,
-                                  fontSize: compact ? 9 : 14, height: 1.2)),
-                            ],
+                          child: Center(
+                            child: FilledButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => DailyVillageQuestionScreen(dateKey: date),
+                                ),
+                              ),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFFFFF8E9),
+                                foregroundColor: forest,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                minimumSize: const Size(0, 44),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              iconAlignment: IconAlignment.end,
+                              icon: const Icon(Icons.arrow_forward, size: 14),
+                              label: Text('Share Your Perspective',
+                                style: TextStyle(
+                                  fontSize: phoneWidth ? 12 : 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ]),
