@@ -223,6 +223,29 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           ),
                         ),
                       ]),
+                        if (!compact) Container(
+                          width: 1, height: bounds.maxHeight * .55,
+                          margin: EdgeInsets.symmetric(
+                            horizontal: compact ? 7 : 20),
+                          color: gold.withValues(alpha: .8),
+                        ),
+                        if (!compact) Expanded(
+                          flex: 3,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.groups_rounded,
+                                color: gold, size: 34),
+                              const SizedBox(height: 7),
+                              Text('Come with a thought. Leave with a perspective.',
+                                textAlign: TextAlign.center,
+                                maxLines: 4,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: Colors.white,
+                                  fontSize: compact ? 9 : 14, height: 1.2)),
+                            ],
+                          ),
+                        ),
                     ),
                   ]);
                 }),
