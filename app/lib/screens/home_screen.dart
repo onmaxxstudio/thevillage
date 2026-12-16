@@ -264,10 +264,11 @@ class _HomeScreenState extends State<HomeScreen>
         symptoms: result.symptoms,
         feelingTags: result.feelingTags,
       );
-    } on FirebaseException {
+    } on Object {
+      await loadHistory();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Check-in saved on this device, but could not sync. Please try again.')),
+        const SnackBar(content: Text('Check-in could not finish syncing. Open it again to retry.')),
       );
       return;
     }

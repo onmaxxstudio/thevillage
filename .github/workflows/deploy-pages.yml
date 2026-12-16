@@ -57,6 +57,10 @@ jobs:
         working-directory: app
         run: flutter test test/resource_catalog_test.dart
 
+      - name: Test daily check-in history
+        working-directory: app
+        run: flutter test test/check_in_history_test.dart
+
       - name: Test cycle estimates
         working-directory: app
         run: flutter test test/cycle_estimate_test.dart
