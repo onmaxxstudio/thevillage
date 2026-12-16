@@ -184,8 +184,8 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     ),
                     Padding(
                       padding: EdgeInsets.fromLTRB(
-                        phoneWidth ? bounds.maxWidth * .24 : 230, 8,
-                        phoneWidth ? 0 : 16, 26),
+                        phoneWidth ? bounds.maxWidth * .22 : 230, 8,
+                        phoneWidth ? 16 : 20, 26),
                       child: Row(children: [
                         Expanded(
                           flex: compact ? 8 : 7,
