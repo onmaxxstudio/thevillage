@@ -5,6 +5,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// The most recent saved entries for the Overview and Mood previews.
+List<MoodCheckIn> recentCheckInPreview(Iterable<MoodCheckIn> history) {
+  final sorted = history.toList()
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  return sorted.take(3).toList();
+}
+
 class MoodCheckIn {
   const MoodCheckIn({
     required this.mood,

@@ -2497,7 +2497,7 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
   Widget _overview(List<MoodCheckIn> data) {
     final now = DateTime.now();
     final month = data.where((e) => e.createdAt.year == now.year && e.createdAt.month == now.month).toList();
-    final recent = data.take(3).toList();
+    final recent = recentCheckInPreview(data);
     final mood = _topMood(month);
     final notes = month.where((e) => e.healthNotes.trim().isNotEmpty).length;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2539,20 +2539,30 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
     ]);
   }
 
-  Widget _mood(List<MoodCheckIn> data) => Column(children: [
+  Widget _mood(List<MoodCheckIn> data) {
+    final recent = recentCheckInPreview(data);
+    return Column(children: [
     _panel('Your Mood Journey', subtitle: 'See how your mood has changed over time.',
       child: Column(children: [_MoodTrendChart(history: widget.history), const SizedBox(height: 12), _counts(data)])),
     const SizedBox(height: 12),
-    _panel('Mood Patterns', trailing: 'View All', onTrailingTap: _openAllCheckIns, child: Row(children: [
-      const Icon(Icons.lightbulb_outline_rounded, color: _HomeScreenState.gold),
-      const SizedBox(width: 10),
-      Expanded(child: Text(data.length < 3
-        ? 'Keep checking in to see patterns in your mood.'
-        : 'Your mood history reflects the check-ins you have saved.')),
-    ])),
-    const SizedBox(height: 12),
-    for (final e in data.take(3)) _entry(e),
-  ]);
+    _panel('Mood Patterns', trailing: 'View All', onTrailingTap: _openAllCheckIns,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.lightbulb_outline_rounded, color: _HomeScreenState.gold),
+          const SizedBox(width: 10),
+          Expanded(child: Text(data.length < 3
+            ? 'Keep checking in to see patterns in your mood.'
+            : 'Your mood history reflects the check-ins you have saved.')),
+        ]),
+        const SizedBox(height: 8),
+        for (final e in recent) ...[
+          _entry(e),
+          if (e != recent.last)
+            Divider(height: 1, color: _HomeScreenState.line),
+        ],
+      ])),
+    ]);
+  }
 
   Widget _cycle(List<MoodCheckIn> data) {
     final periods = _periodDates(widget.history);
