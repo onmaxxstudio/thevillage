@@ -648,7 +648,7 @@ class _HomeScreenState extends State<HomeScreen>
                     child: Text(
                       'Ask the Village',
                       style: GoogleFonts.playfairDisplay(
-                        color: sage,
+                        color: const Color(0xFF073C24),
                         fontSize: tabletHeader ? 42 : 31,
                         height: 1,
                         fontWeight: FontWeight.w600,
