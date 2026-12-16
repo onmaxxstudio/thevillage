@@ -71,6 +71,23 @@
       const status = document.getElementById('startup-status');
       const help = document.getElementById('startup-help');
       const retry = document.getElementById('startup-retry');
+      // Flutter replaces the original viewport meta during startup. Keep its
+      // generated viewport explicitly zoomable for iOS Safari as well.
+      const configureViewportZoom = () => {
+        const viewports = document.querySelectorAll('meta[name="viewport"]');
+        for (const viewport of viewports) {
+          if (viewport.hasAttribute('flt-viewport')) {
+            viewport.setAttribute(
+              'content',
+              'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover',
+            );
+          }
+        }
+      };
+      configureViewportZoom();
+      new MutationObserver(configureViewportZoom).observe(document.head, {
+        childList: true,
+      });
       let started = false;
       let startupTimer;
 
