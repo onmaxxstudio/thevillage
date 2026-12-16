@@ -145,14 +145,14 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                               maxLines: compact ? 1 : 2,
                               softWrap: false,
                               style: TextStyle(
-                                fontSize: compact ? 12 : 14,
+                                fontSize: compact ? 12 : 15,
                                 height: 1.1,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                           const SizedBox(width: 3),
-                          Icon(Icons.arrow_forward, size: compact ? 18 : 22),
+                          Icon(Icons.arrow_forward, size: compact ? 18 : 24),
                         ],
                       ),
                     ),
@@ -165,7 +165,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     )),
                     Positioned(
                       left: 0, top: 0, bottom: 0,
-                      width: phoneWidth ? bounds.maxWidth * .25 : 215,
+                      width: phoneWidth ? bounds.maxWidth * .22 : 215,
                       child: ShaderMask(
                         blendMode: BlendMode.dstIn,
                         shaderCallback: (rect) => const LinearGradient(
@@ -184,8 +184,8 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     ),
                     Padding(
                       padding: EdgeInsets.fromLTRB(
-                        phoneWidth ? bounds.maxWidth * .28 : 230, 8,
-                        phoneWidth ? 4 : 16, 26),
+                        phoneWidth ? bounds.maxWidth * .24 : 230, 8,
+                        phoneWidth ? 0 : 16, 26),
                       child: Row(children: [
                         Expanded(
                           flex: compact ? 8 : 5,
@@ -228,7 +228,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                   return Text(
                                     published && question != null && question.trim().isNotEmpty
                                         ? question : 'Come with a question. Leave with a perspective.',
-                                    maxLines: compact ? 5 : (phoneWidth ? 4 : 5),
+                                    maxLines: 6,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(color: Colors.white,
                                       fontSize: compact ? 12 : (phoneWidth ? 14 : 16), height: 1.2),
@@ -245,11 +245,11 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         if (!compact) Container(
                           width: 1, height: bounds.maxHeight * .55,
                           margin: EdgeInsets.symmetric(
-                            horizontal: compact ? 7 : 8),
+                            horizontal: compact ? 7 : 5),
                           color: gold.withValues(alpha: .8),
                         ),
                         if (!compact) Expanded(
-                          flex: 5,
+                          flex: 6,
                           child: Center(child: perspectiveButton),
                         ),
                       ]),
