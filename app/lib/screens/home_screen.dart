@@ -2497,7 +2497,7 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
   Widget _overview(List<MoodCheckIn> data) {
     final now = DateTime.now();
     final month = data.where((e) => e.createdAt.year == now.year && e.createdAt.month == now.month).toList();
-    final recent = data.take(5).toList();
+    final recent = data.take(3).toList();
     final mood = _topMood(month);
     final notes = month.where((e) => e.healthNotes.trim().isNotEmpty).length;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2530,7 +2530,7 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
         )),
       ],
       const SizedBox(height: 12),
-      _panel('Recent Check-Ins', trailing: 'View All', child: Column(children: [
+      _panel('Recent Check-Ins', trailing: 'View All', onTrailingTap: _openAllCheckIns, child: Column(children: [
         for (var i = 0; i < recent.length; i++) ...[
           _entry(recent[i]),
           if (i < recent.length - 1) Divider(height: 1, color: _HomeScreenState.line),
@@ -2589,6 +2589,34 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
             if (i < notes.length - 1) Divider(height: 20, color: _HomeScreenState.line),
           ],
         ]));
+  }
+
+  void _openAllCheckIns() {
+    final all = [...widget.history]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (context) => Scaffold(
+        backgroundColor: _HomeScreenState.cream,
+        appBar: AppBar(
+          backgroundColor: _HomeScreenState.cream,
+          title: const Text('All Check-Ins'),
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: all.isEmpty
+                ? _empty()
+                : ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: all.length,
+                    itemBuilder: (_, index) => _entry(all[index]),
+                    separatorBuilder: (_, __) =>
+                        Divider(height: 1, color: _HomeScreenState.line),
+                  ),
+          ),
+        ),
+      ),
+    ));
   }
 
   Widget _entry(MoodCheckIn e) {
@@ -2659,7 +2687,7 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
     ]),
   );
 
-  Widget _panel(String title, {String? subtitle, String? trailing, required Widget child}) => Container(
+  Widget _panel(String title, {String? subtitle, String? trailing, VoidCallback? onTrailingTap, required Widget child}) => Container(
     width: double.infinity,
     margin: const EdgeInsets.only(bottom: 0),
     padding: const EdgeInsets.all(15),
@@ -2669,7 +2697,20 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Text(title, style: GoogleFonts.playfairDisplay(color: _HomeScreenState.ink,
           fontSize: 21, height: 1.1, fontWeight: FontWeight.w600))),
-        if (trailing != null) Text(trailing, style: const TextStyle(fontSize: 11, color: _HomeScreenState.sage)),
+        if (trailing != null)
+          if (onTrailingTap != null)
+            TextButton(
+              onPressed: onTrailingTap,
+              style: TextButton.styleFrom(
+                foregroundColor: _HomeScreenState.sage,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(48, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(trailing, style: const TextStyle(fontSize: 12)),
+            )
+          else
+            Text(trailing, style: const TextStyle(fontSize: 11, color: _HomeScreenState.sage)),
       ]),
       if (subtitle != null) ...[const SizedBox(height: 3), Text(subtitle, style: const TextStyle(fontSize: 12))],
       const SizedBox(height: 10),
