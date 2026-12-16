@@ -727,7 +727,10 @@ class _AskVillageScreenState extends State<AskVillageScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: child),
+          Material(
+            color: Colors.transparent,
+            child: SizedBox(width: double.infinity, child: child),
+          ),
         ],
       ),
     );
