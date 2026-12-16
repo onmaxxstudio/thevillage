@@ -2554,18 +2554,84 @@ class _MoodHistoryScreenState extends State<MoodHistoryScreen> {
     for (final e in data.take(3)) _entry(e),
   ]);
 
-  Widget _cycle(List<MoodCheckIn> data) => _panel(
-    'Cycle Insights',
-    trailing: 'View Calendar',
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _PeriodPredictionCard(history: data),
-      const SizedBox(height: 10),
-      const Text('These dates are estimates and can vary. They are not reliable contraception guidance.',
-        style: TextStyle(fontSize: 12)),
-      const SizedBox(height: 10),
-      _CycleCalendar(history: data),
-    ]),
-  );
+  Widget _cycle(List<MoodCheckIn> data) {
+    final periods = _periodDates(widget.history);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _panel('Cycle Insights', child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _PeriodPredictionCard(history: data),
+          const SizedBox(height: 10),
+          const Text('These dates are estimates and can vary. They are not reliable contraception guidance.',
+            style: TextStyle(fontSize: 12)),
+          const SizedBox(height: 10),
+          _CycleCalendar(history: data),
+        ],
+      )),
+      const SizedBox(height: 12),
+      _panel('Recent Period Dates', trailing: 'View All', onTrailingTap: () => _openPeriodHistory(periods),
+        child: periods.isEmpty
+          ? const Text('Your logged period dates will appear here.')
+          : Column(children: [
+              for (final entry in periods.take(4)) ...[
+                _periodDateEntry(entry),
+                if (entry != periods.take(4).last)
+                  Divider(height: 1, color: _HomeScreenState.line),
+              ],
+            ])),
+    ]);
+  }
+
+  List<MoodCheckIn> _periodDates(List<MoodCheckIn> history) =>
+      history.where((e) => e.periodStarted || e.periodEnded).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  Widget _periodDateEntry(MoodCheckIn entry) {
+    final date = entry.createdAt;
+    final label = entry.periodStarted && entry.periodEnded
+        ? 'Period started and ended'
+        : entry.periodStarted ? 'Period started' : 'Period ended';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(children: [
+        Container(width: 48, padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(color: _HomeScreenState.paleSage.withValues(alpha: .6),
+            borderRadius: BorderRadius.circular(13)),
+          child: Column(children: [
+            Text(_shortMonth(date.month), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
+            Text('${date.day}', style: GoogleFonts.playfairDisplay(fontSize: 18, fontWeight: FontWeight.w700)),
+          ])),
+        const SizedBox(width: 12),
+        const CircleAvatar(backgroundColor: _HomeScreenState.paleSage,
+          child: Icon(Icons.water_drop_outlined, color: _HomeScreenState.sage)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text('${_month(date.month)} ${date.day}, ${date.year}', style: const TextStyle(fontSize: 12)),
+        ])),
+      ]),
+    );
+  }
+
+  void _openPeriodHistory(List<MoodCheckIn> periods) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (context) => Scaffold(
+        backgroundColor: _HomeScreenState.cream,
+        appBar: AppBar(backgroundColor: _HomeScreenState.cream,
+          title: const Text('All Period Dates')),
+        body: Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: periods.isEmpty
+            ? const Center(child: Text('No period dates logged yet.'))
+            : ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: periods.length,
+                itemBuilder: (_, index) => _periodDateEntry(periods[index]),
+                separatorBuilder: (_, __) => Divider(height: 1, color: _HomeScreenState.line),
+              ),
+        )),
+      ),
+    ));
+  }
 
   Widget _health(List<MoodCheckIn> data) {
     final notes = data.where((e) => e.healthNotes.trim().isNotEmpty).toList();
