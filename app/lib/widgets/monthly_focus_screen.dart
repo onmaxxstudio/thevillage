@@ -669,8 +669,10 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
               )),
               const SizedBox(height: 8),
               if (_past)
-                const ListTile(title: Text('January 2027 · Building Boundaries')),
-              const ListTile(title: Text('November 2026 · Building Boundaries')),
+                const ListTile(title: Text('January 2027 · Building Boundaries'))
+              else
+                const Text('No past topics yet.',
+                  style: TextStyle(color: ink, height: 1.5)),
             ])),
           ])));
       }),
