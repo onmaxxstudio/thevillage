@@ -1035,76 +1035,73 @@ class _HomeScreenState extends State<HomeScreen>
           const Spacer(),
           SizedBox(
             height: 30,
-            child: Row(
-              children: [
-                if (circleMembers.isEmpty) ...[
-                  const Icon(Icons.person_add_alt_1_rounded, color: sage, size: 28),
-                  const SizedBox(width: 7),
-                  const Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Invite someone',
-                        maxLines: 1,
-                        softWrap: false,
-                        style: TextStyle(color: sage, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final diameter = ((constraints.maxWidth - 8) / 5)
-                            .clamp(21, 28).toDouble();
-                        final visible = circleMembers.length >= 5
-                            ? 4 : circleMembers.length;
-                        final remaining = circleMembers.length - visible;
-                        final gap = ((constraints.maxWidth - diameter * 5) / 4)
-                            .clamp(0, double.infinity).toDouble();
-                        return Row(
-                          children: [
-                            for (var index = 0; index < visible; index++) ...[
-                              if (index > 0) SizedBox(width: gap),
-                              VillageAvatar(uid: circleMembers[index].uid, radius: diameter / 2),
-                            ],
-                            if (remaining > 0) ...[
-                              SizedBox(width: gap),
-                              Semantics(
-                                label: '$remaining more people in your Circle',
-                                child: Container(
-                                  width: diameter,
-                                  height: diameter,
-                                  alignment: Alignment.center,
-                                  decoration: const BoxDecoration(
-                                    color: paleSage,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(3),
-                                      child: Text(
-                                        '+$remaining',
-                                        style: const TextStyle(
-                                          color: sage,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final diameter = ((constraints.maxWidth - 8) / 5)
+                    .clamp(21, 28).toDouble();
+                final gap = ((constraints.maxWidth - diameter * 5) / 4)
+                    .clamp(0, double.infinity).toDouble();
+                final visible = circleMembers.length >= 5
+                    ? 4 : circleMembers.length;
+                final remaining = circleMembers.length - visible;
+                return Row(
+                  children: [
+                    for (var index = 0; index < visible; index++) ...[
+                      if (index > 0) SizedBox(width: gap),
+                      VillageAvatar(uid: circleMembers[index].uid, radius: diameter / 2),
+                    ],
+                    if (visible > 0) SizedBox(width: gap),
+                    if (remaining > 0)
+                      Semantics(
+                        label: '$remaining more people in your Circle',
+                        child: Container(
+                          width: diameter,
+                          height: diameter,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            color: paleSage,
+                            shape: BoxShape.circle,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Padding(
+                              padding: const EdgeInsets.all(3),
+                              child: Text(
+                                '+$remaining',
+                                style: const TextStyle(
+                                  color: sage,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
                                 ),
                               ),
-                            ],
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Tooltip(
+                        message: 'Invite someone to My Circle',
+                        child: Semantics(
+                          button: true,
+                          label: 'Invite someone to My Circle',
+                          child: InkWell(
+                            onTap: openCircle,
+                            customBorder: const CircleBorder(),
+                            child: Container(
+                              width: diameter,
+                              height: diameter,
+                              decoration: const BoxDecoration(
+                                color: paleSage,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(Icons.add_rounded, size: diameter * .7, color: sage),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ],
