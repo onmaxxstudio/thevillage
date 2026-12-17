@@ -141,18 +141,27 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
     const SizedBox(height: 8),
     LinearProgressIndicator(value: count / 20, minHeight: 8, color: green, backgroundColor: gold),
   ]);
-  Widget _days(int week, {bool enabled = true}) => Wrap(spacing: 10, runSpacing: 10, children: [
-    for (var day = week * 5 + 1; day <= week * 5 + 5; day++)
-      InkWell(key: ValueKey('december-day-$day'),
-        onTap: enabled ? () => setState(() { _journey = false; _select(day); }) : null,
-        borderRadius: BorderRadius.circular(40),
-        child: CircleAvatar(radius: 22,
-          backgroundColor: _records[day]?['completed'] == true ? gold : _selected == day ? green : cream,
-          foregroundColor: _selected == day && _records[day]?['completed'] != true ? cream : green,
-          child: Text('$day' + (_records[day]?['completed'] == true ? ' ✓' : ''),
-            style: const TextStyle(fontSize: 14))),
-      ),
-  ]);
+  Widget _days(int week, {bool enabled = true}) => LayoutBuilder(
+    builder: (context, constraints) {
+      final diameter = (constraints.maxWidth / 5).clamp(0.0, 44.0).toDouble();
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (var day = week * 5 + 1; day <= week * 5 + 5; day++)
+            InkWell(key: ValueKey('december-day-$day'),
+              onTap: enabled ? () => setState(() { _journey = false; _select(day); }) : null,
+              borderRadius: BorderRadius.circular(40),
+              child: CircleAvatar(radius: diameter / 2,
+                backgroundColor: _records[day]?['completed'] == true ? gold : _selected == day ? green : cream,
+                foregroundColor: _selected == day && _records[day]?['completed'] != true ? cream : green,
+                child: FittedBox(fit: BoxFit.scaleDown,
+                  child: Text('$day' + (_records[day]?['completed'] == true ? ' ✓' : ''),
+                    style: const TextStyle(fontSize: 14)))),
+            ),
+        ],
+      );
+    },
+  );
   Widget _journeyView(int count, bool enabled) => ListView(padding: const EdgeInsets.all(18), children: [
     _cover(), const SizedBox(height: 18), _progress(count), const SizedBox(height: 18),
     for (var week = 0; week < 4; week++) Card(
