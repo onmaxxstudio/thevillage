@@ -473,9 +473,12 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     child: Text(label, style: const TextStyle(fontSize: 11, color: sage,
       fontWeight: FontWeight.w600)));
 
-  Widget _recipeImage(_MealRecipe recipe, {double height = 145}) => ClipRRect(
+  Widget _recipeImage(_MealRecipe recipe, {double height = 145}) => LayoutBuilder(
+    builder: (context, constraints) => ClipRRect(
     borderRadius: BorderRadius.circular(15),
-    child: SizedBox(width: double.infinity, height: height,
+    child: SizedBox(width: double.infinity,
+      height: recipe.imageUrl == 'assets/images/asian-meatballs.jpg' && constraints.maxWidth.isFinite
+          ? constraints.maxWidth * 796 / 987 : height,
       child: Stack(fit: StackFit.expand, children: [
         Container(color: recipe.tint, alignment: Alignment.center,
           child: Text(recipe.emoji, style: const TextStyle(fontSize: 62))),
@@ -487,7 +490,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
               alignment: Alignment.center,
               child: Text(recipe.emoji, style: const TextStyle(fontSize: 62)))),
         Positioned(left: 10, top: 10, child: _recipeTag(recipe.prepTime, isTime: true)),
-      ])));
+      ]))));
 
   Future<void> _note() async {
     final key = _key(selectedDay);
