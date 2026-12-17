@@ -1041,64 +1041,61 @@ class _HomeScreenState extends State<HomeScreen>
                     .clamp(21, 28).toDouble();
                 final gap = ((constraints.maxWidth - diameter * 5) / 4)
                     .clamp(0, double.infinity).toDouble();
-                final visible = circleMembers.length >= 5
-                    ? 4 : circleMembers.length;
-                final remaining = circleMembers.length - visible;
                 return Row(
                   children: [
-                    for (var index = 0; index < visible; index++) ...[
+                    for (var index = 0; index < 5; index++) ...[
                       if (index > 0) SizedBox(width: gap),
-                      VillageAvatar(uid: circleMembers[index].uid, radius: diameter / 2),
-                    ],
-                    if (visible > 0) SizedBox(width: gap),
-                    if (remaining > 0)
-                      Semantics(
-                        label: '$remaining more people in your Circle',
-                        child: Container(
-                          width: diameter,
-                          height: diameter,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            color: paleSage,
-                            shape: BoxShape.circle,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Padding(
-                              padding: const EdgeInsets.all(3),
-                              child: Text(
-                                '+$remaining',
-                                style: const TextStyle(
-                                  color: sage,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
+                      if (index == 4 && circleMembers.length > 5)
+                        Semantics(
+                          label: '${circleMembers.length - 4} more people in your Circle',
+                          child: Container(
+                            width: diameter,
+                            height: diameter,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: paleSage,
+                              shape: BoxShape.circle,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: Text(
+                                  '+${circleMembers.length - 4}',
+                                  style: const TextStyle(
+                                    color: sage,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      )
-                    else
-                      Tooltip(
-                        message: 'Invite someone to My Circle',
-                        child: Semantics(
-                          button: true,
-                          label: 'Invite someone to My Circle',
-                          child: InkWell(
-                            onTap: openCircle,
-                            customBorder: const CircleBorder(),
-                            child: Container(
-                              width: diameter,
-                              height: diameter,
-                              decoration: const BoxDecoration(
-                                color: paleSage,
-                                shape: BoxShape.circle,
+                        )
+                      else if (index < circleMembers.length)
+                        VillageAvatar(uid: circleMembers[index].uid, radius: diameter / 2)
+                      else
+                        Tooltip(
+                          message: 'Invite someone to My Circle',
+                          child: Semantics(
+                            button: true,
+                            label: 'Invite someone to My Circle',
+                            child: InkWell(
+                              onTap: openCircle,
+                              customBorder: const CircleBorder(),
+                              child: Container(
+                                width: diameter,
+                                height: diameter,
+                                decoration: const BoxDecoration(
+                                  color: paleSage,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(Icons.add_rounded, size: diameter * .7, color: sage),
                               ),
-                              child: Icon(Icons.add_rounded, size: diameter * .7, color: sage),
                             ),
                           ),
                         ),
-                      ),
+                    ],
                   ],
                 );
               },
