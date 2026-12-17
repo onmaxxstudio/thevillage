@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'monthly_gathering_schedule.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -17,7 +18,7 @@ class _GatheringReminderState extends State<GatheringReminder> {
   Timer? timer;
   bool? attending;
   final shown = <String>{};
-  static final start = DateTime.utc(2026, 12, 18, 22);
+  static final start = MonthlyGatheringSchedule.start;
 
   @override
   void initState() {
@@ -56,7 +57,7 @@ class _GatheringReminderState extends State<GatheringReminder> {
     if (user == null) return widget.child;
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('users').doc(user.uid)
-        .collection('gatheringRsvps').doc('2026-12-18').snapshots(),
+        .collection('gatheringRsvps').doc(MonthlyGatheringSchedule.eventId).snapshots(),
       builder: (context, snapshot) {
         attending = snapshot.data?.data()?['attending'] == true;
         if (attending == true) {

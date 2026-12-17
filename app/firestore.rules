@@ -192,7 +192,7 @@ service cloud.firestore {
       allow create, update: if isSelf(uid) &&
         hasVillagePlusAccess() &&
         eventId == '2026-12-18' &&
-        request.time < timestamp.date(2026, 12, 18) + duration.value(22, 'h') &&
+        request.time < timestamp.date(2027, 1, 1) + duration.value(22, 'h') &&
         request.resource.data.keys().hasOnly(['attending', 'updatedAt']) &&
         request.resource.data.attending == true &&
         request.resource.data.updatedAt == request.time;

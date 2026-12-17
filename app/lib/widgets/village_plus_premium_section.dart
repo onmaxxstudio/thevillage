@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'monthly_focus_screen.dart';
 import 'monthly_gathering_screen.dart';
+import 'monthly_gathering_schedule.dart';
 import 'december_challenge_screen.dart';
 
 /// Premium-only experiences are distinct from the free tools below this panel.
@@ -31,7 +32,7 @@ class VillagePlusPremiumSection extends StatelessWidget {
           0,
           Icons.groups_outlined,
           'Monthly Event',
-          'Choosing Yourself Without Guilt\nDec 18 • 5 PM ET',
+          'Choosing Yourself Without Guilt\nJan 1 • 5 PM ET',
           'View Event',
         ),
         _experience(

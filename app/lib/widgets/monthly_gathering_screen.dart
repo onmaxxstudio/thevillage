@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/village_plus_access.dart';
+import 'monthly_gathering_schedule.dart';
 import 'village_plus_join_button.dart';
 
 class MonthlyGatheringScreen extends StatefulWidget {
@@ -31,7 +32,7 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
 
   bool busy = false;
   String? error;
-  final eventStart = DateTime.utc(2026, 12, 18, 22);
+  final eventStart = MonthlyGatheringSchedule.start;
 
   Future<void> rsvp() async {
     final user = FirebaseAuth.instance.currentUser;
@@ -48,7 +49,7 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
         return;
       }
       await FirebaseFirestore.instance.collection('users').doc(user.uid)
-        .collection('gatheringRsvps').doc('2026-12-18').set({
+        .collection('gatheringRsvps').doc(MonthlyGatheringSchedule.eventId).set({
           'attending': true,
           'updatedAt': FieldValue.serverTimestamp(),
         });
@@ -63,7 +64,7 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
     setState(() { busy = true; error = null; });
     try {
       final doc = await FirebaseFirestore.instance.collection('gathering_links')
-          .doc('2026-12-18').get();
+          .doc(MonthlyGatheringSchedule.eventId).get();
       final url = Uri.tryParse(doc.data()?['meetUrl'] as String? ?? '');
       if (url == null || url.scheme != 'https' || url.host != 'meet.google.com' ||
           !await launchUrl(url, mode: LaunchMode.externalApplication)) {
@@ -92,16 +93,16 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
           fontFamily: 'VillagePlusDisplay', fontSize: 34, color: Color(0xFF003B23))),
         const Text('Connect. Learn. Grow together.', style: TextStyle(fontSize: 18)),
         const SizedBox(height: 20),
-        const Text('December 18, 2026 · 5:00–5:45 p.m. Eastern Time',
+        const Text(MonthlyGatheringSchedule.dateLabel,
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
         const Text('Optional Q&A afterward · Hosted by Onmaxx LLC'),
         const SizedBox(height: 16),
-        const Text('Join us for a guided conversation about honoring your needs while staying connected to your people. We’ll connect December’s Choosing Yourself challenge with the boundary practices in Monthly Focus.'),
+        const Text('Join us for a guided conversation about honoring your needs while staying connected to your people. We’ll explore how to honor your needs and practice healthy boundaries in the new year.'),
         const SizedBox(height: 20),
         const Text('What to expect', style: TextStyle(fontSize: 23,
           fontWeight: FontWeight.bold, color: Color(0xFF003B23))),
         const SizedBox(height: 8),
-        const Text('A short teaching on guilt and boundaries, a private reflection, optional conversation about holiday expectations, and one clear boundary to take home.'),
+        const Text('A short teaching on guilt and boundaries, a private reflection, optional conversation about everyday expectations, and one clear boundary to take home.'),
         const SizedBox(height: 24),
         FutureBuilder<bool>(
           future: _membership,
@@ -120,7 +121,7 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
             }
             return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                 stream: FirebaseFirestore.instance.collection('users').doc(user.uid)
-                  .collection('gatheringRsvps').doc('2026-12-18').snapshots(),
+                  .collection('gatheringRsvps').doc(MonthlyGatheringSchedule.eventId).snapshots(),
                 builder: (context, snapshot) {
                   final attending = snapshot.data?.data()?['attending'] == true;
                   return Column(children: [
