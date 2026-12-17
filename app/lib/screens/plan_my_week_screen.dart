@@ -28,7 +28,7 @@ const _mealRecipes = <_MealRecipe>[
   _MealRecipe(title: 'Spicy Sweet and Sour Asian Meatballs',
     description: 'Baked beef meatballs glazed with plum sauce, sweet chili and sriracha. Adapted from Basil (Ashley), via Lisa’s Dinnertime Dish.',
     tags: ['High Protein', 'Regular Recipes'], prepTime: '40 min',
-    imageUrl: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiX_fEoGxjSgn6R_0VkqVWZyfw-g9dn7ZPd2BQLd25tYtf2xvyJK8bjEBdJzfb8BRh14FB1HeKn_Zy9pz4HWpjbXVfM7As7QROO7mE2bvy43HRyDWQjrVX4PdxogbtXcOUAnBiQxV7j-Hw/w660/Food+005.JPG',
+    imageUrl: 'assets/images/asian-meatballs.jpg',
     ingredients: ['1 lb ground beef', '1 tsp grated ginger, divided', '⅓ cup sliced green onions', '3 tbsp soy sauce', '2 garlic cloves, minced', '½ cup panko breadcrumbs', '¾ cup plum sauce', '¼ cup sweet chili sauce', '1½ tbsp sriracha'],
     steps: ['Heat the oven to 400°F.', 'Mix beef with half the ginger, green onions, soy sauce, garlic and panko. Shape into meatballs and place on a lined baking sheet.', 'Bake for 15 minutes. Stir together plum sauce, sweet chili sauce, sriracha and the remaining ginger.', 'Coat the meatballs with sauce and bake for another 15 minutes, until the centers reach 160°F.'],
     tip: 'Adjust the sriracha to taste. Source: https://basil-albi.blogspot.com/2012/10/spicy-sweet-and-sour-asian-meatballs.html',
@@ -479,10 +479,13 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       child: Stack(fit: StackFit.expand, children: [
         Container(color: recipe.tint, alignment: Alignment.center,
           child: Text(recipe.emoji, style: const TextStyle(fontSize: 62))),
-        Image.network(recipe.imageUrl, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(color: recipe.tint,
-            alignment: Alignment.center,
-            child: Text(recipe.emoji, style: const TextStyle(fontSize: 62)))),
+        if (recipe.imageUrl.startsWith('assets/'))
+          Image.asset(recipe.imageUrl, fit: BoxFit.cover)
+        else
+          Image.network(recipe.imageUrl, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(color: recipe.tint,
+              alignment: Alignment.center,
+              child: Text(recipe.emoji, style: const TextStyle(fontSize: 62)))),
         Positioned(left: 10, top: 10, child: _recipeTag(recipe.prepTime, isTime: true)),
       ])));
 
