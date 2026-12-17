@@ -15,7 +15,12 @@ class MonthlyFocusScreen extends StatefulWidget {
 
 class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
   // Add each published month here with its own immutable lessons before release.
-  static const publishedMonth = '2026-11';
+  static const publishedMonth = '2027-01';
+  static const focusTopic = 'Building Boundaries';
+  static final focusStarts = DateTime(2027, 1);
+  static final focusEnds = DateTime(2027, 2);
+  bool get _upcoming => DateTime.now().isBefore(focusStarts);
+  bool get _past => !DateTime.now().isBefore(focusEnds);
   static const green = Color(0xFF003B23);
   static const cream = Color(0xFFFFFAF1);
   static const gold = Color(0xFFE6C579);
@@ -160,7 +165,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
     setState(() => _saving.add(week));
     try {
       await record.set({
-        'topic': 'Building Boundaries',
+        'topic': focusTopic,
         'completedWeeks': nextCompleted.toList()..sort(),
         'practice$week': actions.toList()..sort(),
         'updatedAt': FieldValue.serverTimestamp(),
@@ -194,7 +199,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
         nextCompleted.remove(week);
       }
       await record.set({
-        'topic': 'Building Boundaries',
+        'topic': focusTopic,
         'journal$week': entry,
         'journalSavedWeeks': nextSaved.toList()..sort(),
         'completedWeeks': nextCompleted.toList()..sort(),
@@ -251,7 +256,9 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
     padding: const EdgeInsets.all(26),
     child: Column(mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('VILLAGE PLUS  •  MONTHLY FOCUS', style: TextStyle(color: ink,
+      Text(_upcoming ? 'VILLAGE PLUS  •  JANUARY 2027 · UPCOMING' :
+        _past ? 'VILLAGE PLUS  •  JANUARY 2027 · PAST FOCUS' :
+        'VILLAGE PLUS  •  JANUARY 2027 · THIS MONTH', style: const TextStyle(color: ink,
         fontWeight: FontWeight.w600, letterSpacing: 1.1, fontSize: 13)),
       const SizedBox(height: 8),
       SizedBox(width: double.infinity, child: FittedBox(
@@ -280,7 +287,7 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
   );
 
   Widget _focusCard() => _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _heading('This Month’s Focus'),
+    _heading(_upcoming ? 'January’s Focus' : _past ? 'Past Focus' : 'This Month’s Focus'),
     const SizedBox(height: 16),
     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Icon(Icons.spa_outlined, color: Color(0xFFB58B32), size: 42),
@@ -661,12 +668,9 @@ class _MonthlyFocusScreenState extends State<MonthlyFocusScreen> {
                 child: _heading('Past Monthly Focus Topics'),
               )),
               const SizedBox(height: 8),
-              if (DateTime.now().isBefore(DateTime(2026, 12)))
-                const Text('Past topics will appear here after a new monthly topic is published.',
-                  style: TextStyle(color: ink, height: 1.5))
-              else ListTile(title: const Text('November 2026 · Building Boundaries'),
-                subtitle: Text('${_completed.length} of 4 weeks complete'),
-                onTap: () => setState(() => _monthKey = publishedMonth)),
+              if (_past)
+                const ListTile(title: Text('January 2027 · Building Boundaries')),
+              const ListTile(title: Text('November 2026 · Building Boundaries')),
             ])),
           ])));
       }),
