@@ -1054,27 +1054,28 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ] else ...[
                   Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final diameter = ((constraints.maxWidth - 8) / 5)
+                            .clamp(21, 28).toDouble();
+                        final visible = circleMembers.length >= 5
+                            ? 4 : circleMembers.length;
+                        final remaining = circleMembers.length - visible;
+                        final gap = ((constraints.maxWidth - diameter * 5) / 4)
+                            .clamp(0, double.infinity).toDouble();
+                        return Row(
                           children: [
-                            for (var index = 0;
-                                index < circleMembers.length && index < 5;
-                                index++) ...[
-                              if (index > 0)
-                                const SizedBox(width: 7),
-                              VillageAvatar(uid: circleMembers[index].uid, radius: 15),
+                            for (var index = 0; index < visible; index++) ...[
+                              if (index > 0) SizedBox(width: gap),
+                              VillageAvatar(uid: circleMembers[index].uid, radius: diameter / 2),
                             ],
-                            if (circleMembers.length > 5) ...[
-                              const SizedBox(width: 6),
+                            if (remaining > 0) ...[
+                              SizedBox(width: gap),
                               Semantics(
-                                label: '${circleMembers.length - 5} more people in your Circle',
+                                label: '$remaining more people in your Circle',
                                 child: Container(
-                                  width: 30,
-                                  height: 30,
+                                  width: diameter,
+                                  height: diameter,
                                   alignment: Alignment.center,
                                   decoration: const BoxDecoration(
                                     color: paleSage,
@@ -1085,7 +1086,7 @@ class _HomeScreenState extends State<HomeScreen>
                                     child: Padding(
                                       padding: const EdgeInsets.all(3),
                                       child: Text(
-                                        '+${circleMembers.length - 5}',
+                                        '+$remaining',
                                         style: const TextStyle(
                                           color: sage,
                                           fontWeight: FontWeight.w700,
@@ -1098,8 +1099,8 @@ class _HomeScreenState extends State<HomeScreen>
                               ),
                             ],
                           ],
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ],
