@@ -473,23 +473,24 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     child: Text(label, style: const TextStyle(fontSize: 11, color: sage,
       fontWeight: FontWeight.w600)));
 
-  Widget _recipeImage(_MealRecipe recipe, {double height = 145}) => ClipRRect(
-    borderRadius: BorderRadius.circular(15),
-    child: SizedBox(width: double.infinity, height: height,
-      child: Stack(fit: StackFit.expand, children: [
-        Container(color: recipe.tint, alignment: Alignment.center,
-          child: Text(recipe.emoji, style: const TextStyle(fontSize: 62))),
-        if (recipe.imageUrl == 'assets/images/asian-meatballs.jpg')
-          Image.asset(recipe.imageUrl, fit: BoxFit.fill)
-        else if (recipe.imageUrl.startsWith('assets/'))
-          Image.asset(recipe.imageUrl, fit: BoxFit.cover)
-        else
-          Image.network(recipe.imageUrl, fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(color: recipe.tint,
-              alignment: Alignment.center,
-              child: Text(recipe.emoji, style: const TextStyle(fontSize: 62)))),
-        Positioned(left: 10, top: 10, child: _recipeTag(recipe.prepTime, isTime: true)),
-      ])));
+  Widget _recipeImage(_MealRecipe recipe, {double height = 145}) => LayoutBuilder(
+    builder: (context, constraints) => ClipRRect(
+      borderRadius: BorderRadius.circular(15),
+      child: SizedBox(width: double.infinity,
+        height: recipe.imageUrl == 'assets/images/asian-meatballs.jpg' && constraints.maxWidth.isFinite
+            ? constraints.maxWidth * 894 / 1179 : height,
+        child: Stack(fit: StackFit.expand, children: [
+          Container(color: recipe.tint, alignment: Alignment.center,
+            child: Text(recipe.emoji, style: const TextStyle(fontSize: 62))),
+          if (recipe.imageUrl.startsWith('assets/'))
+            Image.asset(recipe.imageUrl, fit: BoxFit.cover)
+          else
+            Image.network(recipe.imageUrl, fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(color: recipe.tint,
+                alignment: Alignment.center,
+                child: Text(recipe.emoji, style: const TextStyle(fontSize: 62)))),
+          Positioned(left: 10, top: 10, child: _recipeTag(recipe.prepTime, isTime: true)),
+        ]))));
 
   Future<void> _note() async {
     final key = _key(selectedDay);
