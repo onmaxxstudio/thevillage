@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/circle_service.dart';
 import '../widgets/planner_viewport.dart';
@@ -179,6 +180,11 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   String? _loadError;
   int _loadRequest = 0;
   String _recipeFilter = 'Vegan';
+  Set<String> _savedRecipes = {};
+  StreamSubscription<User?>? _recipeAuthSubscription;
+  String? _recipeOwner;
+  int _recipeLoadGeneration = 0;
+  bool _recipesReady = false, _savingRecipe = false;
   final TextEditingController _taskDraft = TextEditingController();
   final TextEditingController _reviewDraft = TextEditingController();
   DateTime? _draftTaskDay;
@@ -196,10 +202,65 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     selectedDay = DateTime(now.year, now.month, now.day);
     daySelected = false;
     _load();
+    _recipeAuthSubscription = FirebaseAuth.instance.authStateChanges().listen(_loadSavedRecipes);
+  }
+
+  Future<void> _loadSavedRecipes(User? user) async {
+    final generation = ++_recipeLoadGeneration;
+    final owner = user?.uid;
+    if (!mounted) return;
+    setState(() {
+      _recipeOwner = owner;
+      _savedRecipes = {};
+      _recipesReady = false;
+      _savingRecipe = false;
+    });
+    if (owner == null || user!.isAnonymous) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final titles = prefs.getStringList('saved_meal_recipes_$owner') ?? <String>[];
+      if (!mounted || generation != _recipeLoadGeneration) return;
+      setState(() { _savedRecipes = titles.toSet(); _recipesReady = true; });
+    } catch (_) {
+      if (mounted && generation == _recipeLoadGeneration) {
+        _msg('Could not load saved recipes. Reopen the planner to try again.');
+      }
+    }
+  }
+
+  Future<void> _toggleSavedRecipe(_MealRecipe recipe) async {
+    final owner = _recipeOwner;
+    if (owner == null || FirebaseAuth.instance.currentUser?.isAnonymous == true) {
+      _msg('Sign in to save recipes.');
+      return;
+    }
+    if (!_recipesReady || _savingRecipe || _uid != owner) return;
+    final generation = _recipeLoadGeneration;
+    final wasSaved = _savedRecipes.contains(recipe.title);
+    final next = {..._savedRecipes};
+    if (wasSaved) { next.remove(recipe.title); } else { next.add(recipe.title); }
+    setState(() => _savingRecipe = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ok = await prefs.setStringList('saved_meal_recipes_$owner', next.toList());
+      if (!ok) throw StateError('Recipe save failed');
+      if (!mounted || generation != _recipeLoadGeneration) return;
+      setState(() => _savedRecipes = next);
+      _msg(wasSaved ? 'Recipe removed from Saved.' : 'Recipe saved on this device.');
+    } catch (_) {
+      if (mounted && generation == _recipeLoadGeneration) {
+        _msg('Could not save the recipe. Please try again.');
+      }
+    } finally {
+      if (mounted && generation == _recipeLoadGeneration) {
+        setState(() => _savingRecipe = false);
+      }
+    }
   }
 
   @override
   void dispose() {
+    _recipeAuthSubscription?.cancel();
     _taskDraft.dispose();
     _reviewDraft.dispose();
     super.dispose();
@@ -473,7 +534,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     child: Text(label, style: const TextStyle(fontSize: 11, color: sage,
       fontWeight: FontWeight.w600)));
 
-  Widget _recipeImage(_MealRecipe recipe, {double height = 145}) => LayoutBuilder(
+  Widget _recipeImage(_MealRecipe recipe, {double height = 145, bool showSave = false}) => LayoutBuilder(
     builder: (context, constraints) => ClipRRect(
       borderRadius: BorderRadius.circular(15),
       child: SizedBox(width: double.infinity,
@@ -490,6 +551,15 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
                 alignment: Alignment.center,
                 child: Text(recipe.emoji, style: const TextStyle(fontSize: 62)))),
           Positioned(left: 10, top: 10, child: _recipeTag(recipe.prepTime, isTime: true)),
+          if (showSave)
+            Positioned(right: 8, top: 8, child: Material(
+              color: Colors.white, shape: const CircleBorder(), elevation: 2,
+              child: IconButton(
+                tooltip: _savedRecipes.contains(recipe.title) ? 'Remove saved recipe' : 'Save recipe',
+                onPressed: _savingRecipe ? null : () => _toggleSavedRecipe(recipe),
+                icon: Icon(_savedRecipes.contains(recipe.title) ? Icons.bookmark : Icons.bookmark_border,
+                  color: sage),
+              ))),
         ]))));
 
   Future<void> _note() async {
@@ -1452,9 +1522,10 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   }
 
   Widget _mealPlannerSection() {
-    final filters = ['Vegan', 'High Protein', 'Regular Recipes', 'All'];
-    final recipes = _recipeFilter == 'All'
-      ? _mealRecipes
+    final filters = ['Vegan', 'High Protein', 'Regular Recipes', 'All', 'Saved'];
+    final recipes = _recipeFilter == 'Saved'
+      ? _mealRecipes.where((recipe) => _savedRecipes.contains(recipe.title)).toList()
+      : _recipeFilter == 'All' ? _mealRecipes
       : _mealRecipes.where((recipe) => recipe.tags.contains(_recipeFilter)).toList();
     final plannedMeal = (meals[_activePlanKey] as String?)?.trim() ?? '';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1482,6 +1553,9 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
                   ? FontWeight.w700 : FontWeight.w500),
               onSelected: (_) => setState(() => _recipeFilter = filters[i]))) ])),
       const SizedBox(height: 12),
+      if (_recipeFilter == 'Saved' && recipes.isEmpty)
+        const Padding(padding: EdgeInsets.symmetric(vertical: 16),
+          child: Text('No saved recipes yet. Tap the bookmark on any recipe photo to save it.')),
       for (final recipe in recipes) ...[
         _recipeCard(recipe), const SizedBox(height: 12),
       ],
@@ -1497,7 +1571,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
         borderRadius: BorderRadius.circular(18),
         child: Padding(padding: const EdgeInsets.all(10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _recipeImage(recipe),
+            _recipeImage(recipe, showSave: true),
             const SizedBox(height: 10),
             Wrap(spacing: 6, runSpacing: 5, children: [
               for (final tag in recipe.tags) _recipeTag(tag),
