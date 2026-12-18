@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/circle_service.dart';
 import '../widgets/planner_viewport.dart';
@@ -18,14 +19,96 @@ class _MealRecipe {
     required this.tags, required this.prepTime,
     required this.imageUrl, required this.ingredients, required this.steps,
     required this.tip, required this.servedWith, required this.emoji,
-    required this.tint});
+    required this.tint, this.sourceUrl});
 
   final String title, description, prepTime, imageUrl, tip, servedWith, emoji;
   final List<String> tags, ingredients, steps;
   final Color tint;
+  final String? sourceUrl;
 }
 
 const _mealRecipes = <_MealRecipe>[
+  _MealRecipe(title: 'Crispy Chicken Caesar Wraps',
+    description: 'Village recipe inspired by the Meal Plans board. See the reference for the original or a related recipe.',
+    tags: ['Regular Recipes', 'High Protein'], prepTime: '35 min',
+    imageUrl: 'https://i.pinimg.com/videos/thumbnails/originals/fd/2d/4f/fd2d4f2471505232f2d453403b59c5bd.0000000.jpg',
+    ingredients: ['1 lb chicken breast, cut into strips', '½ cup flour', '1 egg, beaten', '¾ cup panko', '4 large tortillas', '2 cups chopped romaine', '⅓ cup Caesar dressing', '¼ cup grated Parmesan', 'Salt and pepper'],
+    steps: ['Heat oven to 425°F. Season chicken, then coat in flour, egg and panko.', 'Bake on an oiled rack for 18–22 minutes, turning once, until chicken reaches 165°F.', 'Toss romaine with dressing and Parmesan. Fill tortillas with chicken and salad, then roll tightly.'],
+    tip: 'Adjust seasoning to taste and check cooking temperatures.',
+    servedWith: 'Fruit or roasted potatoes', emoji: '🍽️', tint: Color(0xFFF4E5D8),
+    sourceUrl: 'https://www.pinterest.com/Askthevillage/meal-plans/'),
+  _MealRecipe(title: 'Crockpot Chuck Roast',
+    description: 'Village recipe inspired by the Meal Plans board. See the reference for the original or a related recipe.',
+    tags: ['Regular Recipes'], prepTime: '8 hr',
+    imageUrl: 'https://i.pinimg.com/736x/a6/ef/f5/a6eff56d49a77f7ee4bcadb6526bd226.jpg',
+    ingredients: ['3 lb beef chuck roast', '1 lb baby potatoes', '3 carrots, chopped', '1 onion, sliced', '1 cup beef broth', '1 packet ranch seasoning', '1 packet au jus seasoning', '4 tbsp butter'],
+    steps: ['Place potatoes, carrots and onion in the slow cooker. Set roast on top.', 'Sprinkle seasonings over the roast, add broth and dot with butter.', 'Cook on low for 8–9 hours until fork-tender. Shred or slice and serve with the cooking juices.'],
+    tip: 'Adjust seasoning to taste and check cooking temperatures.',
+    servedWith: 'Green beans', emoji: '🍽️', tint: Color(0xFFF4E5D8),
+    sourceUrl: 'https://lemonsandzest.com/perfect-pot-roast-slow-cooker/'),
+  _MealRecipe(title: 'Street Corn Chicken Rice Bowls',
+    description: 'Village recipe inspired by the Meal Plans board. See the reference for the original or a related recipe.',
+    tags: ['Regular Recipes', 'High Protein'], prepTime: '35 min',
+    imageUrl: 'https://i.pinimg.com/736x/e8/3b/43/e83b43d4fe593120d7b71b4062d031df.jpg',
+    ingredients: ['1 lb chicken breast', '1 cup dry rice', '2 cups corn', '½ cup plain Greek yogurt', '1 lime', '¼ cup crumbled cotija', '½ tsp chili powder', '1 tbsp oil', 'Cilantro'],
+    steps: ['Cook rice according to package directions.', 'Season chicken with chili powder and salt. Sauté in oil until it reaches 165°F, then slice.', 'Char corn in a hot skillet. Mix with yogurt, lime juice, cotija and cilantro.', 'Build bowls with rice, chicken and corn topping.'],
+    tip: 'Adjust seasoning to taste and check cooking temperatures.',
+    servedWith: 'Avocado', emoji: '🍽️', tint: Color(0xFFF4E5D8),
+    sourceUrl: 'https://www.thecookierookie.com/street-corn-chicken-rice-bowls/'),
+  _MealRecipe(title: 'Creamy Garlic Chicken',
+    description: 'Village recipe inspired by the Meal Plans board. See the reference for the original or a related recipe.',
+    tags: ['Regular Recipes', 'High Protein'], prepTime: '35 min',
+    imageUrl: 'https://i.pinimg.com/736x/33/9e/10/339e1075b64e083508a163e1ea935613.jpg',
+    ingredients: ['1 lb chicken breasts', '½ cup flour', '2 tbsp butter', '4 garlic cloves, minced', '1 cup chicken broth', '½ cup heavy cream', '½ tsp Italian seasoning', 'Salt and pepper'],
+    steps: ['Season chicken and lightly coat in flour. Sear in butter until browned on both sides.', 'Add garlic and cook briefly. Pour in broth and stir to loosen browned bits.', 'Add cream and seasoning. Simmer until chicken reaches 165°F and sauce thickens.'],
+    tip: 'Adjust seasoning to taste and check cooking temperatures.',
+    servedWith: 'Mashed potatoes and green beans', emoji: '🍽️', tint: Color(0xFFF4E5D8),
+    sourceUrl: 'https://thecozycook.com/creamy-garlic-chicken/'),
+  _MealRecipe(title: 'Teriyaki Shrimp Rice Bowls',
+    description: 'Village recipe inspired by the Meal Plans board. See the reference for the original or a related recipe.',
+    tags: ['Regular Recipes', 'High Protein'], prepTime: '25 min',
+    imageUrl: 'https://i.pinimg.com/736x/90/f8/8a/90f88a2a5c9a3b9eef72d05eb93c99e1.jpg',
+    ingredients: ['1 lb peeled shrimp', '2 cups cooked jasmine rice', '¼ cup teriyaki sauce', '2 garlic cloves, minced', '1 avocado', '1 tbsp oil', 'Cilantro and sesame seeds'],
+    steps: ['Warm the rice and slice the avocado.', 'Heat oil in a skillet. Cook shrimp with garlic until opaque, about 2–3 minutes per side.', 'Stir in teriyaki sauce and heat briefly. Serve over rice with avocado, cilantro and sesame seeds.'],
+    tip: 'Adjust seasoning to taste and check cooking temperatures.',
+    servedWith: 'Cucumber salad', emoji: '🍽️', tint: Color(0xFFF4E5D8),
+    sourceUrl: 'https://cookswellwithothers.com/2025/09/01/teriyaki-shrimp-rice-bowls/'),
+  _MealRecipe(title: 'Shrimp and Sausage Gumbo',
+    description: 'Village recipe inspired by the Meal Plans board. See the reference for the original or a related recipe.',
+    tags: ['Regular Recipes', 'High Protein'], prepTime: '1 hr 15 min',
+    imageUrl: 'https://i.pinimg.com/736x/a1/07/2c/a1072cc26a9a286cfdc6e4cebe61ebc1.jpg',
+    ingredients: ['1 lb peeled shrimp', '12 oz smoked andouille sausage, sliced', '⅓ cup oil', '⅓ cup flour', '1 onion, diced', '1 bell pepper, diced', '2 celery stalks, diced', '4 cups seafood or chicken stock', '2 tsp Cajun seasoning', 'Cooked rice'],
+    steps: ['Stir oil and flour over medium-low heat until the roux turns brown, watching closely.', 'Add onion, pepper and celery. Cook until softened, then add sausage and seasoning.', 'Gradually stir in stock and simmer for 30 minutes. Add shrimp and cook until opaque.', 'Serve over hot rice.'],
+    tip: 'Adjust seasoning to taste and check cooking temperatures.',
+    servedWith: 'Cornbread', emoji: '🍽️', tint: Color(0xFFF4E5D8),
+    sourceUrl: 'https://addapinch.com/easy-shrimp-sausage-gumbo-recipe/'),
+  _MealRecipe(title: 'Mac and Cheese',
+    description: 'Village recipe inspired by the Meal Plans board. See the reference for the original or a related recipe.',
+    tags: ['Regular Recipes'], prepTime: '40 min',
+    imageUrl: 'https://i.pinimg.com/736x/31/e4/dc/31e4dc0be8d713bc45cc3104d609fb3a.jpg',
+    ingredients: ['8 oz elbow macaroni', '2 tbsp butter', '2 tbsp flour', '2 cups milk', '2 cups shredded cheddar', '½ tsp garlic powder', '½ cup breadcrumbs', 'Salt and pepper'],
+    steps: ['Heat oven to 375°F. Cook pasta until just tender and drain.', 'Melt butter, stir in flour and cook for 1 minute. Gradually whisk in milk until thickened.', 'Remove from heat and stir in cheese and seasoning. Fold in pasta.', 'Transfer to a baking dish, sprinkle with breadcrumbs and bake for 15–20 minutes.'],
+    tip: 'Adjust seasoning to taste and check cooking temperatures.',
+    servedWith: 'Roasted vegetables', emoji: '🍽️', tint: Color(0xFFF4E5D8),
+    sourceUrl: 'https://www.pinterest.com/Askthevillage/meal-plans/'),
+  _MealRecipe(title: 'Beef and Broccoli',
+    description: 'Village recipe inspired by the Meal Plans board. See the reference for the original or a related recipe.',
+    tags: ['Regular Recipes', 'High Protein'], prepTime: '30 min',
+    imageUrl: 'https://i.pinimg.com/736x/22/d5/f5/22d5f5a01aa023343df3f1f40176efa6.jpg',
+    ingredients: ['1 lb thinly sliced flank steak', '4 cups broccoli florets', '¼ cup low-sodium soy sauce', '½ cup beef broth', '1 tbsp cornstarch', '2 garlic cloves, minced', '1 tbsp oil', '2 cups cooked rice'],
+    steps: ['Whisk soy sauce, broth, cornstarch and garlic together.', 'Heat oil in a skillet and sear beef in batches. Set aside.', 'Steam broccoli until crisp-tender. Return beef to the skillet, add sauce and simmer until thickened.', 'Serve over rice.'],
+    tip: 'Adjust seasoning to taste and check cooking temperatures.',
+    servedWith: 'Steamed rice', emoji: '🍽️', tint: Color(0xFFF4E5D8),
+    sourceUrl: 'https://recipes.heart.org/en/recipes/broccoli'),
+  _MealRecipe(title: 'Parmesan Crusted Tilapia',
+    description: 'Village recipe inspired by the Meal Plans board. See the reference for the original or a related recipe.',
+    tags: ['Regular Recipes', 'High Protein'], prepTime: '25 min',
+    imageUrl: 'https://i.pinimg.com/736x/d7/98/5a/d7985a9d2b25e7a6502f297950f74bc0.jpg',
+    ingredients: ['4 tilapia fillets', '½ cup grated Parmesan', '⅓ cup panko', '1 tbsp olive oil', '½ tsp garlic powder', '1 lemon', 'Salt and pepper'],
+    steps: ['Heat oven to 400°F. Pat fish dry and season with salt and pepper.', 'Mix Parmesan, panko, oil and garlic powder. Press onto the tops of the fillets.', 'Bake for 12–15 minutes, until fish reaches 145°F. Serve with lemon wedges.'],
+    tip: 'Adjust seasoning to taste and check cooking temperatures.',
+    servedWith: 'Rice and roasted asparagus', emoji: '🍽️', tint: Color(0xFFF4E5D8),
+    sourceUrl: 'https://www.thecookierookie.com/tilapia/'),
   _MealRecipe(title: 'Spicy Sweet and Sour Asian Meatballs',
     description: 'Baked beef meatballs glazed with plum sauce, sweet chili and sriracha. Adapted from Basil (Ashley), via Lisa’s Dinnertime Dish.',
     tags: ['High Protein', 'Regular Recipes'], prepTime: '40 min',
@@ -490,6 +573,23 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
                 _recipeNote(Icons.lightbulb_outline, 'Tip', recipe.tip),
                 const SizedBox(height: 8),
                 _recipeNote(Icons.restaurant_menu, 'Best served with', recipe.servedWith),
+                if (recipe.sourceUrl != null)
+                  TextButton.icon(
+                    onPressed: () async {
+                      final uri = Uri.tryParse(recipe.sourceUrl!);
+                      if (uri != null) {
+                        try {
+                          if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                            _msg('Could not open the recipe reference.');
+                          }
+                        } catch (_) {
+                          _msg('Could not open the recipe reference.');
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('Recipe reference'),
+                  ),
               ])),
           ),
           Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
