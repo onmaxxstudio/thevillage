@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:ui' as ui;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -480,12 +479,9 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       child: Stack(fit: StackFit.expand, children: [
         Container(color: recipe.tint, alignment: Alignment.center,
           child: Text(recipe.emoji, style: const TextStyle(fontSize: 62))),
-        if (recipe.imageUrl == 'assets/images/asian-meatballs.jpg') ...[
-          ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Image.asset(recipe.imageUrl, fit: BoxFit.cover)),
-          Image.asset(recipe.imageUrl, fit: BoxFit.contain),
-        ] else if (recipe.imageUrl.startsWith('assets/'))
+        if (recipe.imageUrl == 'assets/images/asian-meatballs.jpg')
+          Image.asset(recipe.imageUrl, fit: BoxFit.fill)
+        else if (recipe.imageUrl.startsWith('assets/'))
           Image.asset(recipe.imageUrl, fit: BoxFit.cover)
         else
           Image.network(recipe.imageUrl, fit: BoxFit.cover,
