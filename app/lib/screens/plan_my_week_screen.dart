@@ -289,11 +289,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   String section = 'Overview', review = '';
   String? _loadError;
   int _loadRequest = 0;
-  String _recipeFilter = 'All';
-  String _mealSearch = '';
-  int _mealPage = 0;
-  final PageController _mealPager = PageController(viewportFraction: .76);
-  final TextEditingController _mealSearchController = TextEditingController();
+  String _recipeFilter = 'Vegan';
   Set<String> _savedRecipes = {};
   StreamSubscription<User?>? _recipeAuthSubscription;
   String? _recipeOwner;
@@ -375,8 +371,6 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   @override
   void dispose() {
     _recipeAuthSubscription?.cancel();
-    _mealPager.dispose();
-    _mealSearchController.dispose();
     _taskDraft.dispose();
     _reviewDraft.dispose();
     super.dispose();
@@ -1669,25 +1663,12 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     ]);
   }
 
-  void _resetMealPage() {
-    if (_mealPager.hasClients) _mealPager.jumpToPage(0);
-    _mealPage = 0;
-  }
-
   Widget _mealPlannerSection() {
-    const filters = ['All', 'Vegan', 'High Protein', 'Regular Recipes', 'Saved'];
-    const icons = [Icons.restaurant_menu, Icons.eco_outlined,
-      Icons.fitness_center, Icons.restaurant_outlined, Icons.bookmark_border];
-    final query = _mealSearch.trim().toLowerCase();
-    final recipes = _mealRecipes.where((recipe) {
-      final matchesFilter = _recipeFilter == 'All' ||
-          (_recipeFilter == 'Saved' ? _savedRecipes.contains(recipe.title)
-              : recipe.tags.contains(_recipeFilter));
-      return matchesFilter && (query.isEmpty ||
-          recipe.title.toLowerCase().contains(query) ||
-          recipe.ingredients.any((ingredient) => ingredient.toLowerCase().contains(query)));
-    }).toList();
-    final page = recipes.isEmpty ? 0 : _mealPage.clamp(0, recipes.length - 1).toInt();
+    final filters = ['Vegan', 'High Protein', 'Regular Recipes', 'All', 'Saved'];
+    final recipes = _recipeFilter == 'Saved'
+      ? _mealRecipes.where((recipe) => _savedRecipes.contains(recipe.title)).toList()
+      : _recipeFilter == 'All' ? _mealRecipes
+      : _mealRecipes.where((recipe) => recipe.tags.contains(_recipeFilter)).toList();
     final plannedMeal = (meals[_activePlanKey] as String?)?.trim() ?? '';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _days(), const SizedBox(height: 12),
@@ -1701,141 +1682,60 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       const SizedBox(height: 20),
       Text('Meal ideas', style: GoogleFonts.playfairDisplay(fontSize: 23,
         color: ink, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 10),
-      TextField(
-        controller: _mealSearchController,
-        onChanged: (value) => setState(() {
-          _mealSearch = value;
-          _resetMealPage();
-        }),
-        decoration: InputDecoration(
-          hintText: 'Search meals or ingredients',
-          prefixIcon: const Icon(Icons.search, color: sage),
-          suffixIcon: _mealSearch.isEmpty ? null : IconButton(
-            tooltip: 'Clear search',
-            onPressed: () => setState(() {
-              _mealSearchController.clear();
-              _mealSearch = '';
-              _resetMealPage();
-            }),
-            icon: const Icon(Icons.close)),
-          filled: true, fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(24),
-            borderSide: const BorderSide(color: line)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24),
-            borderSide: const BorderSide(color: line)),
-        ),
-      ),
-      const SizedBox(height: 14),
-      if (recipes.isEmpty)
-        Padding(padding: const EdgeInsets.symmetric(vertical: 22),
-          child: Text(_recipeFilter == 'Saved' && query.isEmpty
-              ? 'No saved recipes yet. Bookmark a meal to find it here.'
-              : 'No meals found. Try another search or category.'))
-      else ...[
-        LayoutBuilder(builder: (context, constraints) {
-          final height = (constraints.maxWidth * .86).clamp(280.0, 390.0).toDouble();
-          return SizedBox(height: height, child: PageView.builder(
-            key: const PageStorageKey('meal-featured-pager'),
-            controller: _mealPager,
-            itemCount: recipes.length,
-            onPageChanged: (index) {
-              if (mounted) setState(() => _mealPage = index);
-            },
-            itemBuilder: (context, index) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 7),
-              child: _featuredMealCard(recipes[index]),
-            ),
-          ));
-        }),
-        const SizedBox(height: 8),
-        Center(child: Text('${page + 1} / ${recipes.length}',
-          style: const TextStyle(color: ink, fontSize: 13))),
-      ],
-      const SizedBox(height: 14),
+      const SizedBox(height: 3),
+      Text('Choose a recipe to add to ${_activePlanLabel}, or select a day above. Send ingredients to your grocery list.'),
+      const SizedBox(height: 11),
       SingleChildScrollView(scrollDirection: Axis.horizontal,
-        child: Row(mainAxisAlignment: MainAxisAlignment.center,
-          children: [for (var i = 0; i < filters.length; i++)
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => setState(() {
-                  _recipeFilter = filters[i];
-                  _resetMealPage();
-                }),
-                child: SizedBox(width: 67, child: Column(children: [
-                  Container(width: 43, height: 43,
-                    decoration: BoxDecoration(shape: BoxShape.circle,
-                      color: _recipeFilter == filters[i] ? sage : colors[i % colors.length]),
-                    child: Icon(icons[i], size: 21,
-                      color: _recipeFilter == filters[i] ? Colors.white : sage)),
-                  const SizedBox(height: 5),
-                  Text(filters[i], textAlign: TextAlign.center,
-                    maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: ink,
-                      fontWeight: _recipeFilter == filters[i]
-                          ? FontWeight.w700 : FontWeight.w500)),
-                ])),
-              )),
-          ])),
+        child: Row(children: [for (var i = 0; i < filters.length; i++)
+          Padding(padding: EdgeInsets.only(right: i == filters.length - 1 ? 0 : 7),
+            child: ChoiceChip(label: Text(filters[i]),
+              selected: _recipeFilter == filters[i],
+              selectedColor: colors[0], labelStyle: TextStyle(color: sage,
+                fontWeight: _recipeFilter == filters[i]
+                  ? FontWeight.w700 : FontWeight.w500),
+              onSelected: (_) => setState(() => _recipeFilter = filters[i]))) ])),
       const SizedBox(height: 12),
-      Text('Swipe through meals to explore recipes.',
-        style: TextStyle(color: sage, fontSize: 12)),
+      if (_recipeFilter == 'Saved' && recipes.isEmpty)
+        const Padding(padding: EdgeInsets.symmetric(vertical: 16),
+          child: Text('No saved recipes yet. Tap the bookmark on any recipe photo to save it.')),
+      for (final recipe in recipes) ...[
+        _recipeCard(recipe), const SizedBox(height: 12),
+      ],
     ]);
   }
 
-  Widget _featuredMealCard(_MealRecipe recipe) => Material(
-    color: sage, borderRadius: BorderRadius.circular(27),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(27),
-      onTap: () => _showRecipe(recipe),
-      child: ClipRRect(borderRadius: BorderRadius.circular(27),
-        child: Stack(fit: StackFit.expand, children: [
-          if (recipe.imageUrl.startsWith('assets/'))
-            Image.asset(recipe.imageUrl, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Center(child: Text(recipe.emoji,
-                style: const TextStyle(fontSize: 58))))
-          else
-            Image.network(recipe.imageUrl, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Center(child: Text(recipe.emoji,
-                style: const TextStyle(fontSize: 58)))),
-          const DecoratedBox(decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x10000000), Color(0xE6000000)], stops: [.25, 1]),
-          )),
-          Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 19),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.end, children: [
-              Text(recipe.prepTime.toUpperCase(), textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFFFE4B4), fontSize: 11,
-                  fontWeight: FontWeight.w800, letterSpacing: 1.6)),
-              const SizedBox(height: 7),
-              Text(recipe.title, textAlign: TextAlign.center,
-                maxLines: 3, overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.playfairDisplay(color: Colors.white,
-                  fontSize: 24, height: 1.12, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCDA454),
-                  foregroundColor: const Color(0xFF20251F),
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10)),
-                onPressed: () => _showRecipe(recipe),
-                child: const Text('View recipe'),
-              ),
-            ])),
-          Positioned(top: 8, right: 8, child: Material(
-            color: Colors.white, shape: const CircleBorder(),
-            child: IconButton(
-              tooltip: _savedRecipes.contains(recipe.title) ? 'Remove saved recipe' : 'Save recipe',
-              onPressed: _savingRecipe ? null : () => _toggleSavedRecipe(recipe),
-              icon: Icon(_savedRecipes.contains(recipe.title)
-                  ? Icons.bookmark : Icons.bookmark_border, color: sage),
-            ),
-          )),
-        ])),
-    ),
+  Widget _recipeCard(_MealRecipe recipe) => Container(
+    decoration: BoxDecoration(color: Colors.white, border: Border.all(color: line),
+      borderRadius: BorderRadius.circular(18)),
+    child: Material(color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(onTap: () => _showRecipe(recipe),
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(padding: const EdgeInsets.all(10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _recipeImage(recipe, showSave: true),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 5, children: [
+              for (final tag in recipe.tags) _recipeTag(tag),
+            ]),
+            const SizedBox(height: 7),
+            Text(recipe.title, style: GoogleFonts.playfairDisplay(fontSize: 20,
+              color: ink, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 3),
+            Text(recipe.description, style: const TextStyle(color: ink)),
+            const SizedBox(height: 7),
+            Text('You’ll need: ${recipe.ingredients.take(3).join(' · ')}',
+              maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: sage)),
+            const SizedBox(height: 3),
+            const Align(alignment: Alignment.centerRight,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('View recipe', style: TextStyle(color: sage,
+                  fontWeight: FontWeight.w600)),
+                SizedBox(width: 3),
+                Icon(Icons.chevron_right, color: sage),
+              ])),
+          ])))),
   );
 
   Widget _card(Widget child) => Container(padding: const EdgeInsets.all(15),
