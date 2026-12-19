@@ -57,8 +57,9 @@ const {doc, setDoc, getDoc, updateDoc, deleteDoc, runTransaction, serverTimestam
       if (replies[0].supportTokens.includes(token)) return;
       replies[0].supportTokens.push(token);
       replies[0].supportCount += 1;
-      tx.set(doc(db, 'users/' + uid + '/reply_support_tokens/post_reply'),
-        {postId: 'post', replyId: 'reply', token});
+      const receipt = doc(db, 'users/' + uid + '/reply_support_tokens/post_reply');
+      if ((await tx.get(receipt)).exists()) throw Error('Unexpected existing receipt');
+      tx.set(receipt, {postId: 'post', replyId: 'reply', token});
       tx.update(ref, {replies, replyMutationIndex: 0});
     });
     await assertSucceeds(Promise.all([replySupport(alice, 'alice'), replySupport(alice, 'alice')]));
