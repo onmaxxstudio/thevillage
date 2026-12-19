@@ -85,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
   int? _shownDay;
   List<MoodCheckIn> history = [];
+  int _historyRevision = 0;
   List<CirclePerson> circleMembers = [];
   String currentUsername = 'Village member';
   bool showPeriodTracking = false;
@@ -168,8 +169,14 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> loadHistory() async {
+    final revision = ++_historyRevision;
+    final device = await checkInService.loadDeviceHistory();
+    if (!mounted || revision != _historyRevision) return;
+    setState(() => history = device);
     final saved = await checkInService.load();
-    if (mounted) setState(() => history = saved);
+    if (mounted && revision == _historyRevision) {
+      setState(() => history = saved);
+    }
   }
 
   Future<void> _loadPersonalization() async {
@@ -251,6 +258,7 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     );
     if (result == null) return;
+    ++_historyRevision;
     late final List<MoodCheckIn> saved;
     try {
       saved = await checkInService.saveToday(
