@@ -186,6 +186,24 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    match /users/{uid}/private_settings/{settingId} {
+      allow get: if isSelf(uid) && settingId == 'personalization';
+      allow list: if false;
+      allow create, update: if isSelf(uid) && settingId == 'personalization' &&
+        request.resource.data.keys().hasOnly([
+          'identity', 'interests', 'onboardingGoals', 'periodTracking',
+          'personalizationComplete', 'personalizationUpdatedAt'
+        ]) &&
+        request.resource.data.identity is string &&
+        request.resource.data.identity.size() <= 65 &&
+        request.resource.data.interests is list &&
+        request.resource.data.onboardingGoals is list &&
+        request.resource.data.periodTracking is bool &&
+        request.resource.data.personalizationComplete is bool &&
+        request.resource.data.personalizationUpdatedAt == request.time;
+      allow delete: if isSelf(uid) && settingId == 'personalization';
+    }
+
     match /users/{uid}/gatheringRsvps/{eventId} {
       allow get: if isSelf(uid);
       allow list: if false;

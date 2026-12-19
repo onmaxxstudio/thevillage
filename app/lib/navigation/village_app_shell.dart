@@ -12,6 +12,7 @@ import '../screens/circle_screen.dart';
 import '../screens/community_hub_managed_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/personalization_screen.dart';
+import '../screens/community_detail_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/private_messages_screen.dart';
 import '../screens/settings_screen.dart';
@@ -332,12 +333,29 @@ class _VillageAppShellState extends State<VillageAppShell> {
     }
     if (!personalizationComplete) {
       return PersonalizationScreen(
-        onComplete: (destination) => setState(() {
-        personalizationComplete = true;
-        firstCommunityId = destination.communityId;
-        firstCommunityName = destination.communityName;
-        selectedIndex = 0;
-      }),
+        onboarding: true,
+        onComplete: (destination) {
+          final community = destination.community;
+          setState(() {
+            personalizationComplete = true;
+            selectedIndex = community == null ? 0 : 4;
+            _visitedTabs.add(selectedIndex);
+          });
+          if (community != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              navigatorKeys[4].currentState?.push(MaterialPageRoute<void>(
+                builder: (_) => CommunityDetailScreen(
+                  id: community.id,
+                  name: community.name,
+                  description: community.description,
+                  category: community.category,
+                  imageUrl: community.imageUrl,
+                ),
+              ));
+            });
+          }
+        },
       );
     }
     final compactAsk = selectedIndex == 2 &&
