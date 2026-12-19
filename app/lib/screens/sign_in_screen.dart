@@ -329,58 +329,6 @@ class _SignInScreenState extends State<SignInScreen>
                       ),
                     ),
                   ),
-                  ...[
-                    const SizedBox(height: 18),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8EBDD),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: sage),
-                      ),
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.phone_iphone_rounded,
-                            color: sage,
-                            size: 30,
-                          ),
-                          const SizedBox(height: 7),
-                          Text(
-                            'Preview the Full App',
-                            style: GoogleFonts.inter(
-                              color: sage,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Open the complete working app without signing in while account setup is being finished.',
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const VillageAppShell(),
-                                ),
-                              ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: sage,
-                                padding: const EdgeInsets.all(14),
-                              ),
-                              icon: const Icon(Icons.visibility_outlined),
-                              label: const Text('Preview the Full App'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 22),
                   Text(
                     'Trouble signing in?',
