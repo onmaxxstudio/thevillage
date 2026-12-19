@@ -410,6 +410,67 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    function validNewReply(reply) {
+      return reply is map &&
+        reply.keys().hasOnly(['id', 'text', 'author', 'authorUid', 'createdAt', 'supportTokens', 'supportCount']) &&
+        reply.id is string && reply.id.size() > 0 && reply.id.size() <= 100 &&
+        reply.text is string && reply.text.size() > 0 && reply.text.size() <= 2000 &&
+        reply.createdAt is timestamp &&
+        reply.supportTokens is list && reply.supportTokens.size() == 0 &&
+        reply.supportCount == 0 &&
+        (
+          (!reply.keys().hasAny(['authorUid']) && reply.author == assignedAnonymousName(request.auth.uid)) ||
+          (reply.authorUid == request.auth.uid &&
+            reply.author == '@' + get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username)
+        );
+    }
+
+    function validReplyAppend() {
+      let old = resource.data.replies;
+      let next = request.resource.data.replies;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies']) &&
+        next is list && next.size() == old.size() + 1 && next.size() <= 500 &&
+        validNewReply(next[next.size() - 1]) &&
+        !old.hasAny([next[next.size() - 1]]) &&
+        next.removeAll([next[next.size() - 1]]) == old;
+    }
+
+    function validReplySupport(postId) {
+      let index = request.resource.data.replyMutationIndex;
+      let old = resource.data.replies;
+      let next = request.resource.data.replies;
+      let prior = old[index];
+      let changed = next[index];
+      let receipt = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/reply_support_tokens/$(postId + '_' + prior.id)).data;
+      let token = receipt.token;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'replyMutationIndex']) &&
+        index is int && index >= 0 && index < old.size() &&
+        next is list && next.size() == old.size() &&
+        changed.diff(prior).affectedKeys().hasOnly(['supportTokens', 'supportCount']) &&
+        prior.supportTokens is list && changed.supportTokens is list &&
+        receipt.postId == postId && receipt.replyId == prior.id &&
+        !prior.supportTokens.hasAny([token]) &&
+        changed.supportTokens == prior.supportTokens.concat([token]) &&
+        changed.supportCount == prior.supportCount + 1 &&
+        old.removeAll([prior]).size() == old.size() - 1 &&
+        next.removeAll([changed]).size() == next.size() - 1 &&
+        old.removeAll([prior]) == next.removeAll([changed]);
+    }
+
+    match /users/{uid}/reply_support_tokens/{receiptId} {
+      allow get: if isSelf(uid);
+      allow list, update, delete: if false;
+      allow create: if isSelf(uid) &&
+        request.resource.data.keys().hasOnly(['postId', 'replyId', 'token']) &&
+        request.resource.data.postId is string &&
+        request.resource.data.replyId is string &&
+        request.resource.data.postId.matches('^[A-Za-z0-9_-]{1,100}$') &&
+        request.resource.data.replyId.matches('^[A-Za-z0-9_-]{1,100}$') &&
+        receiptId == request.resource.data.postId + '_' + request.resource.data.replyId &&
+        request.resource.data.token is string &&
+        request.resource.data.token.matches('^[a-f0-9]{64}$');
+    }
+
     match /village_posts/{postId} {
       allow read: if signedIn();
 
@@ -481,10 +542,7 @@ service cloud.firestore {
       allow update: if signedIn() &&
         (
           (
-            request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['replies']) &&
-            request.resource.data.replies is list &&
-            request.resource.data.replies.size() <= 500
+            validReplyAppend() || validReplySupport(postId)
           ) ||
           (
             request.resource.data.diff(resource.data).affectedKeys()
@@ -1249,3 +1307,4 @@ service cloud.firestore {
     }
   }
 }
+
