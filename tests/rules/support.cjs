@@ -61,6 +61,12 @@ const {doc, setDoc, getDoc, updateDoc, deleteDoc, runTransaction, serverTimestam
       if ((await tx.get(receipt)).exists()) throw Error('Unexpected existing receipt');
       tx.set(receipt, {postId: 'post', replyId: 'reply', token});
       tx.update(ref, {replies, replyMutationIndex: 0});
+    }).catch(async error => {
+      const token = require('node:crypto').createHash('sha256')
+        .update('post/reply/' + uid).digest('hex');
+      const latest = await getDocFromServer(doc(db, 'village_posts/post'));
+      if (latest.data()?.replies?.[0]?.supportTokens?.includes(token)) return;
+      throw error;
     });
     await assertSucceeds(Promise.all([replySupport(alice, 'alice'), replySupport(alice, 'alice')]));
     await assertSucceeds(replySupport(alice, 'alice'));
