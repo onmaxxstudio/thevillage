@@ -515,6 +515,10 @@ class VillagePostService {
         final receipt = FirebaseFirestore.instance
             .collection('users').doc(FirebaseAuth.instance.currentUser!.uid)
             .collection('reply_support_tokens').doc('${postId}_$replyId');
+        final existingReceipt = await tx.get(receipt);
+        if (existingReceipt.exists) {
+          throw const PostValidationException('Support could not be synchronized.');
+        }
         tx.set(receipt, {'postId': postId, 'replyId': replyId, 'token': token});
         tx.update(_posts.doc(postId), {
           'replies': replies,
