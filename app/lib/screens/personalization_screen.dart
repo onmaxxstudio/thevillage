@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../services/community_hub_service.dart';
 import '../services/admin_content_service.dart';
@@ -24,7 +25,7 @@ class OnboardingDestination {
 
 class _PersonalizationScreenState extends State<PersonalizationScreen> {
   static const cream = Color(0xFFFAF5ED);
-  static const sage = Color(0xFF405D42);
+  static const sage = Color(0xFF35573B);
   static const paleSage = Color(0xFFE2E8D3);
   static const ink = Color(0xFF172019);
   static const line = Color(0xFFA7B197);
@@ -207,8 +208,11 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
     selected: chosen,
     onSelected: saving ? null : (_) => onTap(),
     selectedColor: paleSage,
-    backgroundColor: Colors.white,
-    side: BorderSide(color: chosen ? sage : line),
+    backgroundColor: cream,
+    shape: StadiumBorder(side: BorderSide(color: chosen ? sage : line, width: 1.2)),
+    showCheckmark: false,
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    side: BorderSide(color: chosen ? sage : line, width: 1.2),
     labelStyle: TextStyle(color: chosen ? sage : ink, fontWeight: FontWeight.w600),
   );
 
@@ -242,20 +246,20 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
                 ? const Center(child: CircularProgressIndicator(color: sage))
                 : ListView(
                     key: ValueKey(step),
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
                     children: [
                       _brand(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 12),
                       if (widget.onboarding && step == 0) ...[
                         const Center(child: Text('Personalize · Step 2 of 2',
                           style: TextStyle(color: sage, fontSize: 14, fontWeight: FontWeight.w600))),
                         const SizedBox(height: 10),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: const LinearProgressIndicator(value: 1, minHeight: 5,
+                          child: const LinearProgressIndicator(value: 0.92, minHeight: 5,
                             color: sage, backgroundColor: paleSage),
                         ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 19),
                       ],
                       if (step == 0) ..._preferences() else ..._matches(),
                       if (error != null) Padding(
@@ -271,17 +275,15 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
   }
 
   Widget _brand() => Column(children: [
-    Image.asset('assets/images/welcome_branch.png', width: 52, height: 25,
+    SvgPicture.asset('assets/images/village_olive_sprig.svg', width: 58, height: 31,
       fit: BoxFit.contain),
-    const SizedBox(height: 3),
+    const SizedBox(height: 1),
     Row(children: [
-      const Expanded(child: Divider(color: line, endIndent: 10)),
+      const Expanded(child: Divider(color: line, endIndent: 12)),
       Flexible(child: Text('Ask the Village', textAlign: TextAlign.center,
-        style: GoogleFonts.playfairDisplay(color: sage, fontSize: 27, fontWeight: FontWeight.w600))),
-      const Expanded(child: Divider(color: line, indent: 10)),
+        style: GoogleFonts.playfairDisplay(color: sage, fontSize: 25, fontWeight: FontWeight.w600))),
+      const Expanded(child: Divider(color: line, indent: 12)),
     ]),
-    const SizedBox(height: 12),
-    const Divider(height: 1, color: line),
   ]);
 
   IconData _goalIcon(String goal) {
@@ -289,7 +291,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       case 'Support': return Icons.volunteer_activism_outlined;
       case 'Advice': return Icons.chat_bubble_outline_rounded;
       case 'Friendship': return Icons.groups_outlined;
-      case 'Growth': return Icons.spa_outlined;
+      case 'Growth': return Icons.eco_outlined;
       case 'Sharing': return Icons.share_outlined;
       default: return Icons.explore_outlined;
     }
@@ -307,15 +309,15 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
         }),
         child: Container(
           width: width,
-          constraints: const BoxConstraints(minHeight: 54),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: chosen ? paleSage : cream,
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: chosen ? sage : line, width: chosen ? 1.6 : 1.2),
           ),
           child: Row(children: [
-            Icon(_goalIcon(goal), size: 23, color: sage),
+            Icon(_goalIcon(goal), size: 25, color: sage),
             const SizedBox(width: 7),
             Expanded(child: Text(goal, style: const TextStyle(
               color: ink, fontSize: 15, fontWeight: FontWeight.w600))),
@@ -328,13 +330,13 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
 
   List<Widget> _preferences() => [
     Text('Find your Village', style: GoogleFonts.playfairDisplay(
-      color: sage, fontSize: 34, fontWeight: FontWeight.w600, height: 1.15)),
+      color: sage, fontSize: 37, fontWeight: FontWeight.w600, height: 1.12)),
     const SizedBox(height: 6),
     const Text('Tell us what you need. We’ll help you find your people.',
-      style: TextStyle(color: Color(0xFF585648), fontSize: 16, height: 1.4)),
+      style: TextStyle(color: Color(0xFF585648), fontSize: 15, height: 1.35)),
     const SizedBox(height: 23),
     Text('What brings you here?', style: GoogleFonts.playfairDisplay(
-      color: ink, fontSize: 23, fontWeight: FontWeight.w600)),
+      color: ink, fontSize: 24, fontWeight: FontWeight.w600)),
     const SizedBox(height: 3),
     const Text('Choose as many as you like.',
       style: TextStyle(color: Color(0xFF585648), fontSize: 15)),
@@ -349,8 +351,12 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       ]);
     }),
     const SizedBox(height: 21),
-    Text('How do you identify? (Optional)', style: GoogleFonts.playfairDisplay(
-      color: ink, fontSize: 20, fontWeight: FontWeight.w600)),
+    Text.rich(TextSpan(
+      text: 'How do you identify?',
+      style: GoogleFonts.playfairDisplay(color: ink, fontSize: 21, fontWeight: FontWeight.w600),
+      children: [TextSpan(text: ' (Optional)', style: GoogleFonts.inter(
+        color: const Color(0xFF585648), fontSize: 15, fontWeight: FontWeight.w400))],
+    )),
     const SizedBox(height: 9),
     Wrap(spacing: 8, runSpacing: 7, children: [
       for (final item in identities)
@@ -364,7 +370,25 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
         decoration: const InputDecoration(labelText: 'Describe yourself (optional)')),
     ],
     const SizedBox(height: 22),
-    _button(widget.onboarding ? 'Find my communities' : 'Save preferences', _next),
+    if (widget.onboarding)
+      SizedBox(
+        width: double.infinity,
+        height: 54,
+        child: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: sage,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          onPressed: saving ? null : _next,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Flexible(child: Text('Find my communities', textAlign: TextAlign.center,
+              style: GoogleFonts.playfairDisplay(color: Colors.white, fontSize: 20,
+                fontWeight: FontWeight.w600))),
+            const SizedBox(width: 9),
+            const Icon(Icons.arrow_forward_rounded, size: 21),
+          ]),
+        ),
+      )
+    else
+      _button('Save preferences', _next),
     if (widget.onboarding)
       Center(child: TextButton(onPressed: saving ? null : () => _finish(),
         child: const Text('Skip personalization', style: TextStyle(color: sage)))),
