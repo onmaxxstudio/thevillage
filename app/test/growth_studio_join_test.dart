@@ -1,4 +1,4 @@
-import 'package:ask_the_village/screens/village_plus_screen.dart';
+import 'package:ask_the_village/widgets/village_plus_join_button.dart';
 import 'package:ask_the_village/widgets/boundaries_book_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,12 +18,10 @@ void main() {
       expect(find.text('Preview book'), findsOneWidget);
       expect(find.text('Check membership again'), findsNothing);
       final join = find.widgetWithText(FilledButton, 'Join Now');
-      await tester.tap(join);
-      await tester.pumpAndSettle();
-      expect(find.byType(VillagePlusScreen), findsOneWidget);
-
+      expect(find.byType(VillagePlusJoinButton), findsOneWidget);
+      // Simulate returning from the external checkout.
       isMember = true;
-      await tester.pageBack();
+      tester.widget<VillagePlusJoinButton>(find.byType(VillagePlusJoinButton)).onReturn();
       await tester.pumpAndSettle();
       expect(join, findsNothing);
       expect(

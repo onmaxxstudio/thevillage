@@ -500,7 +500,8 @@ class VillagePostService {
       throw const PostValidationException('Connect to the Village to support this reply.');
     }
     final token = _replyToken(postId, replyId);
-    return FirebaseFirestore.instance.runTransaction<VillageReply>((tx) async {
+    try {
+      return await FirebaseFirestore.instance.runTransaction<VillageReply>((tx) async {
       final snapshot = await tx.get(_posts.doc(postId));
       final replies = [for (final raw in (snapshot.data()?['replies'] as List? ?? const []))
         Map<String, dynamic>.from(raw as Map)];
@@ -512,10 +513,38 @@ class VillagePostService {
         tokens.add(token);
         reply['supportTokens'] = tokens;
         reply['supportCount'] = ((reply['supportCount'] as num?)?.toInt() ?? 0) + 1;
-        tx.update(_posts.doc(postId), {'replies': replies});
+        final receipt = FirebaseFirestore.instance
+            .collection('users').doc(FirebaseAuth.instance.currentUser!.uid)
+            .collection('reply_support_tokens').doc('${postId}_$replyId');
+        final existingReceipt = await tx.get(receipt);
+        if (existingReceipt.exists) {
+          throw const PostValidationException('Support could not be synchronized.');
+        }
+        tx.set(receipt, {'postId': postId, 'replyId': replyId, 'token': token});
+        tx.update(_posts.doc(postId), {
+          'replies': replies,
+          'replyMutationIndex': index,
+        });
       }
       return VillageReply.fromJson({...reply, 'supportedByMe': true});
-    });
+      });
+    } on Object {
+      // A concurrent device may have committed the same support first.
+      // Confirm the server state before treating a rejected write as success.
+      try {
+        final latest = await _posts.doc(postId).get(const GetOptions(source: Source.server));
+        final replies = latest.data()?['replies'] as List? ?? const [];
+        for (final raw in replies) {
+          final reply = Map<String, dynamic>.from(raw as Map);
+          if (reply['id'] == replyId && (reply['supportTokens'] as List? ?? const []).contains(token)) {
+            return VillageReply.fromJson({...reply, 'supportedByMe': true});
+          }
+        }
+      } on Object {
+        // Preserve the original failure if verification is unavailable.
+      }
+      rethrow;
+    }
   }
 
   Future<void> guardReply() async {

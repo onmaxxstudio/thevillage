@@ -18,9 +18,9 @@ jobs:
           java-version: '21'
       - name: Install rule test dependencies
         working-directory: tests/rules
-        run: npm install --no-save firebase-tools @firebase/rules-unit-testing firebase
+        run: npm install --no-save firebase-tools@14 @firebase/rules-unit-testing@4 firebase@11
       - name: Test support uniqueness and authorization
         run: tests/rules/node_modules/.bin/firebase emulators:exec --only firestore --project demo-village --config support-rules.firebase.json "node tests/rules/support.cjs && node tests/rules/circle-chat.cjs && node tests/rules/monthly-focus.cjs"
       - name: Show emulator diagnostics on failure
         if: failure()
-        run: tail -n 180 firestore-debug.log
+        run: tail -n 180 firestore-debug.log || true

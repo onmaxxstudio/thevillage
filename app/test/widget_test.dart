@@ -11,6 +11,7 @@ void main() {
     expect(find.text('Ask the Village'), findsAtLeastNWidgets(1));
     expect(find.text('Join the Village'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Join the Village'));
     await tester.tap(find.text('Join the Village'));
     await tester.pumpAndSettle();
 
@@ -25,6 +26,7 @@ void main() {
   testWidgets('welcome screen opens the sign in screen', (tester) async {
     await tester.pumpWidget(const MyApp());
 
+    await tester.ensureVisible(find.text('I already have an account'));
     await tester.tap(find.text('I already have an account'));
     await tester.pumpAndSettle();
 
@@ -36,6 +38,7 @@ void main() {
   testWidgets('recover account asks for an email address', (tester) async {
     await tester.pumpWidget(const MyApp());
 
+    await tester.ensureVisible(find.text('I already have an account'));
     await tester.tap(find.text('I already have an account'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Recover My Account'));
@@ -50,8 +53,10 @@ void main() {
   testWidgets('email account option opens the real sign-up form', (tester) async {
     await tester.pumpWidget(const MyApp());
 
+    await tester.ensureVisible(find.text('Join the Village'));
     await tester.tap(find.text('Join the Village'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continue with Email'));
     await tester.tap(find.text('Continue with Email'));
     await tester.pumpAndSettle();
 

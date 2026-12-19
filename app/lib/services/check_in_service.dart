@@ -138,6 +138,14 @@ class CheckInService {
     }).timeout(const Duration(seconds: 15));
   }
 
+  // Render the device history without waiting for network synchronization.
+  Future<List<MoodCheckIn>> loadDeviceHistory() async {
+    final uid = _uid();
+    final device = await _read(_key(uid));
+    final pending = await _read(_pendingKey(uid));
+    return mergeCheckInHistory(device, [], pending);
+  }
+
   Future<List<MoodCheckIn>> load() => _run(() async {
     final uid = _uid();
     final pending = await _read(_pendingKey(uid));
@@ -145,14 +153,15 @@ class CheckInService {
     if (uid == 'signed_out') return mergeCheckInHistory(device, [], pending);
 
     // Only remove a pending entry after the server acknowledges the write.
-    final remaining = <MoodCheckIn>[];
-    for (final entry in pending) {
+    final attempts = await Future.wait(pending.map((entry) async {
       try {
         await _upload(uid, entry);
+        return null;
       } on Object {
-        remaining.add(entry);
+        return entry;
       }
-    }
+    }));
+    final remaining = attempts.whereType<MoodCheckIn>().toList();
     await _write(_pendingKey(uid), remaining);
 
     try {

@@ -40,28 +40,40 @@ const {doc, setDoc, getDoc, updateDoc, deleteDoc, runTransaction, serverTimestam
     await assertFails(getDoc(doc(bob, 'users/alice/village_support/post')));
     await assertFails(setDoc(doc(bob, 'users/alice/village_support/other'), {createdAt: serverTimestamp()}));
     await assertFails(updateDoc(doc(alice, 'village_posts/post'), {supportCount: 99, replies: []}));
-    await assertSucceeds(updateDoc(doc(alice, 'village_posts/post'), {replies: [{text: 'Thank you'}]}));
-    await assertSucceeds(updateDoc(doc(alice, 'village_posts/post'), {
-      replies: [{id: 'reply', text: 'Thanks', supportCount: 0}],
-    }));
-    const replySupport = (db, token) => runTransaction(db, async tx => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), 'users/alice'), {username: 'alice'});
+    });
+    const reply = {id: 'reply', text: 'Thanks', author: '@alice', authorUid: 'alice',
+      createdAt: new Date(), supportTokens: [], supportCount: 0};
+    await assertFails(updateDoc(doc(alice, 'village_posts/post'), {replies: [{text: 'Invalid'}]}));
+    await assertSucceeds(updateDoc(doc(alice, 'village_posts/post'), {replies: [reply]}));
+    await assertFails(updateDoc(doc(bob, 'village_posts/post'), {replies: []}));
+    const replySupport = (db, uid) => runTransaction(db, async tx => {
       const ref = doc(db, 'village_posts/post');
       const snapshot = await tx.get(ref);
       const replies = snapshot.data().replies;
-      const reply = replies[0];
-      const tokens = reply.supportTokens || [];
-      if (tokens.includes(token)) return;
-      reply.supportTokens = [...tokens, token];
-      reply.supportCount += 1;
-      tx.update(ref, {replies});
+      const token = require('node:crypto').createHash('sha256')
+        .update('post/reply/' + uid).digest('hex');
+      if (replies[0].supportTokens.includes(token)) return;
+      replies[0].supportTokens.push(token);
+      replies[0].supportCount += 1;
+      const receipt = doc(db, 'users/' + uid + '/reply_support_tokens/post_reply');
+      if ((await tx.get(receipt)).exists()) throw Error('Unexpected existing receipt');
+      tx.set(receipt, {postId: 'post', replyId: 'reply', token});
+      tx.update(ref, {replies, replyMutationIndex: 0});
+    }).catch(async error => {
+      const token = require('node:crypto').createHash('sha256')
+        .update('post/reply/' + uid).digest('hex');
+      const latest = await getDocFromServer(doc(db, 'village_posts/post'));
+      if (latest.data()?.replies?.[0]?.supportTokens?.includes(token)) return;
+      throw error;
     });
-    await assertSucceeds(Promise.all([replySupport(alice, 'alice-token'), replySupport(alice, 'alice-token')]));
-    await assertSucceeds(replySupport(alice, 'alice-token'));
-    let reply = (await getDocFromServer(doc(alice, 'village_posts/post'))).data().replies[0];
-    if (reply.supportCount !== 1 || reply.supportTokens.length !== 1) throw Error('Repeated comment support counted');
-    await assertSucceeds(replySupport(bob, 'bob-token'));
-    reply = (await getDocFromServer(doc(bob, 'village_posts/post'))).data().replies[0];
-    if (reply.supportCount !== 2 || reply.supportTokens.length !== 2) throw Error('Distinct comment supporters lost');
+    await assertSucceeds(Promise.all([replySupport(alice, 'alice'), replySupport(alice, 'alice')]));
+    await assertSucceeds(replySupport(alice, 'alice'));
+    await assertSucceeds(replySupport(bob, 'bob'));
+    const supported = (await getDocFromServer(doc(bob, 'village_posts/post'))).data().replies[0];
+    if (supported.supportCount !== 2 || supported.supportTokens.length !== 2)
+      throw Error('Distinct reply support was not counted exactly once');
 
     // Two devices signed into the same profile share the same bookmarks.
     const alicePhone = env.authenticatedContext('alice').firestore();

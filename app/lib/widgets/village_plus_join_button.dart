@@ -11,8 +11,29 @@ class VillagePlusJoinButton extends StatefulWidget {
   State<VillagePlusJoinButton> createState() => _VillagePlusJoinButtonState();
 }
 
-class _VillagePlusJoinButtonState extends State<VillagePlusJoinButton> {
+class _VillagePlusJoinButtonState extends State<VillagePlusJoinButton> with WidgetsBindingObserver {
   bool _startingCheckout = false;
+  bool _awaitingReturn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _awaitingReturn) {
+      _awaitingReturn = false;
+      widget.onReturn();
+    }
+  }
 
   Future<void> _startCheckout() async {
     if (_startingCheckout) return;
@@ -26,7 +47,9 @@ class _VillagePlusJoinButtonState extends State<VillagePlusJoinButton> {
       if (checkoutUrl == null || checkoutUrl.scheme != 'https') {
         throw StateError('The checkout link was not returned.');
       }
+      _awaitingReturn = true;
       if (!await launchUrl(checkoutUrl, mode: LaunchMode.externalApplication)) {
+        _awaitingReturn = false;
         throw StateError('Could not open the checkout page.');
       }
     } on FirebaseFunctionsException catch (error) {
