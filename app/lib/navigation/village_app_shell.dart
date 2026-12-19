@@ -46,6 +46,8 @@ class _VillageAppShellState extends State<VillageAppShell> {
   final GlobalKey<ScaffoldState> _shellScaffoldKey =
       GlobalKey<ScaffoldState>();
   int selectedIndex = 0;
+  // Initialize each tab on first visit and retain its navigation history.
+  final Set<int> _visitedTabs = {0};
   String? _restoredPage;
   bool _loadingNavigation = true;
   final List<String?> _currentPages = List<String?>.filled(5, null);
@@ -99,6 +101,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
           final index = int.tryParse(saved[0]);
           if (index != null && index >= 0 && index < 5) {
             selectedIndex = index;
+            _visitedTabs.add(index);
             _restoredPage = saved[1].isEmpty ? null : saved[1];
             _currentPages[index] = _restoredPage;
           }
@@ -178,7 +181,10 @@ class _VillageAppShellState extends State<VillageAppShell> {
       navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
       return;
     }
-    setState(() => selectedIndex = index);
+    setState(() {
+      selectedIndex = index;
+      _visitedTabs.add(index);
+    });
     _saveNavigation();
   }
 
@@ -356,7 +362,13 @@ class _VillageAppShellState extends State<VillageAppShell> {
               Positioned.fill(
                 child: IndexedStack(
                   index: selectedIndex,
-                  children: List.generate(rootPages.length, buildTabNavigator),
+                  children: List.generate(rootPages.length, (index) {
+                    if (!_visitedTabs.contains(index)) return const SizedBox.shrink();
+                    return TickerMode(
+                      enabled: index == selectedIndex,
+                      child: buildTabNavigator(index),
+                    );
+                  }),
                 ),
               ),
               if (selectedIndex != 0 &&
