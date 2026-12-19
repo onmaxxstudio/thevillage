@@ -105,6 +105,21 @@ class CommunityHubService {
     return counts;
   }
 
+  /// Join using the server before reporting success in onboarding.
+  Future<void> joinCommunity(String communityId) async {
+    if (!_cloudReady) throw StateError('Sign in before joining a community.');
+    final user = FirebaseAuth.instance.currentUser!;
+    await FirebaseFirestore.instance
+        .collection('community_members')
+        .doc(communityId)
+        .collection('members')
+        .doc(user.uid)
+        .set({'uid': user.uid, 'joinedAt': FieldValue.serverTimestamp()});
+    final saved = await joinedCommunities();
+    saved.add(communityId);
+    await saveJoinedCommunities(saved);
+  }
+
   Future<void> setCommunityMembership(String communityId, bool joined) async {
     if (!_cloudReady) return;
     final user = FirebaseAuth.instance.currentUser!;

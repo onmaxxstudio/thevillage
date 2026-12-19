@@ -409,18 +409,8 @@ class VillagePostService {
           await batch.commit();
         }
 
-        try {
-          await commit(post.toCloudJson());
-        } on FirebaseException {
-          if (communityId == null) rethrow;
-          // Keep the post public while older deployed rules are being updated.
-          // The local copy retains its community so the author sees it in the
-          // correct group immediately.
-          final compatibleData = Map<String, Object>.from(post.toCloudJson())
-            ..remove('communityId')
-            ..remove('communityName');
-          await commit(compatibleData);
-        }
+        // A community post must retain its community association.
+        await commit(post.toCloudJson());
         final local = await _loadLocal();
         await _saveLocal([post, ...local]);
         await _recordAction('post', now);

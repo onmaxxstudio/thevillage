@@ -5,6 +5,7 @@ import '../services/admin_content_service.dart';
 import '../services/community_hub_service.dart';
 import '../services/community_hub_feature_service.dart';
 import '../services/personalization_service.dart';
+import '../services/village_community_catalog.dart';
 import '../services/village_post_service.dart';
 import 'ask_village_screen.dart';
 import 'community_detail_screen.dart';
@@ -39,7 +40,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   int featuredIndex = 1;
   String query = '';
   Set<String> joined = {};
-  List<_Community> memberCommunities = [];
+  List<VillageCommunity> memberCommunities = [];
   Map<String, int> memberCounts = {};
   List<VillagePost> pulsePosts = const [];
   VillagePersonalization personalization = const VillagePersonalization.empty();
@@ -53,19 +54,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     _CommunityGroup('faith', 'Faith', ['faith', 'grief', 'new_beginnings']),
   ];
 
-  static const builtIns = <_Community>[
-    _Community('men', 'Men', 'Honest advice about relationships, fatherhood, purpose, friendship, pressure, and emotional wellbeing.', 'Men', 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=1200&q=85'),
-    _Community('relationships', 'Relationships', 'For the conversations you cannot always have with people you know.', 'Relationships', 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1200&q=85'),
-    _Community('women', 'Women', 'Support, perspective, and connection through every season of womanhood.', 'Life & Growth', 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=85'),
-    _Community('moms', 'Moms', 'Real talk and practical support for motherhood.', 'Parenting', 'https://images.unsplash.com/photo-1543342386-1f1350e27861?auto=format&fit=crop&w=1200&q=85'),
-    _Community('friendship', 'Friendship', 'Navigate closeness, change, conflict, and connection.', 'Friendship', 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=85'),
-    _Community('faith', 'Faith', 'A welcoming space for prayer, encouragement, spiritual growth, and walking through life together.', 'Faith', 'https://images.unsplash.com/photo-1447069387593-a5de0862481e?auto=format&fit=crop&w=1200&q=85'),
-    _Community('wellness', 'Wellness', 'Gentle support for emotional and everyday wellbeing.', 'Mental Health', 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=85'),
-    _Community('career', 'Career & Purpose', 'Work, confidence, growth, and your next move.', 'Work & School', 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85'),
-    _Community('grief', 'Grief & Healing', 'A softer place for loss, remembrance, and healing.', 'Grief', 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85'),
-    _Community('new_beginnings', 'New Beginnings', 'Moves, endings, transitions, and fresh starts.', 'Life & Growth', 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1200&q=85'),
-    _Community('caregivers', 'Caregivers', 'Care and understanding for people who care for others.', 'Practical help', 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1200&q=85'),
-  ];
+  static const builtIns = villageCommunities;
 
   @override
   void initState() {
@@ -108,14 +97,14 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         final id = (item['id'] ?? '').toString();
         final name = (item['name'] ?? '').toString();
         if (id.isEmpty || name.isEmpty) return null;
-        return _Community(
+        return VillageCommunity(
           id,
           name,
           (item['description'] ?? '').toString(),
           name,
           '',
         );
-      }).whereType<_Community>().toList();
+      }).whereType<VillageCommunity>().toList();
       if (!mounted) return;
       setState(() => memberCommunities = values);
       final counts = await hub.memberCounts(values.map((community) => community.id));
@@ -233,7 +222,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   }
 
   Widget _communityHome(
-    List<_Community> availableCommunities,
+    List<VillageCommunity> availableCommunities,
     CommunityHubFeatures features,
     List<ManagedContentItem> resources,
     List<ManagedContentItem> events,
@@ -382,7 +371,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     'caregivers': 'Care for the ones who care.',
   };
 
-  Widget _directoryCard(_Community community) {
+  Widget _directoryCard(VillageCommunity community) {
     final isJoined = joined.contains(community.id);
     final count = memberCounts[community.id] ?? 0;
     final summary = _directorySummaries[community.id] ?? community.description;
@@ -439,7 +428,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  Future<void> _createCommunity(List<_Community> existing) async {
+  Future<void> _createCommunity(List<VillageCommunity> existing) async {
     final name = TextEditingController();
     final description = TextEditingController();
     final purpose = TextEditingController();
@@ -614,7 +603,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  Widget _joinedPremiumCard(_Community community) {
+  Widget _joinedPremiumCard(VillageCommunity community) {
     return InkWell(
       onTap: () => _open(community),
       borderRadius: BorderRadius.circular(18),
@@ -762,7 +751,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  Widget _spotlightCard(_Community community) {
+  Widget _spotlightCard(VillageCommunity community) {
     return InkWell(
       onTap: () => _open(community),
       borderRadius: BorderRadius.circular(22),
@@ -851,7 +840,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  Widget _communityChips(List<_Community> communities) {
+  Widget _communityChips(List<VillageCommunity> communities) {
     final items = communities;
     return Wrap(
       spacing: 8,
@@ -953,14 +942,14 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  _Community? _communityById(List<_Community> communities, String id) {
+  VillageCommunity? _communityById(List<VillageCommunity> communities, String id) {
     for (final community in communities) {
       if (community.id == id) return community;
     }
     return null;
   }
 
-  Widget _clubhousePager(List<_Community> items) => SizedBox(
+  Widget _clubhousePager(List<VillageCommunity> items) => SizedBox(
         height: (MediaQuery.sizeOf(context).width * .86).clamp(280.0, 390.0).toDouble(),
         child: PageView.builder(
           controller: featurePager,
@@ -986,7 +975,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         ),
       );
 
-  Widget _clubhouseCard(_Community community) {
+  Widget _clubhouseCard(VillageCommunity community) {
     final joinedAlready = joined.contains(community.id);
     return InkWell(
       onTap: () => _open(community),
@@ -1064,7 +1053,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  String _clubhouseLine(_Community community) {
+  String _clubhouseLine(VillageCommunity community) {
     if (community.id == 'women') return 'A STRONGER YOU TOGETHER';
     if (community.id == 'men') return 'HONEST TALK. REAL SUPPORT.';
     if (community.id == 'relationships') return 'GROW TOGETHER';
@@ -1086,7 +1075,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  Widget _quickSpaces(List<_Community> communities) => SizedBox(
+  Widget _quickSpaces(List<VillageCommunity> communities) => SizedBox(
         height: 78,
         child: LayoutBuilder(builder: (context, constraints) {
           final bubblesWidth = 60.0 * categoryGroups.length +
@@ -1157,8 +1146,8 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     };
   }
 
-  void _showCategory(_CommunityGroup group, List<_Community> all) {
-    final spaces = <_Community>[
+  void _showCategory(_CommunityGroup group, List<VillageCommunity> all) {
+    final spaces = <VillageCommunity>[
       for (final id in group.communityIds)
         ...all.where((community) => community.id == id),
     ];
@@ -1252,7 +1241,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         ]),
       );
 
-  Widget _yourSpaces(List<_Community> items) => SizedBox(
+  Widget _yourSpaces(List<VillageCommunity> items) => SizedBox(
         height: 170,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
@@ -1262,7 +1251,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         ),
       );
 
-  Widget _yourSpaceCard(_Community community) {
+  Widget _yourSpaceCard(VillageCommunity community) {
     final count = memberCounts[community.id] ?? 0;
     return InkWell(
       onTap: () => _open(community),
@@ -1290,7 +1279,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  Widget _exploreCard(_Community community) {
+  Widget _exploreCard(VillageCommunity community) {
     final joinedAlready = joined.contains(community.id);
     final count = memberCounts[community.id] ?? 0;
     return InkWell(
@@ -1353,33 +1342,33 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         ),
       );
 
-  List<_Community> _merge(List<ManagedContentItem> managed) {
+  List<VillageCommunity> _merge(List<ManagedContentItem> managed) {
     final overrides = <String, ManagedContentItem>{};
-    final custom = <_Community>[];
+    final custom = <VillageCommunity>[];
     for (final item in managed) {
       final builtinId = item.text('builtinId');
       if (builtinId.isNotEmpty) {
         overrides[builtinId] = item;
       } else {
         final name = item.text('name', item.text('title', 'Community'));
-        custom.add(_Community('admin_${item.id}', name, item.text('description', 'A place to connect in the Village.'), item.text('category', name), item.text('imageUrl')));
+        custom.add(VillageCommunity('admin_${item.id}', name, item.text('description', 'A place to connect in the Village.'), item.text('category', name), item.text('imageUrl')));
       }
     }
     return [
       ...builtIns.map((base) {
         final override = overrides[base.id];
         if (override == null) return base;
-        return _Community(base.id, override.text('name', base.name), override.text('description', base.description), override.text('category', base.category), override.text('imageUrl', base.imageUrl));
+        return VillageCommunity(base.id, override.text('name', base.name), override.text('description', base.description), override.text('category', base.category), override.text('imageUrl', base.imageUrl));
       }),
       ...custom,
     ];
   }
 
-  List<_Community> _filter(List<_Community> items) {
+  List<VillageCommunity> _filter(List<VillageCommunity> items) {
     final filtered = query.isEmpty
         ? [...items]
         : items.where((c) => '${c.name} ${c.category} ${c.description}'.toLowerCase().contains(query)).toList();
-    int priority(_Community community) {
+    int priority(VillageCommunity community) {
       if (personalization.isMan && community.id == 'men') return 0;
       if (personalization.isWoman && community.id == 'women') return 0;
       final searchable = '${community.name} ${community.category}'.toLowerCase();
@@ -1403,7 +1392,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  Widget _twoRows(List<_Community> items) {
+  Widget _twoRows(List<VillageCommunity> items) {
     if (items.isEmpty) return Container(padding: const EdgeInsets.all(18), child: const Text('No communities found. Try another search.'));
     return SizedBox(
       height: 304,
@@ -1416,7 +1405,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  Widget _communityCard(_Community community) {
+  Widget _communityCard(VillageCommunity community) {
     final count = memberCounts[community.id] ?? 0;
     final isJoined = joined.contains(community.id);
     return ClipRRect(
@@ -1445,7 +1434,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  Future<void> _toggleJoin(_Community community) async {
+  Future<void> _toggleJoin(VillageCommunity community) async {
     final joining = !joined.contains(community.id);
     setState(() {
       if (joining) { joined.add(community.id); } else { joined.remove(community.id); }
@@ -1455,7 +1444,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     await hub.setCommunityMembership(community.id, joining);
   }
 
-  Future<void> _open(_Community community) async {
+  Future<void> _open(VillageCommunity community) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CommunityDetailScreen(id: community.id, name: community.name, description: community.description, category: community.category, imageUrl: community.imageUrl)));
     if (mounted) await _loadMemberships();
   }
@@ -1547,13 +1536,4 @@ class _CommunityGroup {
   final String id;
   final String name;
   final List<String> communityIds;
-}
-
-class _Community {
-  const _Community(this.id, this.name, this.description, this.category, this.imageUrl);
-  final String id;
-  final String name;
-  final String description;
-  final String category;
-  final String imageUrl;
 }

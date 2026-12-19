@@ -1,59 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../services/community_hub_service.dart';
+import '../services/admin_content_service.dart';
 import '../services/personalization_service.dart';
+import '../services/village_community_catalog.dart';
+import '../services/village_post_service.dart';
 
 class PersonalizationScreen extends StatefulWidget {
-  const PersonalizationScreen({super.key, this.onComplete});
+  const PersonalizationScreen({super.key, this.onComplete, this.onboarding = false});
   final ValueChanged<OnboardingDestination>? onComplete;
+  final bool onboarding;
 
   @override
   State<PersonalizationScreen> createState() => _PersonalizationScreenState();
 }
 
 class OnboardingDestination {
-  const OnboardingDestination.explore()
-      : startAsking = false, communityId = null, communityName = null;
-  final bool startAsking;
-  final String? communityId;
-  final String? communityName;
+  const OnboardingDestination({this.community});
+  const OnboardingDestination.explore() : community = null;
+  final VillageCommunity? community;
 }
 
 class _PersonalizationScreenState extends State<PersonalizationScreen> {
   static const cream = Color(0xFFFFFAF1);
   static const sage = Color(0xFF355C3B);
   static const paleSage = Color(0xFFE8EBDD);
-  static const gold = Color(0xFFB78943);
-  static const blush = Color(0xFFF3E2DD);
   static const ink = Color(0xFF172019);
   static const line = Color(0xFFE3D8C9);
 
   final service = PersonalizationService();
-  int step = 0;
+  final hub = CommunityHubService();
+  final postService = VillagePostService();
+  final post = TextEditingController();
+  final identityText = TextEditingController();
+  static const identities = ['Woman', 'Man', 'Nonbinary', 'Self-describe', 'Prefer not to say'];
+  static const goals = ['Support', 'Advice', 'Friendship', 'Growth', 'Sharing'];
+  String identity = '';
+  List<String> savedInterests = const [];
+  final Set<String> selectedGoals = {};
+  List<VillageCommunity> communities = villageCommunities;
+  VillageCommunity? selected;
+  bool all = false;
   bool loading = true;
   bool saving = false;
   bool periodTracking = false;
-  final Set<String> goals = {};
-  final Set<String> topics = {};
-
-  static const goalOptions = <(String, String, IconData)>[
-    ('Someone who gets it', 'Connect with people who understand where you are.', Icons.chat_bubble_outline_rounded),
-    ('Real advice', 'Get perspective from people who have actually lived it.', Icons.lightbulb_outline_rounded),
-    ('My kind of people', 'Find conversations and communities that feel like you.', Icons.groups_2_outlined),
-    ('A place to help', 'Share what you have learned with someone who needs it.', Icons.volunteer_activism_outlined),
-    ('I’m just looking around', 'Explore the Village at your own pace.', Icons.explore_outlined),
-  ];
-
-  static const topicOptions = <(String, String, IconData)>[
-    ('Relationships', 'Relationships', Icons.favorite_border_rounded),
-    ('Motherhood', 'Parenting', Icons.family_restroom_rounded),
-    ('Men’s support', 'Men', Icons.man_rounded),
-    ('Women’s support', 'Women', Icons.woman_rounded),
-    ('Faith', 'Faith', Icons.auto_awesome_outlined),
-    ('Friendship', 'Friendship', Icons.people_outline_rounded),
-    ('Career & purpose', 'Work & Money', Icons.work_outline_rounded),
-    ('Mental wellness', 'Life & Wellness', Icons.spa_outlined),
-  ];
+  bool posted = false;
+  int step = 0;
+  String? error;
 
   @override
   void initState() {
@@ -61,309 +55,294 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    post.dispose();
+    identityText.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
-    final saved = await service.load();
-    if (!mounted) return;
-    if (saved.completed) topics.addAll(saved.interests);
-    periodTracking = saved.periodTracking;
-    setState(() => loading = false);
-  }
-
-  void _toggleGoal(String value) {
-    setState(() {
-      if (goals.contains(value)) {
-        goals.remove(value);
-      } else if (goals.length < 2) {
-        goals.add(value);
+    try {
+      final saved = await service.load();
+      if (!mounted) return;
+      setState(() {
+        identity = saved.identity;
+        savedInterests = saved.interests;
+        selectedGoals.addAll(saved.goals);
+        periodTracking = saved.periodTracking;
+        if (identity.startsWith('self:')) identityText.text = identity.substring(5);
+        loading = false;
+      });
+    } on Object {
+      if (mounted) setState(() => loading = false);
+    }
+    try {
+      final managed = await AdminContentService().loadPublished('communities');
+      final rows = await hub.memberCommunities();
+      if (!mounted) return;
+      final overrides = <String, ManagedContentItem>{};
+      final custom = <VillageCommunity>[];
+      for (final item in managed) {
+        final builtinId = item.text('builtinId');
+        if (builtinId.isNotEmpty) {
+          overrides[builtinId] = item;
+        } else {
+          final name = item.text('name', item.text('title', 'Community'));
+          custom.add(VillageCommunity('admin_${item.id}', name,
+              item.text('description', 'A place to connect in the Village.'),
+              item.text('category', name), item.text('imageUrl')));
+        }
       }
-    });
-  }
-
-  void _toggleTopic(String value) {
-    setState(() {
-      if (topics.contains(value)) {
-        topics.remove(value);
-      } else if (topics.length < 3) {
-        topics.add(value);
+      final catalog = [
+        ...villageCommunities.map((base) {
+          final item = overrides[base.id];
+          if (item == null) return base;
+          return VillageCommunity(base.id, item.text('name', base.name),
+              item.text('description', base.description),
+              item.text('category', base.category), item.text('imageUrl', base.imageUrl));
+        }),
+        ...custom,
+      ];
+      final existing = catalog.map((c) => c.id).toSet();
+      final extra = <VillageCommunity>[];
+      for (final row in rows) {
+        final id = (row['id'] ?? '').toString();
+        final name = (row['name'] ?? '').toString();
+        if (id.isNotEmpty && name.isNotEmpty && existing.add(id)) {
+          extra.add(VillageCommunity(id, name, (row['description'] ?? '').toString(), name, ''));
+        }
       }
-    });
+      setState(() => communities = [...catalog, ...extra]);
+    } on Object {
+      // Built-in communities remain available if the directory cannot load.
+    }
   }
 
-  Future<void> _finish() async {
+  List<VillageCommunity> get ranked {
+    final terms = <String>{
+      if (identity == 'man') 'men',
+      if (identity == 'woman') 'women',
+      if (selectedGoals.contains('Friendship')) 'friendship',
+      if (selectedGoals.contains('Support')) 'wellness',
+      if (selectedGoals.contains('Advice')) 'relationships',
+      if (selectedGoals.contains('Growth')) 'new_beginnings',
+      if (selectedGoals.contains('Sharing')) 'caregivers',
+    };
+    int score(VillageCommunity c) => terms.contains(c.id) ? 1 : 0;
+    final indexed = communities.asMap().entries.toList()
+      ..sort((a, b) {
+        final byScore = score(b.value).compareTo(score(a.value));
+        return byScore != 0 ? byScore : a.key.compareTo(b.key);
+      });
+    return indexed.map((e) => e.value).toList();
+  }
+
+  Future<void> _finish({bool join = false, bool publish = false}) async {
     if (saving) return;
-    setState(() => saving = true);
-    await service.save(VillagePersonalization(
-      identity: '',
-      interests: topics.toList(),
-      periodTracking: periodTracking,
-      completed: true,
-    ));
-    if (!mounted) return;
-    widget.onComplete?.call(const OnboardingDestination.explore());
-    if (widget.onComplete == null) Navigator.of(context).pop(true);
+    final community = join ? selected : null;
+    if (join && community == null) {
+      setState(() => error = 'Choose a community first.');
+      return;
+    }
+    final text = post.text.trim();
+    if (publish && (text.length < 10 || text.length > 1500)) {
+      setState(() => error = 'Write between 10 and 1,500 characters.');
+      return;
+    }
+    setState(() { saving = true; error = null; });
+    try {
+      final storedIdentity = identity == 'Self-describe'
+          ? (identityText.text.trim().isEmpty ? '' : 'self:${identityText.text.trim()}')
+          : identity == 'Prefer not to say' ? '' : identity;
+      if (community != null) {
+        await hub.joinCommunity(community.id);
+        if (publish && !posted) {
+          await postService.publish(
+            question: text,
+            category: community.category,
+            audience: 'The Village',
+            anonymous: false,
+            needsSupport: selectedGoals.contains('Support'),
+            supportIntent: selectedGoals.contains('Advice') ? 'Advice' : 'Conversation',
+            welcomesPrayer: false,
+            communityId: community.id,
+            communityName: community.name,
+          );
+          posted = true;
+        }
+      }
+      await service.save(VillagePersonalization(
+        identity: storedIdentity,
+        interests: savedInterests,
+        goals: selectedGoals.toList(),
+        periodTracking: periodTracking,
+        completed: true,
+      ));
+      if (!mounted) return;
+      if (widget.onComplete != null) {
+        widget.onComplete!(OnboardingDestination(community: community));
+      } else {
+        Navigator.of(context).pop(true);
+      }
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        saving = false;
+        error = 'Could not finish. Please check your connection and try again.';
+      });
+    }
   }
 
-  Widget _header() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-      child: Column(
-        children: [
-          Image.asset('assets/images/welcome_branch.png', height: 22),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              'Ask the Village',
-              style: GoogleFonts.playfairDisplay(
-                color: sage,
-                fontSize: 31,
-                height: 1,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          Text(
-            'Real People. Real Support. Real Answers.',
-            style: GoogleFonts.inter(fontSize: 10, color: ink),
-          ),
-        ],
-      ),
-    );
+  void _next() {
+    if (!widget.onboarding) {
+      _finish();
+      return;
+    }
+    setState(() { step = 1; error = null; });
   }
+
+  Widget _chip(String label, bool chosen, VoidCallback onTap) => ChoiceChip(
+    label: Text(label),
+    selected: chosen,
+    onSelected: saving ? null : (_) => onTap(),
+    selectedColor: paleSage,
+    backgroundColor: Colors.white,
+    side: BorderSide(color: chosen ? sage : line),
+    labelStyle: TextStyle(color: chosen ? sage : ink, fontWeight: FontWeight.w600),
+  );
+
+  Widget _title(String title, String subtitle) => Padding(
+    padding: const EdgeInsets.only(bottom: 20),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: GoogleFonts.playfairDisplay(color: sage, fontSize: 29, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 5),
+      Text(subtitle, style: const TextStyle(color: ink, fontSize: 15)),
+    ]),
+  );
+
+  Widget _button(String label, VoidCallback? action) => SizedBox(
+    width: double.infinity, height: 50,
+    child: FilledButton(
+      style: FilledButton.styleFrom(backgroundColor: sage, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+      onPressed: saving ? null : action,
+      child: saving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(label),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    if (loading) {
-      return const Scaffold(
-        backgroundColor: cream,
-        body: Center(child: CircularProgressIndicator(color: sage)),
-      );
-    }
     return Scaffold(
       backgroundColor: cream,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
-            child: Column(
-              children: [
-                _header(),
-                Expanded(child: step == 0 ? _goalStep() : _topicStep()),
-              ],
-            ),
+            constraints: const BoxConstraints(maxWidth: 550),
+            child: loading
+                ? const Center(child: CircularProgressIndicator(color: sage))
+                : ListView(
+                    key: ValueKey(step),
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+                    children: [
+                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Image.asset('assets/images/welcome_branch.png', width: 26, height: 23),
+                        const SizedBox(width: 6),
+                        Text('Ask the Village', style: GoogleFonts.playfairDisplay(color: sage, fontSize: 24, fontWeight: FontWeight.w600)),
+                      ]),
+                      const Divider(height: 28, color: line),
+                      if (step == 0) ..._preferences() else ..._matches(),
+                      if (error != null) Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(error!, style: const TextStyle(color: Colors.red)),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),
     );
   }
 
-  Widget _goalStep() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-      children: [
-        Text(
-          'What are you hoping to find here?',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.playfairDisplay(
-            color: sage,
-            fontSize: 32,
-            height: 1.08,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Choose up to 2. This helps us show you more of what matters to you.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: ink, fontSize: 14, height: 1.4),
-        ),
-        const SizedBox(height: 22),
-        for (final option in goalOptions) ...[
-          _choiceCard(
-            title: option.$1,
-            subtitle: option.$2,
-            icon: option.$3,
-            selected: goals.contains(option.$1),
-            onTap: () => _toggleGoal(option.$1),
-          ),
-          const SizedBox(height: 10),
-        ],
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 54,
-          child: FilledButton(
-            onPressed: () => setState(() => step = 1),
-            style: FilledButton.styleFrom(
-              backgroundColor: sage,
-              shape: const StadiumBorder(),
-            ),
-            child: const Text('Continue  →', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          ),
-        ),
-        TextButton(
-          onPressed: () => setState(() => step = 1),
-          child: const Text('Skip for now', style: TextStyle(color: sage, fontWeight: FontWeight.w700)),
-        ),
-      ],
-    );
-  }
+  List<Widget> _preferences() => [
+    _title('Find your Village', 'A few taps to get started.'),
+    const Text('How do you identify? (Optional)', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+    const SizedBox(height: 8),
+    Wrap(spacing: 8, runSpacing: 5, children: [
+      for (final item in identities)
+        _chip(item, identity == item.toLowerCase() || (item == 'Self-describe' && identity.startsWith('self:')), () {
+          setState(() => identity = item == 'Self-describe' ? 'self:' : item.toLowerCase());
+        }),
+    ]),
+    if (identity.startsWith('self:')) ...[
+      const SizedBox(height: 8),
+      TextField(controller: identityText, maxLength: 60, decoration: const InputDecoration(labelText: 'Describe yourself (optional)')),
+    ],
+    const SizedBox(height: 22),
+    const Text('What brings you here?', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+    const SizedBox(height: 8),
+    Wrap(spacing: 8, runSpacing: 5, children: [
+      for (final goal in goals)
+        _chip(goal, selectedGoals.contains(goal), () => setState(() {
+          if (!selectedGoals.remove(goal)) selectedGoals.add(goal);
+        })),
+    ]),
+    const SizedBox(height: 24),
+    _button(widget.onboarding ? 'Continue' : 'Save preferences', _next),
+    if (widget.onboarding)
+      TextButton(onPressed: saving ? null : () => _finish(), child: const Text('Skip personalization')),
+  ];
 
-  Widget _topicStep() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 14, 22, 28),
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: IconButton(
-            tooltip: 'Back',
-            onPressed: () => setState(() => step = 0),
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 22),
-          ),
-        ),
-        Text(
-          'Make the Village yours.',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.playfairDisplay(
-            color: sage,
-            fontSize: 32,
-            height: 1.08,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Choose up to 3 topics to see more of what you care about.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: ink, fontSize: 14, height: 1.4),
-        ),
-        const SizedBox(height: 22),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: 1.55,
-          children: [
-            for (final option in topicOptions)
-              _topicCard(
-                title: option.$2,
-                icon: option.$3,
-                selected: topics.contains(option.$1),
-                onTap: () => _toggleTopic(option.$1),
+  List<Widget> _matches() {
+    final matches = ranked;
+    return [
+      Align(alignment: Alignment.centerLeft, child: IconButton(
+        tooltip: 'Back', onPressed: saving ? null : () => setState(() { step = 0; error = null; }),
+        icon: const Icon(Icons.arrow_back, color: sage),
+      )),
+      _title('Your community matches', 'Choose a space to join.'),
+      for (final community in (all ? matches : matches.take(3)))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: saving ? null : () => setState(() { selected = community; error = null; }),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: selected?.id == community.id ? paleSage : Colors.white,
+                border: Border.all(color: selected?.id == community.id ? sage : line),
+                borderRadius: BorderRadius.circular(14),
               ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .72),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: line),
-          ),
-          child: SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            value: periodTracking,
-            activeColor: sage,
-            onChanged: saving ? null : (value) => setState(() => periodTracking = value),
-            title: const Text('My Cycle (optional)', style: TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: const Text(
-              'Turn on period dates, spotting, flow, symptoms, and calendar estimates. Estimates are not reliable contraception guidance.',
-              style: TextStyle(fontSize: 12, height: 1.35),
+              child: Row(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(9),
+                  child: SizedBox(width: 64, height: 52, child: community.imageUrl.isEmpty
+                      ? const ColoredBox(color: paleSage, child: Icon(Icons.groups_outlined, color: sage))
+                      : Image.network(community.imageUrl, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const ColoredBox(color: paleSage, child: Icon(Icons.groups_outlined, color: sage)))),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(community.name, style: const TextStyle(color: ink, fontWeight: FontWeight.w700))),
+                Icon(selected?.id == community.id ? Icons.check_circle : Icons.circle_outlined, color: sage),
+              ]),
             ),
           ),
         ),
-        const SizedBox(height: 18),
-        SizedBox(
-          height: 54,
-          child: FilledButton(
-            onPressed: saving ? null : _finish,
-            style: FilledButton.styleFrom(
-              backgroundColor: sage,
-              shape: const StadiumBorder(),
-            ),
-            child: saving
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : const Text('Enter the Village  →', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          ),
-        ),
-        TextButton(
-          onPressed: saving ? null : _finish,
-          child: const Text('Skip for now', style: TextStyle(color: sage, fontWeight: FontWeight.w700)),
-        ),
-      ],
-    );
-  }
-
-  Widget _choiceCard({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: selected ? paleSage : Colors.white.withValues(alpha: .72),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? sage : line, width: selected ? 1.8 : 1),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 25,
-              backgroundColor: selected ? sage : blush,
-              child: Icon(icon, color: selected ? Colors.white : sage),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(color: ink, fontSize: 15.5, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 3),
-                  Text(subtitle, style: const TextStyle(color: Color(0xFF5F665F), fontSize: 12.5, height: 1.3)),
-                ],
-              ),
-            ),
-            Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined, color: selected ? sage : const Color(0xFFA8ADA7)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _topicCard({
-    required String title,
-    required IconData icon,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: selected ? paleSage : Colors.white.withValues(alpha: .72),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? sage : line, width: selected ? 1.8 : 1),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: selected ? sage : gold, size: 29),
-            const SizedBox(height: 7),
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 13)),
-          ],
-        ),
-      ),
-    );
+      TextButton(onPressed: saving ? null : () => setState(() => all = !all),
+        child: Text(all ? 'Show fewer' : 'View all communities')),
+      const SizedBox(height: 12),
+      const Text('What do you need today? (Optional)', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      TextField(controller: post, maxLength: 1500, minLines: 2, maxLines: 4,
+        decoration: const InputDecoration(
+          hintText: 'I’m looking for advice on…',
+          border: OutlineInputBorder(),
+        )),
+      const Text('Posts can be seen by signed-in Village members.', style: TextStyle(color: ink, fontSize: 12)),
+      const SizedBox(height: 14),
+      _button('Join & Post', () => _finish(join: true, publish: true)),
+      TextButton(onPressed: saving ? null : () => _finish(join: true), child: const Text('Join without posting')),
+      TextButton(onPressed: saving ? null : () => _finish(), child: const Text('Skip for now')),
+    ];
   }
 }
