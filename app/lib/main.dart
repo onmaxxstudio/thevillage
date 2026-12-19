@@ -96,14 +96,31 @@ class _SignedInDestination extends StatefulWidget {
 }
 
 class _SignedInDestinationState extends State<_SignedInDestination> {
-  late final Future<bool> acceptedPromise =
-      widget.auth.hasAcceptedVillagePromise();
+  late Future<bool> acceptedPromise = widget.auth.hasAcceptedVillagePromise();
+
+  void _retry() {
+    setState(() => acceptedPromise = widget.auth.hasAcceptedVillagePromise());
+  }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<bool>(
       future: acceptedPromise,
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('We could not open your Village account.'),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _retry, child: const Text('Try again')),
+                ],
+              ),
+            ),
+          );
+        }
         if (!snapshot.hasData) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
