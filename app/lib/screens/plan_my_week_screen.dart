@@ -677,32 +677,37 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       fontWeight: FontWeight.w600)));
 
   Widget _recipeImage(_MealRecipe recipe, {double height = 145, bool showSave = false}) => LayoutBuilder(
-    builder: (context, constraints) => ClipRRect(
-      borderRadius: BorderRadius.circular(15),
-      child: SizedBox(width: double.infinity,
-        height: showSave && constraints.maxWidth.isFinite
-            ? (constraints.maxWidth * .75).clamp(120.0, 340.0).toDouble() : height,
-        child: Stack(fit: StackFit.expand, children: [
-          Container(color: recipe.tint, alignment: Alignment.center,
-            child: Text(recipe.emoji, style: const TextStyle(fontSize: 62))),
-          if (recipe.imageUrl.startsWith('assets/'))
-            Image.asset(recipe.imageUrl, fit: BoxFit.cover)
-          else
-            Image.network(recipe.imageUrl, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(color: recipe.tint,
-                alignment: Alignment.center,
-                child: Text(recipe.emoji, style: const TextStyle(fontSize: 62)))),
-          if (!showSave) Positioned(left: 10, top: 10, child: _recipeTag(recipe.prepTime, isTime: true)),
-          if (showSave)
-            Positioned(right: 8, top: 8, child: Material(
-              color: Colors.white, shape: const CircleBorder(), elevation: 2,
-              child: IconButton(
-                tooltip: _savedRecipes.contains(recipe.title) ? 'Remove saved recipe' : 'Save recipe',
-                onPressed: _savingRecipe ? null : () => _toggleSavedRecipe(recipe),
-                icon: Icon(_savedRecipes.contains(recipe.title) ? Icons.bookmark : Icons.bookmark_border,
-                  color: sage),
-              ))),
-        ]))));
+    builder: (context, constraints) {
+      final logicalWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : 400.0;
+      final decodeWidth = (logicalWidth * MediaQuery.devicePixelRatioOf(context))
+          .ceil().clamp(160, 1200).toInt();
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: SizedBox(width: double.infinity,
+          height: showSave && constraints.maxWidth.isFinite
+              ? (constraints.maxWidth * .75).clamp(120.0, 340.0).toDouble() : height,
+          child: Stack(fit: StackFit.expand, children: [
+            Container(color: recipe.tint, alignment: Alignment.center,
+              child: Text(recipe.emoji, style: const TextStyle(fontSize: 62))),
+            if (recipe.imageUrl.startsWith('assets/'))
+              Image.asset(recipe.imageUrl, fit: BoxFit.cover, cacheWidth: decodeWidth)
+            else
+              Image.network(recipe.imageUrl, fit: BoxFit.cover, cacheWidth: decodeWidth,
+                errorBuilder: (_, __, ___) => Container(color: recipe.tint,
+                  alignment: Alignment.center,
+                  child: Text(recipe.emoji, style: const TextStyle(fontSize: 62)))),
+            if (!showSave) Positioned(left: 10, top: 10, child: _recipeTag(recipe.prepTime, isTime: true)),
+            if (showSave)
+              Positioned(right: 8, top: 8, child: Material(
+                color: Colors.white, shape: const CircleBorder(), elevation: 2,
+                child: IconButton(
+                  tooltip: _savedRecipes.contains(recipe.title) ? 'Remove saved recipe' : 'Save recipe',
+                  onPressed: _savingRecipe ? null : () => _toggleSavedRecipe(recipe),
+                  icon: Icon(_savedRecipes.contains(recipe.title) ? Icons.bookmark : Icons.bookmark_border,
+                    color: sage),
+                ))),
+          ])));
+    });
 
   Future<void> _note() async {
     final key = _key(selectedDay);
