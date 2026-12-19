@@ -196,12 +196,17 @@ class _WelcomeHome extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Welcome Home.',
-          style: GoogleFonts.allura(
-            color: WelcomeScreen._green,
-            fontSize: 49,
-            height: 1,
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'Welcome Home.',
+              style: GoogleFonts.allura(
+                color: WelcomeScreen._green,
+                fontSize: 49,
+                height: 1,
+              ),
+            ),
           ),
         ),
         const Padding(
