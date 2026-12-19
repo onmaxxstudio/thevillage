@@ -512,7 +512,14 @@ class VillagePostService {
         tokens.add(token);
         reply['supportTokens'] = tokens;
         reply['supportCount'] = ((reply['supportCount'] as num?)?.toInt() ?? 0) + 1;
-        tx.update(_posts.doc(postId), {'replies': replies});
+        final receipt = FirebaseFirestore.instance
+            .collection('users').doc(FirebaseAuth.instance.currentUser!.uid)
+            .collection('reply_support_tokens').doc('${postId}_$replyId');
+        tx.set(receipt, {'postId': postId, 'replyId': replyId, 'token': token});
+        tx.update(_posts.doc(postId), {
+          'replies': replies,
+          'replyMutationIndex': index,
+        });
       }
       return VillageReply.fromJson({...reply, 'supportedByMe': true});
     });
