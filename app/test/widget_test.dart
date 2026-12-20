@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ask_the_village/main.dart';
@@ -35,7 +36,7 @@ void main() {
     expect(find.text('Recover My Account'), findsOneWidget);
   });
 
-  testWidgets('recover account asks for an email address', (tester) async {
+  testWidgets('account recovery offers email and username', (tester) async {
     await tester.pumpWidget(const MyApp());
 
     await tester.ensureVisible(find.text('I already have an account'));
@@ -45,9 +46,22 @@ void main() {
     await tester.tap(find.text('Recover My Account'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Enter the email address linked to your account.'),
+    expect(find.text('Choose how to find your account. Your reset link goes to your account email.'),
         findsOneWidget);
     expect(find.text('Send reset link'), findsOneWidget);
+
+    await tester.tap(find.text('Username'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'x');
+    await tester.tap(find.text('Send reset link'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid username (3–20 letters, numbers or underscores).'),
+        findsOneWidget);
+
+    await tester.tap(find.text('Email').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid username (3–20 letters, numbers or underscores).'),
+        findsNothing);
   });
 
   testWidgets('email account option opens the real sign-up form', (tester) async {
