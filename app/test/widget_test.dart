@@ -58,7 +58,7 @@ void main() {
     expect(find.text('Enter a valid username (3–20 letters, numbers or underscores).'),
         findsOneWidget);
 
-    await tester.tap(find.text('Email').first);
+    await tester.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text('Email')));
     await tester.pumpAndSettle();
     expect(find.text('Enter a valid username (3–20 letters, numbers or underscores).'),
         findsNothing);
