@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -53,6 +54,12 @@ class AuthService {
 
   Future<void> sendPasswordReset(String email) {
     return _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
+  Future<void> requestUsernamePasswordReset(String username) async {
+    await FirebaseFunctions.instanceFor(region: 'us-east1')
+        .httpsCallable('requestUsernamePasswordReset')
+        .call({'username': username.trim()});
   }
 
   bool _googleInitialized = false;
