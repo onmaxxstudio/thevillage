@@ -403,40 +403,37 @@ class _BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.topCenter,
+    return Column(
       children: [
         Align(
-          alignment: Alignment.topLeft,
-          child: Padding(
-            padding: const EdgeInsets.only(left: 0),
-            child: IconButton(
-              tooltip: 'Back',
-              onPressed: onBack,
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 24),
+          alignment: Alignment.centerLeft,
+          child: IconButton(
+            tooltip: 'Back',
+            onPressed: onBack,
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
+            color: _SignInScreenState.ink,
+          ),
+        ),
+        Image.asset(
+          'assets/images/welcome_branch.png',
+          width: 68,
+          height: 28,
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'Ask the Village',
+            style: GoogleFonts.playfairDisplay(
+              fontSize: 46,
+              fontWeight: FontWeight.w600,
+              color: _SignInScreenState.sage,
             ),
           ),
         ),
-        Column(
-          children: [
-            Image.asset(
-              'assets/images/welcome_branch.png',
-              width: 68,
-              height: 28,
-            ),
-            Text(
-              'Ask the Village',
-              style: GoogleFonts.playfairDisplay(
-                fontSize: 46,
-                fontWeight: FontWeight.w600,
-                color: _SignInScreenState.sage,
-              ),
-            ),
-            Text(
-              "Welcome back. We’re glad you’re here.",
-              style: GoogleFonts.inter(fontSize: 15),
-            ),
-          ],
+        Text(
+          "Welcome back. We’re glad you’re here.",
+          textAlign: TextAlign.center,
+          style: GoogleFonts.inter(fontSize: 15),
         ),
       ],
     );

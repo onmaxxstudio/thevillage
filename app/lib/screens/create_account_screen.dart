@@ -61,20 +61,35 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    return Column(
       children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: IconButton(
+              tooltip: 'Back',
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
+              color: CreateAccountScreen._ink,
+            ),
+          ),
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 14),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
           child: Column(
             children: [
-              Text(
-                'Ask the Village',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 51,
-                  fontWeight: FontWeight.w600,
-                  height: 1,
-                  color: CreateAccountScreen._sage,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Ask the Village',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.playfairDisplay(
+                    fontSize: 51,
+                    fontWeight: FontWeight.w600,
+                    height: 1,
+                    color: CreateAccountScreen._sage,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -90,16 +105,6 @@ class _Header extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-        Positioned(
-          left: 24,
-          top: 10,
-          child: IconButton(
-            tooltip: 'Back',
-            onPressed: onBack,
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 24),
-            color: CreateAccountScreen._ink,
           ),
         ),
       ],
