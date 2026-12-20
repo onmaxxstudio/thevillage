@@ -109,79 +109,28 @@ class _SignInScreenState extends State<SignInScreen>
   }
 
   Future<void> resetPassword() async {
-    final recoveryEmailController =
-        TextEditingController(text: emailController.text.trim());
-    String? validationMessage;
-    final email = await showDialog<String>(
+    final result = await showDialog<(bool, String)>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Recover My Account'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Enter the email address linked to your account.'),
-              const SizedBox(height: 16),
-              TextField(
-                controller: recoveryEmailController,
-                autofocus: true,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  labelText: 'Email',
-                  errorText: validationMessage,
-                ),
-                onSubmitted: (_) {
-                  final value = recoveryEmailController.text.trim();
-                  if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(value)) {
-                    setDialogState(() {
-                      validationMessage = 'Enter a valid email address.';
-                    });
-                    return;
-                  }
-                  Navigator.of(dialogContext).pop(value);
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final value = recoveryEmailController.text.trim();
-                if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(value)) {
-                  setDialogState(() {
-                    validationMessage = 'Enter a valid email address.';
-                  });
-                  return;
-                }
-                Navigator.of(dialogContext).pop(value);
-              },
-              child: const Text('Send reset link'),
-            ),
-          ],
-        ),
+      builder: (_) => _PasswordRecoveryDialog(
+        initialEmail: emailController.text.trim(),
       ),
     );
-    recoveryEmailController.dispose();
-    if (email == null) return;
+    if (result == null || !mounted) return;
     try {
-      await auth.sendPasswordReset(email);
+      if (result.$1) {
+        await auth.requestUsernamePasswordReset(result.$2);
+      } else {
+        await auth.sendPasswordReset(result.$2);
+      }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('If an account uses that email, a reset link is on its way.'),
-        ),
-      );
-    } catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('If an eligible account matches, a reset link will be sent to its email.'),
+      ));
+    } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AuthService.messageFor(error))),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not request a reset. Try again or use your email.'),
+      ));
     }
   }
 
@@ -486,4 +435,80 @@ class _SocialButton extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PasswordRecoveryDialog extends StatefulWidget {
+  const _PasswordRecoveryDialog({required this.initialEmail});
+  final String initialEmail;
+
+  @override
+  State<_PasswordRecoveryDialog> createState() => _PasswordRecoveryDialogState();
+}
+
+class _PasswordRecoveryDialogState extends State<_PasswordRecoveryDialog> {
+  late final email = TextEditingController(text: widget.initialEmail);
+  final username = TextEditingController();
+  bool byUsername = false;
+  String? error;
+
+  @override
+  void dispose() {
+    email.dispose();
+    username.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    final value = (byUsername ? username.text : email.text).trim();
+    final valid = byUsername
+        ? RegExp(r'^@*[A-Za-z0-9_]{3,20}$').hasMatch(value)
+        : RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
+    if (!valid) {
+      setState(() => error = byUsername
+          ? 'Enter a valid username (3–20 letters, numbers or underscores).'
+          : 'Enter a valid email address.');
+      return;
+    }
+    Navigator.of(context).pop((byUsername, value));
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Recover My Account'),
+    content: SingleChildScrollView(
+      child: Column(mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Choose how to find your account. Your reset link goes to your account email.'),
+          const SizedBox(height: 16),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Email')),
+              ButtonSegment(value: true, label: Text('Username')),
+            ],
+            selected: {byUsername},
+            onSelectionChanged: (value) => setState(() {
+              byUsername = value.first;
+              error = null;
+            }),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            key: ValueKey(byUsername),
+            controller: byUsername ? username : email,
+            keyboardType: byUsername ? TextInputType.text : TextInputType.emailAddress,
+            autocorrect: false,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: byUsername ? 'Username' : 'Email',
+              errorText: error,
+            ),
+            onSubmitted: (_) => submit(),
+          ),
+        ]),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+      FilledButton(onPressed: submit, child: const Text('Send reset link')),
+    ],
+  );
 }
