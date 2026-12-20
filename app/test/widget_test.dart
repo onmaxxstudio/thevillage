@@ -52,7 +52,7 @@ void main() {
 
     await tester.tap(find.text('Username'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'x');
+    await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'x');
     await tester.tap(find.text('Send reset link'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a valid username (3–20 letters, numbers or underscores).'),
