@@ -75,7 +75,7 @@ class LegalScreen extends StatelessWidget {
     ('Your content', 'You are responsible for what you post. You keep ownership of your content and allow the app to display it to the audience you selected.'),
     ('Moderation', 'Content or accounts may be limited or removed when necessary for safety, legal compliance, or enforcement of these terms.'),
     ('Account responsibility', 'Keep your sign-in secure, use accurate account information, and report unauthorized access. You may request account deletion from Profile.'),
-    ('Village Plus', 'Village Plus is optional and billed at $4.99 per month. Review the price and renewal terms shown at checkout. Manage or cancel your subscription through Settings or contact support if you need help. Account deletion does not by itself cancel a subscription.'),
+    ('Village Plus', 'Village Plus is optional and billed at \$4.99 per month. Review the price and renewal terms shown at checkout. Manage or cancel your subscription through Settings or contact support if you need help. Account deletion does not by itself cancel a subscription.'),
   ];
 }
 
