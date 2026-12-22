@@ -204,7 +204,7 @@ class VillagePlusPremiumSection extends StatelessWidget {
           ))
         : experience == 3
         ? Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const DecemberChallengeScreen(),
+            builder: (_) => DecemberChallengeScreen(month: publishedChallengeMonth(DateTime.now())),
           ))
         : experience == 2
         ? Navigator.of(context).push(MaterialPageRoute<void>(

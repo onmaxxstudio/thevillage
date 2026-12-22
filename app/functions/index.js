@@ -218,3 +218,31 @@ exports.requestUsernamePasswordReset = onCall({
   await new Promise(resolve => setTimeout(resolve, Math.max(0, 1000 - (Date.now() - started))));
   return {accepted: true};
 });
+
+const {assertRecentAuth, exportAccountData, deletePrivateAccount} = require('./account-privacy');
+
+exports.exportPrivateAccountData = onCall({region:'us-east1', timeoutSeconds:120, maxInstances:5}, async request => {
+  if (!request.auth) throw new HttpsError('unauthenticated','Sign in first.');
+  try {
+    return await exportAccountData({db,uid:request.auth.uid});
+  } catch (error) {
+    if (error.code === 'export-limit') throw new HttpsError('resource-exhausted', error.message);
+    console.error('Account export failed', error.code || error.name);
+    throw new HttpsError('unavailable','Could not export your information. Try again or contact support.');
+  }
+});
+
+exports.deletePrivateAccountData = onCall({region:'us-east1', timeoutSeconds:540, maxInstances:3}, async request => {
+  if (!request.auth) throw new HttpsError('unauthenticated','Sign in first.');
+  if (!assertRecentAuth(request.auth)) throw new HttpsError('failed-precondition','Please reauthenticate before deleting your account.', {reason:'requires-recent-login'});
+  const uid = request.auth.uid;
+  if (uid === founderUid) throw new HttpsError('failed-precondition','Founder account deletion requires support.');
+  try {
+    await deletePrivateAccount({db,bucket:admin.storage().bucket(),auth:admin.auth(),uid});
+    return {deleted:true};
+  } catch (error) {
+    if (error.code === 'account-review') throw new HttpsError('failed-precondition',error.message);
+    console.error('Account deletion failed', error.code || error.name);
+    throw new HttpsError('unavailable','Account cleanup did not finish. Sign in again and retry or contact support.');
+  }
+});

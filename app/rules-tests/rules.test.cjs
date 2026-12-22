@@ -94,3 +94,36 @@ test('support only changes one reply and cannot be repeated', async () => {
   await assertFails(updateDoc(ref, { replyMutationIndex: 0,
     replies: [{ ...original, supportTokens: [token, token], supportCount: 2 }] }));
 });
+
+test('two separate members cannot read or overwrite private budget, journal, planner or premium records', async () => {
+  const paths = [
+    'private_journals/alice/entries/sample',
+    'private_journals/alice/budget/current',
+    'weekly_plans/alice/weeks/sample',
+    'users/alice/monthlyChallenges/2027-01/days/01',
+    'users/alice/monthlyFocus/2027-01',
+  ];
+  await env.withSecurityRulesDisabled(async ctx => {
+    for (const path of paths) await setDoc(doc(ctx.firestore(), path), {sample:'private'});
+  });
+  const alice = env.authenticatedContext('alice',{villagePlus:true}).firestore();
+  const bob = env.authenticatedContext('bob',{villagePlus:true}).firestore();
+  const guest = env.unauthenticatedContext().firestore();
+  for (const path of paths) {
+    await assertSucceeds(getDoc(doc(alice,path)));
+    await assertFails(getDoc(doc(bob,path)));
+    await assertFails(getDoc(doc(guest,path)));
+    await assertFails(setDoc(doc(bob,path),{sample:'overwrite'}));
+  }
+});
+
+test('January challenge only allows eligible member writes after release', async () => {
+  const alice = env.authenticatedContext('alice',{villagePlus:true}).firestore();
+  const free = env.authenticatedContext('free').firestore();
+  const entry = {journal:'test',completed:true,updatedAt:serverTimestamp()};
+  const path = 'users/alice/monthlyChallenges/2027-01/days/01';
+  if (Date.now() >= Date.UTC(2027,0,1)) await assertSucceeds(setDoc(doc(alice,path),entry));
+  else await assertFails(setDoc(doc(alice,path),entry));
+  await assertFails(setDoc(doc(free,'users/free/monthlyChallenges/2027-01/days/01'),entry));
+  await assertFails(setDoc(doc(alice,'users/alice/monthlyChallenges/2027-01/days/21'),entry));
+});

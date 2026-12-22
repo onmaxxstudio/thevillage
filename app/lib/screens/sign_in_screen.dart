@@ -255,7 +255,7 @@ class _SignInScreenState extends State<SignInScreen>
                               Expanded(
                                 child: _SocialButton(
                                   icon: Icons.apple,
-                                  label: 'Apple',
+                                  label: 'Apple (unavailable)',
                                   onPressed: loading
                                       ? null
                                       : () => _showAppleUnavailable(),

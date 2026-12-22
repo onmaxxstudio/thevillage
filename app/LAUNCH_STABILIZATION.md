@@ -1,0 +1,46 @@
+# Launch stabilization — release gates
+
+This branch builds on the pending private username recovery change (#384). Do not merge the website until the functions and Firestore rules have been deployed in a sandbox and validated. The privacy notice is proposed product copy; review it against actual operational retention, data sharing, support and applicable requirements before publishing.
+
+## Deploy in order
+1. Run release regression workflow (Flutter unit/widget/build, Firestore emulator, Node tests).
+2. Deploy to a non-production Firebase project; configure Stripe test-mode keys and price, callable functions, rules and storage. Test using dedicated synthetic accounts, not founder accounts or live payments.
+3. Test the requirements below. Deploy production functions requestUsernamePasswordReset, exportPrivateAccountData and deletePrivateAccountData; deploy Firestore rules. Ensure the deployed code matches this branch. Do not deploy billing webhooks or change secrets unnecessarily.
+4. Verify the deployed functions with dedicated accounts; ensure reset email reaches the registered email without revealing it to others. Merge/publish the web client only after backend validation.
+5. Repeat smoke tests on production before inviting 25 people.
+
+## Account privacy limitations
+- The proposed callable recursively cleans explicitly account-owned private roots and storage prefixes, own weekly plan share links and username reservations; authentication is removed last. If cleanup errors occur, retry or contact support. It never deletes another member’s private records or shared conversations wholesale. Shared posts/replies, messages, moderation/financial records and copies held by others need their own documented retention and support workflow. This is not a guarantee of total erasure.
+- Accounts with any billing record or an admin role require support-assisted deletion (to avoid orphaning a paid subscription or accidentally deleting an admin). Test billing cancellation and retention procedures before enabling paid launch. The founder is protected from automated deletion.
+- The export contains private Firestore account roots, own plan shares, own posts (without other members’ replies) and device check-in cache. Attachment paths are references; files, shared messages and billing records need a separate support export. Large exports fail with an explicit support message.
+- Before production, add a server-side deletion-in-progress lock and prevent concurrent writes/checkout during cleanup; review any existing data-deletion extension or operational policy. Use staging actual Firebase test accounts to validate recursive cleanup, auth revocation, and shared content retention. Do not use real user data.
+- Verify the support channel is staffed and the user-facing privacy notice is accurate.
+
+## Test matrix
+- iPhone Safari and Android Chrome: cold start, slow cellular connection, keyboard, scroll, larger text, back navigation, no layout jump. Run Lighthouse or equivalent mobile lab audit and record metrics.
+- Two separate dedicated accounts: email and Google registration/login, same username collision, valid/invalid recovery, refresh, logout and relogin. Apple authentication is currently marked unavailable, not claimed working.
+- Alice: save dummy mood/health notes, journal, budget, planner and premium reflection; log out, reopen and log in on a separate browser. Bob: verify Alice’s private records are inaccessible. Verify Bob’s own data is unchanged.
+- Alice and Bob: community joining, posting, replying, anonymous display, private messages, blocking, reporting, moderation, notifications. Test with fake nonsensitive content in sandbox only.
+- Export Alice: confirm expected private record paths and data; verify no other member private records. Exercise over-limit response and actual support process.
+- Delete dedicated unpaid test account A: verify recent login prompt, private Firestore descendants, files, shares, username claim, device cache and auth cleanup are gone; verify B intact. Simulate cleanup failure; auth must remain. Do not delete real accounts.
+- Stripe test-only: new checkout, cancel checkout, valid subscription, portal cancellation, failed payment, entitlement refresh, duplicate checkout, billing-account deletion refusal; verify no actual charges.
+- January challenge: verify start after release, 20 activities, journal save, completion, December archive and access control.
+- Record outcomes and screenshots; proceed to 25-person beta only after critical gates pass.
+
+## Founder-led discussion prompts (drafts, not impersonated members)
+Publish as the actual founder account after review. The app already contains 33 clearly labeled editorial starter questions; avoid creating fake conversations.
+- Relationships: What do you wish people understood about maintaining a long-term relationship?
+- Parenting: What is a small win you had as a parent this week?
+- Friendship: What does showing up for a friend really look like?
+- Mental wellness: What helps you slow down after an overwhelming day?
+- Women: What would you tell a woman going through a season of starting over?
+- Men: What makes it easier to ask for help?
+- Work: What is one lesson your career has taught you?
+- Budgeting: What is one money habit that changed your life?
+- Faith: What keeps you hopeful during change?
+- Caregivers: What type of practical support would make your week easier?
+- Wellness: What is a small, realistic way you care for yourself?
+- Life changes: What is one thing you want to leave behind this year?
+- Growth: What boundary are you learning to practice?
+- Community: What is one question you would love another Village member to answer?
+- Village welcome: Introduce yourself with one thing you hope to receive and one thing you can offer.

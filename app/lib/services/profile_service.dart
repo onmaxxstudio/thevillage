@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'username_directory.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -633,98 +634,19 @@ class ProfileService {
 
   Future<String> exportMyData() async {
     final user = _user;
-    final payload = <String, Object?>{
-      'exportedAt': DateTime.now().toIso8601String(),
-      'account': {
-        'uid': user.uid,
-        'email': user.email ?? '',
-        'username': await currentUsername() ?? '',
-      },
-    };
-    if (Firebase.apps.isNotEmpty) {
-      try {
-        final accountProfile = await _userDocument(user.uid).get();
-        final accountData = accountProfile.data() ?? const <String, dynamic>{};
-        (payload['account'] as Map<String, Object?>).addAll({
-          'avatarMode': accountData['avatarMode'] ?? 'avatar',
-          'avatarKey': accountData['avatarKey'] ?? 'sage',
-          ..._validatedAppearance(accountData),
-          'photoUrl': accountData['photoUrl'] ?? '',
-        });
-        final results = await Future.wait([
-          _userDocument(user.uid)
-              .collection('blocked')
-              .limit(500)
-              .get(),
-          _firestore
-              .collection('circles')
-              .doc(user.uid)
-              .collection('members')
-              .limit(500)
-              .get(),
-          _firestore
-              .collection('notifications')
-              .doc(user.uid)
-              .collection('items')
-              .orderBy('createdAt', descending: true)
-              .limit(500)
-              .get(),
-          _firestore
-              .collection('check_ins')
-              .doc(user.uid)
-              .collection('items')
-              .orderBy('createdAt', descending: true)
-              .limit(500)
-              .get(),
-          _firestore
-              .collection('village_post_owners')
-              .where('uid', isEqualTo: user.uid)
-              .limit(500)
-              .get(),
-        ]);
-        List<Map<String, Object?>> documents(
-          QuerySnapshot<Map<String, dynamic>> snapshot,
-        ) => snapshot.docs.map((doc) => {
-          'id': doc.id,
-          ...doc.data().map(
-            (key, value) => MapEntry(key, _exportValue(value)),
-          ),
-        }).toList();
-
-        payload['blockedAccounts'] = documents(results[0]);
-        payload['circleMembers'] = documents(results[1]);
-        payload['notifications'] = documents(results[2]);
-        payload['checkIns'] = documents(results[3]);
-        final ownerDocs = results[4].docs;
-        final posts = await Future.wait(ownerDocs.map((owner) async {
-          final post = await _firestore
-              .collection('village_posts')
-              .doc(owner.id)
-              .get();
-          return post.exists
-              ? {'id': post.id, ...post.data()!.map(
-                  (key, value) => MapEntry(key, _exportValue(value)),
-                )}
-              : <String, Object?>{};
-        }));
-        payload['posts'] = posts.where((post) => post.isNotEmpty).toList();
-      } on Object {
-        payload['notice'] =
-            'Some cloud information was unavailable when this copy was made.';
-      }
-    }
-    return const JsonEncoder.withIndent('  ').convert(payload);
-  }
-
-  static Object? _exportValue(Object? value) {
-    if (value is Timestamp) return value.toDate().toIso8601String();
-    if (value is Iterable) return value.map(_exportValue).toList();
-    if (value is Map) {
-      return value.map(
-        (key, item) => MapEntry(key.toString(), _exportValue(item)),
-      );
-    }
-    return value;
+    final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
+        .httpsCallable('exportPrivateAccountData',
+          options: HttpsCallableOptions(timeout: const Duration(seconds: 125)))
+        .call();
+    final preferences = SharedPreferencesAsync();
+    final deviceKey = 'ask_the_village_mood_history_${user.uid}';
+    return const JsonEncoder.withIndent('  ').convert({
+      'account': {'uid': user.uid, 'email': user.email ?? '',
+        'username': await currentUsername() ?? ''},
+      'cloud': result.data,
+      'deviceCheckIns': await preferences.getStringList(deviceKey) ?? [],
+      'pendingDeviceCheckIns': await preferences.getStringList('${deviceKey}_pending') ?? [],
+    });
   }
 
   String get _blockedKey => 'blocked_accounts_${_user.uid}';
@@ -780,21 +702,30 @@ class ProfileService {
   Future<void> deleteAccount() async {
     final user = _user;
     try {
-      final profile = await _userDocument(user.uid).get();
-      final photoUrl = profile.data()?['photoUrl'] as String? ?? '';
-      if (photoUrl.isNotEmpty) {
-        try { await _storage.refFromURL(photoUrl).delete(); } on Object { /* Best-effort cleanup. */ }
+      await user.getIdToken(true);
+      final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
+          .httpsCallable('deletePrivateAccountData',
+            options: HttpsCallableOptions(timeout: const Duration(minutes: 10)))
+          .call();
+      if (result.data is! Map || result.data['deleted'] != true) {
+        throw ProfileValidationException('Account deletion was not confirmed.');
       }
-      final lower = profile.data()?['usernameLower'] as String?;
-      final batch = _firestore.batch();
-      batch.delete(_userDocument(user.uid));
-      batch.delete(_publicProfileDocument(user.uid));
-      if (lower != null) batch.delete(_usernameDocument(lower));
-      await batch.commit();
-    } on FirebaseException {
-      // The authentication account can still be deleted if profile cleanup fails.
+    } on FirebaseFunctionsException catch (error) {
+      if (error.details is Map && error.details['reason'] == 'requires-recent-login') {
+        throw FirebaseAuthException(code: 'requires-recent-login');
+      }
+      throw ProfileValidationException(error.message ?? 'Could not delete your account.');
     }
-    await user.delete();
+    final preferences = SharedPreferencesAsync();
+    final uid = user.uid;
+    for (final key in await preferences.getKeys()) {
+      if (key.endsWith('_$uid') || key.contains('_${uid}_')) {
+        await preferences.remove(key);
+      }
+    }
+    usernameNotifier.value = null;
+    await _auth.signOut();
+
   }
 }
 

@@ -30,7 +30,7 @@ class LegalScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 5),
-            const Text('Effective September 9, 2026'),
+            const Text('Updated December 22, 2026'),
             const SizedBox(height: 22),
             for (final item in privacy ? _privacySections : _termsSections)
               Padding(
@@ -59,7 +59,11 @@ class LegalScreen extends StatelessWidget {
 
   static const _privacySections = [
     ('Information we use', 'We use your sign-in details, username, posts, replies, Circle activity, reports, and settings to operate the app. Your email is private and used for account communication.'),
-    ('Private information', 'Daily check-ins and private Circle messages are visible only through your account and the people involved. Do not share another person’s private information.'),
+    ('Personal growth and sensitive information', 'When you choose to use these features, we store mood ratings, health notes, menstrual and cycle information, private journals and attachments, budget amounts, goals, plans and progress. You can skip optional features. Do not enter information you are not comfortable storing online.'),
+    ('Who can see your information', 'Account-only check-ins, journals and budgets are designed to be restricted to you by access controls. Other participants can see shared messages and posts you choose to publish. An anonymous display name is not a guarantee that no one can identify you.'),
+    ('Device storage and service providers', 'Some features retain information on your device to support offline access and synchronization. Firebase provides authentication, database and file storage. Stripe handles optional Village Plus billing and receives billing information; payment card details are handled by Stripe.'),
+    ('Retention and deletion', 'Use Profile to request a copy of your account data or delete your account. Shared conversations and content already seen or copied by others may remain available to them. Certain billing, fraud-prevention and safety records may need to be retained. Members with a billing history may need support to complete account deletion.'),
+    ('Contact and assistance', 'Use About & Contact within Ask the Village to ask about privacy, data access, deletion or corrections. If an export is too large or incomplete, contact support for assistance.'),
     ('Safety and moderation', 'Reports may be reviewed to protect the community, enforce guidelines, prevent abuse, and respond to valid legal or safety requests.'),
     ('Your choices', 'You can change your username, manage notifications, block accounts, request a copy of your information, and delete your account from Profile.'),
     ('Data protection', 'We use Firebase authentication and database security rules. No online service can promise absolute security, so use a unique password and share only what feels safe.'),
@@ -70,6 +74,28 @@ class LegalScreen extends StatelessWidget {
     ('Community conduct', 'Do not harass, threaten, shame, discriminate, scam, impersonate, expose private information, or pressure people to meet, pay, or move conversations elsewhere.'),
     ('Your content', 'You are responsible for what you post. You keep ownership of your content and allow the app to display it to the audience you selected.'),
     ('Moderation', 'Content or accounts may be limited or removed when necessary for safety, legal compliance, or enforcement of these terms.'),
-    ('Account responsibility', 'Keep your sign-in secure, use accurate account information, and report unauthorized access. You may delete your account from Profile.'),
+    ('Account responsibility', 'Keep your sign-in secure, use accurate account information, and report unauthorized access. You may request account deletion from Profile.'),
+    ('Village Plus', 'Village Plus is optional and billed at $4.99 per month. Review the price and renewal terms shown at checkout. Manage or cancel your subscription through Settings or contact support if you need help. Account deletion does not by itself cancel a subscription.'),
   ];
+}
+
+/// Legal notices are available before sign-in or registration.
+class PreRegistrationLegalLinks extends StatelessWidget {
+  const PreRegistrationLegalLinks({super.key});
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    children: [
+      TextButton(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => const LegalScreen(document: LegalDocument.privacy))),
+        child: const Text('Privacy Policy'),
+      ),
+      TextButton(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => const LegalScreen(document: LegalDocument.terms))),
+        child: const Text('Terms of Use'),
+      ),
+    ],
+  );
 }

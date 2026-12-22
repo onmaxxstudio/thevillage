@@ -153,7 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           backgroundColor: cream,
           title: const Text('Your data is ready'),
           content: const Text(
-            'A readable copy of your account data was copied. You can paste it into Notes, Files, or a document and save it.',
+            'A copy of your private account records was copied. It may include sensitive information. Paste it only into a secure location. Attachment files, shared conversation records and billing records can be requested through support.',
           ),
           actions: [
             FilledButton(
@@ -203,7 +203,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: cream,
         title: const Text('Delete your account?'),
         content: const Text(
-          'This permanently removes your sign-in account and cannot be undone.',
+          'This permanently removes your private account records and sign-in after cleanup. Shared content and other members’ copies may remain. If you have a billing history, contact support first. This cannot be undone.',
         ),
         actions: [
           TextButton(
