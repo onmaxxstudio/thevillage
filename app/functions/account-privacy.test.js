@@ -13,7 +13,7 @@ function fixture({billed=false, failRoot=false}={}) {
     ['weekly_plan_shares/bob-share',{ownerUid:'bob'}],
     ['usernames/alice',{uid:'alice'}],
     ['village_post_owners/post1',{uid:'alice'}],
-    ['village_posts/post1',{question:'test post',replies:[{text:'other member'}]}],
+    ['village_posts/post1',{authorUid:'alice',question:'test post',replies:[{text:'other member'}]}],
     ...(billed ? [['village_plus_memberships/alice',{stripeCustomerId:'test'}]] : []),
   ]);
   function doc(path) {
