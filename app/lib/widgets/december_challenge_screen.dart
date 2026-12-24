@@ -33,8 +33,35 @@ const decemberChallenge = <ChallengeDay>[
   ChallengeDay("Finish: When I feel pulled to abandon myself, I will… Include an action, a source of support, and why it matters.", "What does choosing myself look like in ordinary life, not just on a good day?"),
 ];
 
+const januaryChallenge = <ChallengeDay>[
+  ChallengeDay("Name one boundary you want to practice this year.", "What would this boundary protect?"),
+  ChallengeDay("Notice a moment you agreed before checking your capacity.", "How could you pause next time?"),
+  ChallengeDay("Write down three responsibilities you carry.", "Which one could be shared?"),
+  ChallengeDay("Choose a small, low-stakes request to decline politely.", "What feelings came up afterward?"),
+  ChallengeDay("Make a list of what you need to feel respected.", "Which need do you rarely express?"),
+  ChallengeDay("Practice saying: let me think about that.", "Where would this phrase help?"),
+  ChallengeDay("Name an expectation you have outgrown.", "Is this expectation yours or someone else’s?"),
+  ChallengeDay("Choose one hour to protect for rest or joy.", "What makes protecting this time difficult?"),
+  ChallengeDay("Write a simple boundary about your availability.", "How can you communicate it kindly?"),
+  ChallengeDay("Separate what you can control from what you cannot.", "What is one action within your control?"),
+  ChallengeDay("Describe a disagreement without assigning blame.", "What would a respectful request sound like?"),
+  ChallengeDay("Ask for one specific form of support.", "What did asking teach you?"),
+  ChallengeDay("Write a response to a request you cannot meet.", "Can you be clear without over-explaining?"),
+  ChallengeDay("Identify one online behavior that drains your attention.", "What limit would feel sustainable?"),
+  ChallengeDay("Notice a relationship where you feel comfortable being honest.", "What conditions make honesty feel safer?"),
+  ChallengeDay("Plan a way to revisit a boundary that is not working.", "What could you adjust without abandoning your needs?"),
+  ChallengeDay("Practice responding to disappointment calmly.", "How can you respect another person’s feelings without assuming responsibility for them?"),
+  ChallengeDay("Review one boundary you successfully practiced.", "What helped you follow through?"),
+  ChallengeDay("Create a plan for a recurring situation that tests your boundaries.", "What reminder or support would help?"),
+  ChallengeDay("Write a letter to yourself about the boundaries you want to keep.", "What is your next small step?"),
+];
+
+String publishedChallengeMonth(DateTime date) =>
+    date.isBefore(DateTime(2027, 1, 1)) ? '2026-12' : '2027-01';
+
 class DecemberChallengeScreen extends StatefulWidget {
-  const DecemberChallengeScreen({super.key, this.membershipVerifier, this.firestore, this.uid});
+  const DecemberChallengeScreen({super.key, this.membershipVerifier, this.firestore, this.uid, this.month = '2026-12'});
+  final String month;
   final Future<bool> Function()? membershipVerifier;
   final FirebaseFirestore? firestore;
   final String? uid;
@@ -49,10 +76,15 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
   int _selected = 1;
   bool _checking = true, _member = false, _saving = false, _preview = false, _journey = false;
   String? _error;
+  bool get january => widget.month == '2027-01';
+  List<ChallengeDay> get activities => january ? januaryChallenge : decemberChallenge;
+  String get challengeTitle => january ? '20 Days of Building Boundaries' : '20 Days of Choosing Yourself';
+  String get monthName => january ? 'January' : 'December';
+  List<String> get themes => january ? const ['Notice your needs', 'Protect your time', 'Speak clearly', 'Practice consistently'] : _themes;
   DocumentReference<Map<String, dynamic>> _day(int day) =>
       (widget.firestore ?? FirebaseFirestore.instance).collection('users')
           .doc(widget.uid ?? FirebaseAuth.instance.currentUser!.uid)
-          .collection('monthlyChallenges').doc('2026-12')
+          .collection('monthlyChallenges').doc(widget.month)
           .collection('days').doc(day.toString().padLeft(2, '0'));
 
   @override
@@ -129,11 +161,11 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
     decoration: BoxDecoration(
       gradient: const LinearGradient(colors: [Color(0xFFFFF1D5), cream, Color(0xFFE8EAD7)]),
       border: Border.all(color: gold), borderRadius: BorderRadius.circular(24)),
-    child: const Column(children: [
-      Icon(Icons.auto_stories_outlined, size: 35, color: green),
-      Text('20 Days of Choosing Yourself', textAlign: TextAlign.center,
-        style: TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: 28, color: green)),
-      Text('Four weeks · five action days · two rest days each week',
+    child: Column(children: [
+      const Icon(Icons.auto_stories_outlined, size: 35, color: green),
+      Text(challengeTitle, textAlign: TextAlign.center,
+        style: const TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: 28, color: green)),
+      const Text('Four weeks · five action days · two rest days each week',
         textAlign: TextAlign.center, style: TextStyle(color: green)),
     ]));
   Widget _progress(int count) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -176,14 +208,14 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: gold)),
       child: Padding(padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Week '+(week+1).toString()+' · '+_themes[week],
+          Text('Week '+(week+1).toString()+' · '+themes[week],
             style: const TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: 23, color: green)),
           const SizedBox(height: 12), _days(week, enabled: enabled),
           const SizedBox(height: 10),
           const Text('☾  Two rest days · Pause and recharge', style: TextStyle(color: green)),
         ]))),
-    if (!enabled) const Padding(padding: EdgeInsets.all(16),
-      child: Text('Preview only · Activities and private journaling open for Village Plus members December 1.',
+    if (!enabled) Padding(padding: const EdgeInsets.all(16),
+      child: Text('Preview only · Activities and private journaling open for Village Plus members $monthName 1.',
         textAlign: TextAlign.center)),
     if (!enabled) Center(child: VillagePlusJoinButton(onReturn: _initialize)),
     if (enabled) FilledButton(onPressed: () => setState(() => _journey = false),
@@ -194,7 +226,7 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
     Align(alignment: Alignment.centerRight, child: TextButton.icon(
       onPressed: () => setState(() => _journey = true),
       icon: const Icon(Icons.grid_view_outlined), label: const Text('View full journey'))),
-    Text('Week '+((_selected-1) ~/ 5 + 1).toString()+' · '+_themes[(_selected-1) ~/ 5],
+    Text('Week '+((_selected-1) ~/ 5 + 1).toString()+' · '+themes[(_selected-1) ~/ 5],
       style: const TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: 23, color: green)),
     const SizedBox(height: 8), _days((_selected-1) ~/ 5), const SizedBox(height: 18),
     Container(padding: const EdgeInsets.all(20),
@@ -204,14 +236,14 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
         Text('DAY $_selected', textAlign: TextAlign.center,
           style: const TextStyle(color: green, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
-        Text(_themes[(_selected-1) ~/ 5], textAlign: TextAlign.center,
+        Text(themes[(_selected-1) ~/ 5], textAlign: TextAlign.center,
           style: const TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: 28, color: green)),
         const SizedBox(height: 20),
         const Text('ACTION', style: TextStyle(color: green, fontWeight: FontWeight.bold)),
-        Text(decemberChallenge[_selected-1].action, style: const TextStyle(fontSize: 17)),
+        Text(activities[_selected-1].action, style: const TextStyle(fontSize: 17)),
         const SizedBox(height: 16),
         const Text('REFLECT', style: TextStyle(color: green, fontWeight: FontWeight.bold)),
-        Text(decemberChallenge[_selected-1].prompt, style: const TextStyle(fontSize: 17)),
+        Text(activities[_selected-1].prompt, style: const TextStyle(fontSize: 17)),
         const SizedBox(height: 20),
         TextField(key: ValueKey('december-journal-$_selected'), controller: _journal,
           minLines: 12, maxLines: null, maxLength: 20000,
@@ -236,7 +268,7 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
       : !_member && !_preview ? Center(child: Padding(padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           _cover(), const SizedBox(height: 20),
-          const Text('December challenge · Village Plus exclusive', textAlign: TextAlign.center),
+          Text('$monthName challenge · Village Plus exclusive', textAlign: TextAlign.center),
           const SizedBox(height: 14),
           FilledButton.icon(key: const ValueKey('december-preview-button'),
             onPressed: () => setState(() { _preview = true; _journey = true; }),
@@ -247,7 +279,10 @@ class _DecemberChallengeScreenState extends State<DecemberChallengeScreen> {
         ])))
       : _journey ? _journeyView(count, _member) : _journalView(count);
     return Scaffold(backgroundColor: cream,
-      appBar: AppBar(title: const Text('Monthly Challenge'), backgroundColor: cream),
+      appBar: AppBar(title: const Text('Monthly Challenge'), backgroundColor: cream,
+        actions: [if (january) TextButton(onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const DecemberChallengeScreen(month: '2026-12'))),
+          child: const Text('December archive'))]),
       body: SafeArea(child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 850), child: content))));
   }

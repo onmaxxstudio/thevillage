@@ -2,6 +2,9 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function signedIn() { return request.auth != null; }
+    function accountUnlocked() {
+      return signedIn() && !firestore.exists(/databases/(default)/documents/account_deletion_locks/$(request.auth.uid));
+    }
     function isAdmin() {
       return signedIn() &&
         firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid)) &&
@@ -9,8 +12,8 @@ service firebase.storage {
     }
 
     match /profile_photos/{uid}/{fileName} {
-      allow read: if signedIn();
-      allow delete: if signedIn() && uid == request.auth.uid;
+      allow read: if accountUnlocked();
+      allow delete: if accountUnlocked() && uid == request.auth.uid;
       allow create, update: if false;
     }
 
@@ -23,8 +26,8 @@ service firebase.storage {
 
     // My Space attachments are private and addressable only by their owner.
     match /private_journals/{uid}/attachments/{fileName} {
-      allow read, delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn() && request.auth.uid == uid
+      allow read, delete: if accountUnlocked() && request.auth.uid == uid;
+      allow create, update: if accountUnlocked() && request.auth.uid == uid
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
     }

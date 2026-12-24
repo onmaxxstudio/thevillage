@@ -216,21 +216,22 @@ class _PrivateMessagesScreenState extends State<PrivateMessagesScreen> {
 
   Widget _conversationTile(PrivateConversation conversation) {
     final otherUid = conversation.otherUid;
+    final archived = conversation.isDeletedMember(otherUid);
     final source = conversation.sourceType == 'community'
         ? (conversation.communityName.isEmpty ? 'Community' : conversation.communityName)
         : 'Village feed';
     return FutureBuilder<String?>(
-      future: _usernames.putIfAbsent(
+      future: archived ? null : _usernames.putIfAbsent(
         otherUid,
         () => ProfileService.publicUsername(otherUid),
       ),
       builder: (context, snapshot) {
-        final name = snapshot.data ?? 'Village member';
+        final name = archived ? 'Deleted Member' : '@${snapshot.data ?? 'Village member'}';
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          leading: VillageAvatar(uid: otherUid, radius: 25),
+          leading: archived ? const CircleAvatar(child: Icon(Icons.person_off_outlined)) : VillageAvatar(uid: otherUid, radius: 25),
           title: Row(children: [
-            Expanded(child: Text('@$name', style: const TextStyle(fontWeight: FontWeight.w800, color: ink))),
+            Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w800, color: ink))),
             Text(_time(conversation.updatedAt), style: const TextStyle(fontSize: 11, color: Color(0xFF777D75))),
           ]),
           subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -238,7 +239,7 @@ class _PrivateMessagesScreenState extends State<PrivateMessagesScreen> {
             Text(conversation.lastMessage.isEmpty ? conversation.data['contextExcerpt'] as String? ?? 'Private conversation started' : conversation.lastMessage, maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 6),
             Wrap(spacing: 6, children: [
-              _badge(Icons.lock_outline_rounded, 'Private', const Color(0xFFE9EEE4)),
+              _badge(Icons.lock_outline_rounded, archived ? 'History only' : 'Private', const Color(0xFFE9EEE4)),
               _badge(Icons.forum_outlined, source, const Color(0xFFF5EBDD)),
               if (conversation.unreadForMe)
                 const Icon(Icons.circle, size: 9, color: Color(0xFFB78943)),
@@ -249,7 +250,7 @@ class _PrivateMessagesScreenState extends State<PrivateMessagesScreen> {
             builder: (_) => PrivateChatScreen(
               conversationId: conversation.id,
               otherUid: otherUid,
-              contextExcerpt: conversation.data['contextExcerpt'] as String? ?? '',
+              contextExcerpt: archived ? '' : (conversation.data['contextExcerpt'] as String? ?? ''),
               sourceLabel: source,
             ),
           )),
@@ -291,6 +292,9 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final controller = TextEditingController();
   final scrollController = ScrollController();
   bool sending = false;
+  late final conversationStream = service.watchConversation(widget.conversationId);
+  late final messageStream = service.watchMessages(widget.conversationId);
+  late final nameFuture = ProfileService.publicUsername(widget.otherUid);
 
   @override
   void dispose() {
@@ -314,23 +318,29 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => StreamBuilder<PrivateConversation?>(
+      stream: conversationStream,
+      builder: (context, conversationSnapshot) {
+        final conversation = conversationSnapshot.data;
+        final archived = conversation?.isDeletedMember(widget.otherUid) ?? false;
+        final canSend = conversation != null && !archived && !conversationSnapshot.hasError;
+        return Scaffold(
         backgroundColor: cream,
         appBar: AppBar(
           backgroundColor: cream,
           foregroundColor: ink,
           elevation: 0,
           title: FutureBuilder<String?>(
-            future: ProfileService.publicUsername(widget.otherUid),
+            future: archived ? null : nameFuture,
             builder: (context, snapshot) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(snapshot.data == null ? 'Private chat' : '@${snapshot.data}', style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800)),
-              const Text('Private conversation', style: TextStyle(fontSize: 10, color: Color(0xFF667066))),
+              Text(archived ? 'Deleted Member' : (snapshot.data == null ? 'Private chat' : '@${snapshot.data}'), style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800)),
+              Text(archived ? 'Conversation history only' : 'Private conversation', style: const TextStyle(fontSize: 10, color: Color(0xFF667066))),
             ]),
           ),
           actions: const [Padding(padding: EdgeInsets.only(right: 16), child: Icon(Icons.lock_outline_rounded, color: sage, size: 20))],
         ),
         body: Column(children: [
-          if (widget.contextExcerpt.isNotEmpty)
+          if (canSend && widget.contextExcerpt.isNotEmpty)
             Container(
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               padding: const EdgeInsets.all(12),
@@ -343,7 +353,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
             ),
           Expanded(
             child: StreamBuilder<List<PrivateChatMessage>>(
-              stream: service.watchMessages(widget.conversationId),
+              stream: messageStream,
               builder: (context, snapshot) {
                 if (snapshot.hasError) return const Center(child: Text('This private chat is unavailable.'));
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator(color: sage));
@@ -351,7 +361,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                 if (messages.isNotEmpty) {
                   service.markRead(widget.conversationId);
                 }
-                if (messages.isEmpty) return const Center(child: Text('Say hello to start the conversation.'));
+                if (messages.isEmpty) return Center(child: Text(archived ? 'No messages in this conversation.' : 'Say hello to start the conversation.'));
                 return ListView.builder(
                   reverse: true,
                   controller: scrollController,
@@ -375,7 +385,9 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
               },
             ),
           ),
-          SafeArea(
+          if (archived)
+            const SafeArea(top: false, child: Padding(padding: EdgeInsets.all(16), child: Text('This account was deleted. Messages are read-only.')))
+          else if (canSend) SafeArea(
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -388,4 +400,6 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
           ),
         ]),
       );
+      },
+    );
 }

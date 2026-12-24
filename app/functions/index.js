@@ -3,6 +3,7 @@ const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { defineSecret, defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const Stripe = require('stripe');
+const { reserveVillagePlusCheckout } = require('./deletion-lock');
 admin.initializeApp();
 const db = admin.firestore();
 const stripeSecret = defineSecret('STRIPE_SECRET_KEY');
@@ -47,7 +48,7 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   const user=await admin.auth().getUser(uid);
   if(!user.email) throw new HttpsError('failed-precondition','An email address is required for billing.');
   const ref=db.collection('village_plus_memberships').doc(uid);
-  const current=await ref.get();
+  let current=await ref.get();
   if(current.exists && ['active','trialing'].includes(current.get('status')))
     throw new HttpsError('already-exists','Membership is already active.');
   const stripe=stripeClient();
@@ -55,6 +56,17 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   if(price.livemode !== billingIsLive() || !price.active || price.currency !== 'usd' || price.unit_amount !== 499 ||
       price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1)
     throw new HttpsError('failed-precondition','The configured Village Plus price must be $4.99 per month.');
+  // Reserve eligibility before Stripe creates a customer or checkout session.
+  try {
+    current = await reserveVillagePlusCheckout({db, uid});
+  } catch (error) {
+    if (error.code === 'deletion-in-progress') {
+      throw new HttpsError('failed-precondition', error.message);
+    }
+    throw error;
+  }
+  if(current.exists && ['active','trialing'].includes(current.get('status')))
+    throw new HttpsError('already-exists','Membership is already active.');
   let customerId=current.exists ? current.get('stripeCustomerId') : null;
   if(!customerId){
     const customer=await stripe.customers.create(
@@ -192,7 +204,7 @@ exports.stripeVillagePlusWebhook=onRequest({region:'us-east1',secrets:[stripeSec
   }
 });
 
-const {requestUsernameReset, sendResetEmail} = require('./username-password-reset');
+const {selectResetApiKey, requestUsernameReset, sendResetEmail} = require('./username-password-reset');
 
 // Public web API key from this project's Firebase web configuration.
 const authWebApiKey = 'AIzaSyAjXDKTYTMssHLilY8lPIYEniRtVixtXJ0';
@@ -200,7 +212,8 @@ exports.requestUsernamePasswordReset = onCall({
   region: 'us-east1', maxInstances: 10,
 }, async request => {
   const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
-  if (project !== productionProject) {
+  const apiKey = selectResetApiKey(project, authWebApiKey, process.env.VILLAGE_SANDBOX_AUTH_WEB_API_KEY);
+  if (!apiKey) {
     throw new HttpsError('unavailable', 'Account recovery is unavailable.');
   }
   const started = Date.now();
@@ -208,7 +221,7 @@ exports.requestUsernamePasswordReset = onCall({
     await requestUsernameReset({
       username: request.data?.username,
       ip: request.rawRequest.ip,
-      db, auth: admin.auth(), apiKey: authWebApiKey, send: sendResetEmail,
+      db, auth: admin.auth(), apiKey, send: sendResetEmail,
     });
   } catch (error) {
     // Never log the username, email, reset link, or request body.
@@ -217,4 +230,33 @@ exports.requestUsernamePasswordReset = onCall({
   // Keep the response generic and reduce simple account-existence timing leaks.
   await new Promise(resolve => setTimeout(resolve, Math.max(0, 1000 - (Date.now() - started))));
   return {accepted: true};
+});
+
+const {assertRecentAuth, exportAccountData, requestAccountDeletion} = require('./account-privacy');
+
+exports.exportPrivateAccountData = onCall({region:'us-east1', timeoutSeconds:120, maxInstances:5}, async request => {
+  if (!request.auth) throw new HttpsError('unauthenticated','Sign in first.');
+  try {
+    return await exportAccountData({db,uid:request.auth.uid});
+  } catch (error) {
+    if (error.code === 'export-limit') throw new HttpsError('resource-exhausted', error.message);
+    console.error('Account export failed', error.code || error.name);
+    throw new HttpsError('unavailable','Could not export your information. Try again or contact support.');
+  }
+});
+
+// Support-assisted beta requests only. Never expose the experimental
+// destructive helper until concurrent writes, billing and anonymization are solved.
+exports.requestAccountDeletion = onCall({region:'us-east1', maxInstances:5}, async request => {
+  if (!request.auth) throw new HttpsError('unauthenticated','Sign in first.');
+  if (!assertRecentAuth(request.auth)) throw new HttpsError('failed-precondition','Please reauthenticate before requesting deletion.', {reason:'requires-recent-login'});
+  const uid = request.auth.uid;
+  if (uid === founderUid) throw new HttpsError('failed-precondition','Founder account deletion requires support.');
+  try {
+    return await requestAccountDeletion({db,uid});
+  } catch (error) {
+    if (error.code === 'account-review') throw new HttpsError('failed-precondition',error.message);
+    console.error('Account deletion request failed', error.code || error.name);
+    throw new HttpsError('unavailable','Could not request deletion. Try again or contact support.');
+  }
 });

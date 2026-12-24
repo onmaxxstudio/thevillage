@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/auth_service.dart';
 import 'village_promise_screen.dart';
+import 'legal_screen.dart';
 
 class EmailSignUpScreen extends StatefulWidget {
   const EmailSignUpScreen({super.key, this.authService});
@@ -99,11 +100,13 @@ class _EmailSignUpScreenState extends State<EmailSignUpScreen> {
                     _EmailSignUpHeader(
                       onBack: () => Navigator.of(context).pop(),
                     ),
-                    Image.asset(
-                      'assets/images/email_signup_hero.jpg',
-                      width: double.infinity,
-                      fit: BoxFit.fitWidth,
-                      filterQuality: FilterQuality.high,
+                    AspectRatio(
+                      aspectRatio: 550 / 285,
+                      child: Image.asset(
+                        'assets/images/email_signup_hero.jpg',
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -195,7 +198,9 @@ class _EmailSignUpScreenState extends State<EmailSignUpScreen> {
                                 ? 'Passwords do not match'
                                 : null,
                           ),
-                          const SizedBox(height: 26),
+                          const SizedBox(height: 12),
+                          const PreRegistrationLegalLinks(),
+                          const SizedBox(height: 12),
                           SizedBox(
                             height: 56,
                             child: FilledButton(

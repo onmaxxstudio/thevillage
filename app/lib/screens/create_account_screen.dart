@@ -7,6 +7,7 @@ import '../widgets/auth_attempt_state.dart';
 import 'email_sign_up_screen.dart';
 import 'sign_in_screen.dart';
 import 'village_promise_screen.dart';
+import 'legal_screen.dart';
 
 class CreateAccountScreen extends StatelessWidget {
   const CreateAccountScreen({super.key});
@@ -315,10 +316,12 @@ class _AccountCardState extends State<_AccountCard>
               color: CreateAccountScreen._ink,
             ),
           ),
-          const SizedBox(height: 19),
+          const SizedBox(height: 8),
+          const PreRegistrationLegalLinks(),
+          const SizedBox(height: 8),
           _AuthButton(
             icon: const Icon(Icons.apple, size: 26),
-            label: 'Continue with Apple',
+            label: 'Apple · not available yet',
             onPressed: loading
                 ? null
                 : () => _showAppleUnavailable(),

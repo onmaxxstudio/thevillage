@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'create_account_screen.dart';
 import 'sign_in_screen.dart';
+import 'legal_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -91,6 +92,7 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 22),
                           const _PrivacyMessage(),
+                          const PreRegistrationLegalLinks(),
                         ],
                       ),
                     ),
@@ -386,7 +388,7 @@ class _PrivacyMessage extends StatelessWidget {
         const SizedBox(width: 8),
         Flexible(
           child: Text(
-            "Your privacy matters. You're in a safe place.",
+            "Your privacy matters. Learn how we protect your information.",
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               color: WelcomeScreen._muted,
