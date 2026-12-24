@@ -94,3 +94,85 @@ test('support only changes one reply and cannot be repeated', async () => {
   await assertFails(updateDoc(ref, { replyMutationIndex: 0,
     replies: [{ ...original, supportTokens: [token, token], supportCount: 2 }] }));
 });
+
+
+// Ownership receipts are created with the actual post, never independently.
+function villagePost(author, authorUid) {
+  return {
+    question: 'A synthetic community discussion',
+    category: 'Relationships', audience: 'The Village', author,
+    ...(authorUid ? {authorUid} : {}),
+    createdAt: Timestamp.now(), needsSupport: false,
+    supportIntent: 'Perspective', followUpStatus: 'Open',
+    supportCount: 0, replies: [],
+  };
+}
+function newPostBatch(db, id, uid, post) {
+  const { writeBatch } = require('firebase/firestore');
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'village_posts/' + id), post);
+  batch.set(doc(db, 'village_post_owners/' + id), {
+    uid, createdAt: serverTimestamp(),
+  });
+  return batch;
+}
+
+test('named posts and owner receipts must be created together by the author', async () => {
+  const alice = env.authenticatedContext('alice').firestore();
+  const bob = env.authenticatedContext('bob').firestore();
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'anonymous_identities/alice'), {name:'KindOak21'});
+    await setDoc(doc(ctx.firestore(), 'anonymous_identities/bob'), {name:'CalmSky32'});
+  });
+  await assertFails(setDoc(doc(alice, 'village_posts/unpaired'), villagePost('@alice','alice')));
+  await assertFails(setDoc(doc(alice, 'village_post_owners/unpaired'), {uid:'alice', createdAt:serverTimestamp()}));
+  await assertFails(newPostBatch(bob, 'spoofed', 'bob', villagePost('@alice','alice')).commit());
+  await assertSucceeds(newPostBatch(alice, 'paired', 'alice', villagePost('@alice','alice')).commit());
+  const {updateDoc, deleteDoc, writeBatch} = require('firebase/firestore');
+  await assertSucceeds(updateDoc(doc(alice,'village_posts/paired'),{question:'A revised synthetic discussion'}));
+  await assertFails(deleteDoc(doc(alice,'village_post_owners/paired')));
+  await assertFails(deleteDoc(doc(bob,'village_posts/paired')));
+  const remove = writeBatch(alice);
+  remove.delete(doc(alice,'village_posts/paired'));
+  remove.delete(doc(alice,'village_post_owners/paired'));
+  await assertSucceeds(remove.commit());
+});
+
+test('another member cannot claim a post whose owner receipt is missing', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(),'village_posts/existing'),villagePost('@alice','alice'));
+  });
+  const bob = env.authenticatedContext('bob').firestore();
+  await assertFails(setDoc(doc(bob,'village_post_owners/existing'),{uid:'bob',createdAt:serverTimestamp()}));
+});
+
+test('a mismatched existing receipt cannot authorize edits or deletion', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(),'village_posts/mismatch'),villagePost('@alice','alice'));
+    await setDoc(doc(ctx.firestore(),'village_post_owners/mismatch'),{uid:'bob',createdAt:Timestamp.now()});
+  });
+  const bob = env.authenticatedContext('bob').firestore();
+  const {updateDoc, deleteDoc} = require('firebase/firestore');
+  await assertFails(updateDoc(doc(bob,'village_posts/mismatch'),{question:'A changed synthetic discussion'}));
+  await assertFails(deleteDoc(doc(bob,'village_posts/mismatch')));
+});
+
+test('anonymous posting works for the assigned identity and retains legacy author access', async () => {
+  const legacy='Neighbor-0123456789abcdef0123456789abcdef';
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db=ctx.firestore();
+    await setDoc(doc(db,'anonymous_identities/alice'),{name:legacy,displayName:'KindOak21'});
+    await setDoc(doc(db,'anonymous_identities/bob'),{name:'CalmSky32'});
+    await setDoc(doc(db,'village_posts/legacy'),villagePost(legacy));
+    await setDoc(doc(db,'village_post_owners/legacy'),{uid:'alice',createdAt:Timestamp.now()});
+    await setDoc(doc(db,'village_posts/wrong'),villagePost('KindOak21'));
+    await setDoc(doc(db,'village_post_owners/wrong'),{uid:'bob',createdAt:Timestamp.now()});
+  });
+  const alice=env.authenticatedContext('alice').firestore();
+  const bob=env.authenticatedContext('bob').firestore();
+  const {updateDoc, deleteDoc}=require('firebase/firestore');
+  await assertSucceeds(newPostBatch(alice,'anonymous','alice',villagePost('KindOak21')).commit());
+  await assertFails(newPostBatch(bob,'impersonation','bob',villagePost('KindOak21')).commit());
+  await assertSucceeds(updateDoc(doc(alice,'village_posts/legacy'),{question:'A revised legacy discussion'}));
+  await assertFails(deleteDoc(doc(bob,'village_posts/wrong')));
+});
