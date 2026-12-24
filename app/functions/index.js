@@ -218,3 +218,17 @@ exports.requestUsernamePasswordReset = onCall({
   await new Promise(resolve => setTimeout(resolve, Math.max(0, 1000 - (Date.now() - started))));
   return {accepted: true};
 });
+
+const {exportAccountData} = require('./account-export');
+
+exports.exportPrivateAccountData = onCall({region:'us-east1', timeoutSeconds:120, maxInstances:5}, async request => {
+  if (!request.auth) throw new HttpsError('unauthenticated','Sign in first.');
+  try {
+    return await exportAccountData({db,uid:request.auth.uid});
+  } catch (error) {
+    if (error.code === 'export-limit') throw new HttpsError('resource-exhausted', error.message);
+    console.error('Account export failed', error.code || error.name);
+    throw new HttpsError('unavailable','Could not export your information. Try again or contact support.');
+  }
+});
+
