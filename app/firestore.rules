@@ -15,6 +15,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Identity and audit records are server-only, including for app admins.
+    match /deleted_member_moderation_identities/{document=**} {
+      allow read, write: if false;
+    }
+    match /moderation_identity_access_events/{document=**} {
+      allow read, write: if false;
+    }
+
     function isSelf(uid) {
       return signedIn() && request.auth.uid == uid;
     }
