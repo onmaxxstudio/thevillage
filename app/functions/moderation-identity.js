@@ -2,10 +2,10 @@
 
 const {PROTECTED_FOUNDER_UID}=require('./deletion-lock');
 const {randomUUID}=require('node:crypto');
+const {IDENTITY_RETENTION_DAYS,identityExpiry}=require('./moderation-retention');
 
 const IDENTITY_COLLECTION='deleted_member_moderation_identities';
 const AUDIT_COLLECTION='moderation_identity_access_events';
-const DAY_MS=86400000;
 const validId=value=>typeof value==='string'&&value.length>0&&value.length<=128&&!value.includes('/');
 const validDate=value=>value instanceof Date&&Number.isFinite(value.getTime());
 const asDate=value=>value instanceof Date?value:value?.toDate?.();
@@ -13,8 +13,8 @@ const validUsername=value=>typeof value==='string'&&/^[A-Za-z0-9_]{3,20}$/.test(
 
 function requiredRetention(days){
   // Explicit deployment configuration required. No indefinite fallback.
-  if(!Number.isInteger(days)||days<1||days>3650)
-    throw Error('Moderation identity retention is not configured');
+  if(days!==IDENTITY_RETENTION_DAYS)
+    throw Error('Moderation identity retention must match the approved 365-day policy');
   return days;
 }
 function authRecord(user,uid){
@@ -68,7 +68,7 @@ async function captureModerationIdentity({db,auth,uid,operationId,attemptId,
     tx.create(ref(IDENTITY_COLLECTION),{
       schemaVersion:1,uid,operationId,registeredEmail:identity.email,username,
       createdAt:identity.createdAt,capturedAt:now,
-      expiresAt:new Date(now.getTime()+retentionDays*DAY_MS),
+      expiresAt:identityExpiry(now),
       status:'deletion_in_progress'
     });
     return {captured:true,existing:false};
