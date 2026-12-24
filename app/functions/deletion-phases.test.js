@@ -6,6 +6,7 @@ function fixture(seed={}) {
   const data=new Map(Object.entries({
     'account_deletion_requests/alice':{status:'processing'},
     'account_deletion_locks/alice':{operationId:'op'},
+    'deleted_member_moderation_identities/alice':{uid:'alice',operationId:'op',status:'deletion_in_progress',registeredEmail:'alice@example.com',createdAt:new Date('2026-01-01')},
     ...seed,
   }));
   const events=[];let tail=Promise.resolve();
@@ -22,8 +23,13 @@ function fixture(seed={}) {
   const operations=Object.fromEntries(PHASES.map(phase=>[phase,async({assertClaim})=>{
     await assertClaim();events.push(phase);
   }]));
+  let user={uid:'alice',email:'alice@example.com',metadata:{creationTime:'2026-01-01'}};
+  const auth={getUser:async()=>{if(user)return user;throw Object.assign(Error('Missing'),{code:'auth/user-not-found'});}};
+  const original=operations.deleteAuthentication;
+  operations.deleteAuthentication=async args=>{await original(args);user=null;};
   let n=0;
-  return {data,events,operations,step:()=>runDeletionStep({db,uid:'alice',operationId:'op',attemptId:'a'+(++n),operations})};
+  return {data,events,operations,getUser:()=>user,setUser:value=>{user=value;},
+    step:()=>runDeletionStep({db,auth,uid:'alice',operationId:'op',attemptId:'a'+(++n),operations,now:()=>new Date('2026-12-24')})};
 }
 test('runs required phases in order and only completes after authentication deletion',async()=>{
   const f=fixture();
@@ -71,4 +77,42 @@ test('an incomplete or held worker cannot bypass protection',async()=>{
   assert.deepEqual(await f.step(),{status:'busy'});
   const incomplete=fixture();delete incomplete.operations.verifyCleanup;
   await assert.rejects(incomplete.step(),/incomplete/);
+});
+
+
+test('completion finalizes identity retention only after verified Auth removal',async()=>{
+  const f=fixture();for(let i=0;i<PHASES.length;i++)await f.step();
+  const identity=f.data.get('deleted_member_moderation_identities/alice');
+  assert.equal(identity.status,'deleted');
+  assert.equal(identity.deletedAt.toISOString(),'2026-12-24T00:00:00.000Z');
+  assert.equal(identity.expiresAt.toISOString(),'2027-12-24T00:00:00.000Z');
+  assert.equal(f.getUser(),null);
+});
+test('missing archive or changed Auth identity blocks destructive final phase',async()=>{
+  for(const change of [f=>f.data.delete('deleted_member_moderation_identities/alice'),
+    f=>f.getUser().email='other@example.com',f=>f.setUser(null)]){
+    const f=fixture();for(let i=0;i<5;i++)await f.step();change(f);
+    await assert.rejects(f.step());
+    assert.equal(f.events.includes('deleteAuthentication'),false);
+    assert.equal(f.data.get('account_deletion_requests/alice').status,'processing');
+  }
+});
+test('a no-op Auth deletion cannot report success; retry works after actual removal',async()=>{
+  const f=fixture();for(let i=0;i<5;i++)await f.step();
+  const original=f.operations.deleteAuthentication;f.operations.deleteAuthentication=async()=>{};
+  await assert.rejects(f.step(),/not been verified/);
+  assert.equal(f.data.get('account_deletion_requests/alice').status,'processing');
+  f.operations.deleteAuthentication=original;await f.step();
+  assert.equal(f.data.get('account_deletion_requests/alice').status,'completed');
+});
+test('retry after Auth removal and a transient failure uses the durable authorization marker',async()=>{
+  const f=fixture();for(let i=0;i<5;i++)await f.step();
+  const original=f.operations.deleteAuthentication;
+  f.operations.deleteAuthentication=async args=>{await original(args);throw Error('Transient provider failure');};
+  await assert.rejects(f.step(),/Transient/);
+  assert.equal(f.getUser(),null);
+  assert.equal(f.data.get('account_deletion_requests/alice').status,'processing');
+  f.operations.deleteAuthentication=async()=>{};
+  await f.step();
+  assert.equal(f.data.get('account_deletion_requests/alice').status,'completed');
 });
