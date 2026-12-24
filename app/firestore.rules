@@ -31,10 +31,25 @@ service cloud.firestore {
         value.matches('^[A-Za-z0-9_]+$');
     }
 
+    // A client-writable owner receipt alone is not proof of authorship.
+    // Named posts bind to their actual creator; anonymous posts bind to the
+    // member's immutable current or legacy assigned anonymous identity.
+    function postMatchesMember(post, uid) {
+      return post.get('authorUid', '') == uid ||
+        (!post.keys().hasAny(['authorUid']) &&
+          post.get('author', '') != '' && post.get('author', '') != 'Deleted Member' &&
+          existsAfter(/databases/$(database)/documents/anonymous_identities/$(uid)) &&
+          (
+            post.get('author', '') == getAfter(/databases/$(database)/documents/anonymous_identities/$(uid)).data.name ||
+            post.get('author', '') == getAfter(/databases/$(database)/documents/anonymous_identities/$(uid)).data.get('displayName', '')
+          ));
+    }
+
     function ownsPost(postId) {
       return signedIn() &&
         get(/databases/$(database)/documents/village_post_owners/$(postId))
-          .data.uid == request.auth.uid;
+          .data.uid == request.auth.uid &&
+        postMatchesMember(resource.data, request.auth.uid);
     }
 
     function membersAllowMessages(firstUid, secondUid) {
@@ -493,6 +508,8 @@ service cloud.firestore {
       allow read: if signedIn();
 
       allow create: if signedIn() &&
+        !exists(/databases/$(database)/documents/village_post_owners/$(postId)) &&
+        getAfter(/databases/$(database)/documents/village_post_owners/$(postId)).data.uid == request.auth.uid &&
         request.resource.data.keys().hasOnly([
           'question',
           'category',
@@ -599,14 +616,21 @@ service cloud.firestore {
     }
 
     match /village_post_owners/{postId} {
+      // Only a new post and its matching receipt may be created together.
+      // A member cannot claim a post that is already in the community.
       allow create: if signedIn() &&
         request.resource.data.keys().hasOnly(['uid', 'createdAt']) &&
-        request.resource.data.uid == request.auth.uid;
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        !exists(/databases/$(database)/documents/village_posts/$(postId)) &&
+        existsAfter(/databases/$(database)/documents/village_posts/$(postId)) &&
+        postMatchesMember(getAfter(/databases/$(database)/documents/village_posts/$(postId)).data, request.auth.uid);
       allow get, list: if signedIn() &&
         resource.data.uid == request.auth.uid;
       allow update: if false;
       allow delete: if signedIn() &&
-        resource.data.uid == request.auth.uid;
+        resource.data.uid == request.auth.uid &&
+        !existsAfter(/databases/$(database)/documents/village_posts/$(postId));
     }
 
     match /circle_requests/{recipientUid}/incoming/{senderUid} {
