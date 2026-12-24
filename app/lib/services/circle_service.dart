@@ -474,6 +474,26 @@ class CircleService {
     }
   }
 
+  // Only acknowledge messages present in the open chat's snapshot. A delayed
+  // query of all unread messages can acknowledge a new message after the
+  // sheet has already closed, hiding its unread indicator.
+  Future<void> markDisplayedMessagesRead(
+      String otherUid, Iterable<CircleMessage> displayed) async {
+    final uid = _user.uid;
+    final ids = displayed
+        .where((message) => message.recipientUid == uid && message.readAt == null)
+        .map((message) => message.id).toSet().toList();
+    final messages = _firestore.collection('conversations')
+        .doc(conversationId(otherUid)).collection('messages');
+    for (var start = 0; start < ids.length; start += 100) {
+      final batch = _firestore.batch();
+      for (final id in ids.skip(start).take(100)) {
+        batch.update(messages.doc(id), {'readAt': FieldValue.serverTimestamp()});
+      }
+      await batch.commit();
+    }
+  }
+
   Future<void> markMessagesRead(String otherUid) async {
     final snapshot = await _firestore
         .collection('conversations')
