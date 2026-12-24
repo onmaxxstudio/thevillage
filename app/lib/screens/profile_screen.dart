@@ -153,7 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           backgroundColor: cream,
           title: const Text('Your data is ready'),
           content: const Text(
-            'A readable copy of your account data was copied. You can paste it into Notes, Files, or a document and save it.',
+            'A copy of your private account records was copied. It may include sensitive information. Paste it only into a secure location. Attachment files, shared conversation records and billing records can be requested through support.',
           ),
           actions: [
             FilledButton(
