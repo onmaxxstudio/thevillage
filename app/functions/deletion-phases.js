@@ -1,5 +1,9 @@
 'use strict';
 const {PROTECTED_FOUNDER_UID} = require('./deletion-lock');
+const {IDENTITY_COLLECTION}=require('./moderation-identity');
+const {identityExpiry}=require('./moderation-retention');
+const asDate=value=>value instanceof Date?value:value?.toDate?.();
+const validDate=value=>value instanceof Date&&Number.isFinite(value.getTime());
 
 // Every phase must be implemented, idempotent, and verified in the sandbox
 // before a caller is connected. No callable or trigger invokes this module.
@@ -25,6 +29,7 @@ function refs(db,uid) {
     billing:db.collection('village_plus_memberships').doc(uid),
     admin:db.collection('admins').doc(uid),
     legacyAdmin:db.collection('app_admins').doc(uid),
+    identity:db.collection(IDENTITY_COLLECTION).doc(uid),
   };
 }
 
@@ -41,9 +46,9 @@ async function checkedState(tx,r,operationId) {
 // Claim exactly one phase. A transient failure releases the claim and can
 // retry; an abruptly terminated worker leaves it held. Never auto-expire
 // a claim without a separate proof that its worker has stopped.
-async function runDeletionStep({db,uid,operationId,attemptId,operations,now=()=>new Date()}) {
+async function runDeletionStep({db,auth,uid,operationId,attemptId,operations,now=()=>new Date()}) {
   validateIdentity(uid,operationId,attemptId);
-  if (!operations || PHASES.some(name=>typeof operations[name]!=='function'))
+  if (!auth || typeof auth.getUser!=='function' || !operations || PHASES.some(name=>typeof operations[name]!=='function'))
     throw new Error('Deletion phase implementations are incomplete');
   const r=refs(db,uid);
   const claim=await db.runTransaction(async tx=>{
@@ -68,9 +73,43 @@ async function runDeletionStep({db,uid,operationId,attemptId,operations,now=()=>
           request.get('activeAttempt')!==attemptId) throw new Error('Deletion claim changed');
     });
   }
+  async function readAuthUser() {
+    try{return await auth.getUser(uid);}
+    catch(error){if(error?.code==='auth/user-not-found')return null;throw error;}
+  }
+  function checkIdentity(identity){
+    if(!identity.exists||identity.get('uid')!==uid||identity.get('operationId')!==operationId||
+       identity.get('status')!=='deletion_in_progress'||!validDate(asDate(identity.get('createdAt'))))
+      throw Error('Verified moderation identity required before authentication removal');
+  }
   try {
     await assertClaim();
+    if(phase==='deleteAuthentication'){
+      // Require the previous verified checkpoint, a captured identity, and
+      // a durable authorization marker before treating a missing Auth user
+      // as a recoverable retry. Provider errors are not treated as absence.
+      const user=await readAuthUser();
+      await db.runTransaction(async tx=>{
+        const {request,status}=await checkedState(tx,r,operationId);
+        const identity=await tx.get(r.identity);
+        if(status!=='processing'||request.get('phaseCursor')!==claim.cursor||
+           request.get('activeAttempt')!==attemptId||request.get('lastCompletedPhase')!=='verifyCleanup')
+          throw Error('Cleanup verification checkpoint required');
+        checkIdentity(identity);
+        if(user){
+          const created=new Date(user.metadata?.creationTime);
+          if(user.uid!==uid||!validDate(created)||created.getTime()!==asDate(identity.get('createdAt')).getTime()||
+             (user.email??null)!==identity.get('registeredEmail'))
+            throw Error('Account identity changed before authentication removal');
+        }else if(!validDate(asDate(request.get('authRemovalAuthorizedAt'))))
+          throw Error('Authentication missing before authorized removal');
+        if(!request.get('authRemovalAuthorizedAt'))tx.update(r.request,{authRemovalAuthorizedAt:now()});
+      });
+      await assertClaim();
+    }
     await operations[phase]({uid,operationId,attemptId,assertClaim});
+    if(phase==='deleteAuthentication'&&await readAuthUser()!==null)
+      throw Error('Authentication removal has not been verified');
   } catch(error) {
     // No error text is stored: provider errors can contain private data.
     // Only the matching attempt may release the claim.
@@ -90,12 +129,23 @@ async function runDeletionStep({db,uid,operationId,attemptId,operations,now=()=>
         request.get('activeAttempt')!==attemptId) throw new Error('Deletion claim changed before checkpoint');
     const next=claim.cursor+1;
     const completed=next===PHASES.length;
+    let completedFields={};
+    if(completed){
+      const identity=await tx.get(r.identity);
+      checkIdentity(identity);
+      const completedAt=now();
+      if(!validDate(completedAt))throw Error('Invalid completion timestamp');
+      // Identity expiry begins at the same instant as the completed request.
+      // Per-content attribution expiry reconciliation is a separate gate.
+      tx.update(r.identity,{status:'deleted',deletedAt:completedAt,expiresAt:identityExpiry(completedAt)});
+      completedFields={status:'completed',completedAt};
+    }
     tx.update(r.request,{
-      phaseCursor:next,activeAttempt:null,lastCompletedPhase:phase,
-      ...(completed?{status:'completed',completedAt:now()}:{})
+      phaseCursor:next,activeAttempt:null,lastCompletedPhase:phase,...completedFields
     });
     // Keep account_deletion_locks/{uid} as a stale-token tombstone.
     return {status:completed?'completed':'processing',phase,nextPhase:completed?null:PHASES[next]};
   });
 }
 module.exports={PHASES,runDeletionStep};
+
