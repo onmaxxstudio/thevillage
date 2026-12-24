@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -83,6 +85,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
       MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
       (route) => false,
     );
+  }
+
+  bool billingLoading = false;
+
+  Future<void> manageBilling() async {
+    if (billingLoading) return;
+    setState(() => billingLoading = true);
+    try {
+      final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
+          .httpsCallable('createVillagePlusPortal').call();
+      final data = result.data;
+      final url = data is Map ? Uri.tryParse(data['url']?.toString() ?? '') : null;
+      if (url == null || url.scheme != 'https' || url.host != 'billing.stripe.com' ||
+          !await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        throw StateError('Billing portal could not be opened.');
+      }
+    } on FirebaseFunctionsException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.message ?? 'Could not open billing. Try again.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not open billing. Try again.')));
+    } finally {
+      if (mounted) setState(() => billingLoading = false);
+    }
   }
 
   Widget section(String title, Widget child) => Column(
@@ -202,6 +229,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       }),
                     ]),
                   ),
+                ),
+                section(
+                  'Village Plus',
+                  card(ListTile(
+                    leading: const Icon(Icons.credit_card, color: sage),
+                    title: const Text('Manage subscription'),
+                    subtitle: const Text('Review billing or cancel your membership.'),
+                    trailing: billingLoading ? const CircularProgressIndicator() : const Icon(Icons.chevron_right),
+                    onTap: billingLoading ? null : manageBilling,
+                  )),
                 ),
                 section(
                   'Privacy & legal',
