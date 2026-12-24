@@ -237,7 +237,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
             final username = request.sender.username;
             return _CircleCandidate(
               username,
-              person.displayName,
+              '@$username',
               username.isEmpty ? '?' : username[0].toUpperCase(),
               paleSage,
               request.sender.uid,
@@ -257,7 +257,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
           circleMembers = people.map((person) {
             final username = person.username;
             return _CircleMember(
-              '@$username',
+              person.displayName,
               username.isEmpty ? '?' : username[0].toUpperCase(),
               paleSage,
               person.status.isEmpty ? 'Connected' : person.status,

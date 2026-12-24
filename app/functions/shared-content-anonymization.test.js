@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {DELETED_MEMBER, anonymizeVillagePost, anonymizeCircleMember} = require('./shared-content-anonymization');
+const {DELETED_MEMBER, anonymizeVillagePost, anonymizeCircleMember, anonymizePrivateConversation} = require('./shared-content-anonymization');
 
 test('redacts a deleted member\'s name and ID, but preserves post and other replies', () => {
   const other = {id:'r2', author:'@Bob',authorUid:'bob',text:'Reply survives', supportCount:2};
@@ -62,4 +62,19 @@ test('peer Circle membership retains only routing ID and neutral display details
     photoUrl:'',status:'Account deleted',deleted:true,connectedAt:'original'});
   assert.deepEqual(anonymizeCircleMember({member:other,uid:'alice'}),{changed:false,data:other});
   assert.equal(member.username,'Alice');
+});
+
+test('private chat marker preserves peer and message routing, clears copied previews',()=>{
+  const chat={participantUids:['alice','bob'],lastMessage:'kept',lastSenderUid:'bob',
+    sourcePostExcerpt:'old copied post',contextExcerpt:'old copied reply',unreadFor:['alice','bob']};
+  const result=anonymizePrivateConversation({conversation:chat,uid:'alice'});
+  assert.deepEqual(result.data.participantUids,chat.participantUids);
+  assert.equal(result.data.lastMessage,'kept');
+  assert.deepEqual(result.data.deletedParticipantUids,['alice']);
+  assert.deepEqual(result.data.unreadFor,['bob']);
+  assert.equal(result.data.sourcePostExcerpt,'');
+  assert.equal(result.data.contextExcerpt,'');
+  assert.equal(anonymizePrivateConversation({conversation:result.data,uid:'alice'}).changed,false);
+  assert.equal(anonymizePrivateConversation({conversation:chat,uid:'other'}).changed,false);
+  assert.deepEqual(anonymizePrivateConversation({conversation:result.data,uid:'bob'}).data.deletedParticipantUids,['alice','bob']);
 });

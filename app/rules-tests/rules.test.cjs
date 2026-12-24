@@ -152,3 +152,22 @@ test('deletion locks block account access and incoming writes but preserve peer 
   await assertFails(setDoc(doc(bob,chat+'/messages/new'),{senderUid:'bob',recipientUid:'alice',text:'synthetic',createdAt:serverTimestamp(),readAt:null}));
   await assertFails(setDoc(doc(bob,'circle_requests/alice/incoming/bob'),{senderUid:'bob',recipientUid:'alice',username:'bob',photoUrl:'',createdAt:serverTimestamp()}));
 });
+
+test('archived community chat remains readable for its peer and cannot accept new messages or forged markers', async () => {
+  const alice = env.authenticatedContext('alice').firestore();
+  const bob = env.authenticatedContext('bob').firestore();
+  const chat = 'private_conversations/archive';
+  const message = chat + '/messages/old';
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db,'account_deletion_locks/alice'),{operationId:'test'});
+    await setDoc(doc(db,chat),{participantUids:['alice','bob'],deletedParticipantUids:['alice'],unreadFor:['bob']});
+    await setDoc(doc(db,message),{senderUid:'alice',text:'synthetic',createdAt:Timestamp.now()});
+  });
+  await assertSucceeds(getDoc(doc(bob,chat)));
+  await assertSucceeds(getDoc(doc(bob,message)));
+  await assertFails(getDoc(doc(alice,message)));
+  await assertFails(setDoc(doc(bob,chat+'/messages/new'),{senderUid:'bob',text:'test',createdAt:serverTimestamp()}));
+  await assertFails(setDoc(doc(bob,chat),{deletedParticipantUids:[]},{merge:true}));
+  await assertSucceeds(setDoc(doc(bob,chat),{unreadFor:[]},{merge:true}));
+});

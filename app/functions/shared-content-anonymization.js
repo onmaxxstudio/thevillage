@@ -64,4 +64,20 @@ function anonymizeCircleMember({member, uid}) {
   return {changed:JSON.stringify(data)!==JSON.stringify(member), data};
 }
 
-module.exports = {DELETED_MEMBER, anonymizeVillagePost, anonymizeCircleMember};
+// Preserve routing and actual chat text; remove copied source previews of
+// uncertain authorship. Only a server worker may persist the marker.
+function anonymizePrivateConversation({conversation, uid}) {
+  if (!uid || !conversation || !Array.isArray(conversation.participantUids) ||
+      !conversation.participantUids.includes(uid)) return {changed:false,data:conversation};
+  const deleted = Array.isArray(conversation.deletedParticipantUids)
+    ? conversation.deletedParticipantUids.filter(id => conversation.participantUids.includes(id))
+    : [];
+  const data = {...conversation,
+    deletedParticipantUids:[...new Set([...deleted,uid])],
+    sourcePostExcerpt:'', contextExcerpt:'',
+    unreadFor:(Array.isArray(conversation.unreadFor) ? conversation.unreadFor : []).filter(id => id !== uid),
+  };
+  return {changed:JSON.stringify(data)!==JSON.stringify(conversation),data};
+}
+
+module.exports = {DELETED_MEMBER, anonymizeVillagePost, anonymizeCircleMember, anonymizePrivateConversation};
