@@ -1,52 +1,15 @@
 'use strict';
 const {PROTECTED_FOUNDER_UID} = require('./deletion-lock');
+const {exportAccountData}=require('./account-export');
 
 // Only unambiguously account-owned roots. Never recursively delete a shared
 // conversation, community, or another member's data.
 const PRIVATE_ROOTS = ['users','check_ins','private_journals','weekly_plans',
   'notifications','circle_requests','circles','village_census_consents','anonymous_identities','public_profiles'];
-const MAX_EXPORT_DOCS = 2000;
-const MAX_EXPORT_BYTES = 4 * 1024 * 1024;
 
 function assertRecentAuth(auth, nowSeconds = Math.floor(Date.now()/1000)) {
   const time = auth?.token?.auth_time;
   return !!auth?.uid && Number.isFinite(time) && time <= nowSeconds + 30 && nowSeconds - time <= 300;
-}
-
-async function exportAccountData({db, uid}) {
-  const records = [];
-  let bytes = 0;
-  function append(path, data) {
-    const record = {path, data};
-    bytes += Buffer.byteLength(JSON.stringify(record));
-    if (records.length >= MAX_EXPORT_DOCS || bytes > MAX_EXPORT_BYTES) {
-      const error = new Error('Export exceeds the in-app limit. Contact support for a complete copy.');
-      error.code = 'export-limit';
-      throw error;
-    }
-    records.push(record);
-  }
-  async function walk(ref) {
-    const snap = await ref.get();
-    if (snap.exists) append(ref.path, snap.data());
-    for (const collection of await ref.listCollections()) {
-      for (const child of await collection.listDocuments()) await walk(child);
-    }
-  }
-  for (const root of PRIVATE_ROOTS) await walk(db.collection(root).doc(uid));
-  const shares = await db.collection('weekly_plan_shares').where('ownerUid','==',uid).limit(MAX_EXPORT_DOCS+1).get();
-  for (const share of shares.docs) append(share.ref.path, share.data());
-  const owners = await db.collection('village_post_owners').where('uid','==',uid).limit(MAX_EXPORT_DOCS+1).get();
-  for (const owner of owners.docs) {
-    const post = await db.collection('village_posts').doc(owner.id).get();
-    if (post.exists) {
-      // The author's own post, not the embedded replies of other members.
-      const {replies, ...ownPost} = post.data();
-      append(post.ref.path, ownPost);
-    }
-  }
-  return {exportedAt:new Date().toISOString(), records,
-    notice:'Includes private account records and your Village posts. Attachment paths are references, not file binaries. Contact support for shared conversation records, attachments and billing records.'};
 }
 
 // An authenticated, recent-login request records intent only. No data is
