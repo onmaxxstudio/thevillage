@@ -232,7 +232,8 @@ exports.requestUsernamePasswordReset = onCall({
   return {accepted: true};
 });
 
-const {assertRecentAuth, exportAccountData, requestAccountDeletion} = require('./account-privacy');
+const {assertRecentAuth, requestAccountDeletion} = require('./account-privacy');
+const {exportAccountData} = require('./account-export');
 
 exports.exportPrivateAccountData = onCall({region:'us-east1', timeoutSeconds:120, maxInstances:5}, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated','Sign in first.');
