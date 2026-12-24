@@ -48,6 +48,27 @@ async function exportAccountData({db, uid}) {
     notice:'Includes private account records and your Village posts. Attachment paths are references, not file binaries. Contact support for shared conversation records, attachments and billing records.'};
 }
 
+// An authenticated, recent-login request records intent only. No data is
+// erased until support has reviewed billing, retention and shared content.
+async function requestAccountDeletion({db, uid}) {
+  const ref = db.collection('account_deletion_requests').doc(uid);
+  return db.runTransaction(async tx => {
+    const snapshot = await tx.get(ref);
+    if (snapshot.exists) {
+      const status = snapshot.get('status');
+      if (status === 'pending' || status === 'in_review') {
+        return {requested: true, status};
+      }
+      const error = new Error('Contact support about your existing deletion request.');
+      error.code = 'account-review';
+      throw error;
+    }
+    tx.set(ref, {status:'pending', requestedAt:new Date()});
+    return {requested:true, status:'pending'};
+  });
+}
+
+// Experimental cleanup helper; deliberately not exposed as a callable.
 async function deletePrivateAccount({db, bucket, auth, uid}) {
   // Billing, safety or founder accounts are reviewed separately. Deleting an
   // auth account must never leave an active paid subscription inaccessible.
@@ -74,4 +95,4 @@ async function deletePrivateAccount({db, bucket, auth, uid}) {
   });
   await auth.deleteUser(uid);
 }
-module.exports = {PRIVATE_ROOTS, assertRecentAuth, exportAccountData, deletePrivateAccount};
+module.exports = {PRIVATE_ROOTS, assertRecentAuth, exportAccountData, requestAccountDeletion, deletePrivateAccount};
