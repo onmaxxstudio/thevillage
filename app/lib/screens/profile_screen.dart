@@ -201,9 +201,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: cream,
-        title: const Text('Delete your account?'),
+        title: const Text('Request account deletion?'),
         content: const Text(
-          'This permanently removes your private account records and sign-in after cleanup. Shared content and other members’ copies may remain. If you have a billing history, contact support first. This cannot be undone.',
+          'Support will review your request before permanently removing your private account information. Shared messages and posts may remain for other members. Your account remains active until the request is completed. Contact support for status or questions.',
         ),
         actions: [
           TextButton(
@@ -213,7 +213,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete Account'),
+            child: const Text('Request deletion'),
           ),
         ],
       ),
@@ -230,10 +230,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await service.deleteAccount();
       }
       if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
-        (route) => false,
-      );
+      showMessage('Deletion request received. Support will review it. Your account is still active.');
     } catch (error) {
       if (mounted) showMessage(messageFor(error));
     }
@@ -279,7 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ? 'Apple'
             : null;
     if (providerName == null) {
-      showMessage('Sign out and sign back in, then try deleting your account again.');
+      showMessage('Sign out and sign back in, then try requesting deletion again.');
       return false;
     }
 
@@ -486,7 +483,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               const Divider(color: line),
                               _actionTile(
                                 icon: Icons.delete_outline_rounded,
-                                title: 'Delete account',
+                                title: 'Request account deletion',
                                 color: Colors.red.shade700,
                                 onTap: confirmDeleteAccount,
                               ),
