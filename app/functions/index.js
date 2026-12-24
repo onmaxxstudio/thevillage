@@ -191,3 +191,30 @@ exports.stripeVillagePlusWebhook=onRequest({region:'us-east1',secrets:[stripeSec
     res.status(500).send('Retry later');
   }
 });
+
+const {requestUsernameReset, sendResetEmail} = require('./username-password-reset');
+
+// Public web API key from this project's Firebase web configuration.
+const authWebApiKey = 'AIzaSyAjXDKTYTMssHLilY8lPIYEniRtVixtXJ0';
+exports.requestUsernamePasswordReset = onCall({
+  region: 'us-east1', maxInstances: 10,
+}, async request => {
+  const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+  if (project !== productionProject) {
+    throw new HttpsError('unavailable', 'Account recovery is unavailable.');
+  }
+  const started = Date.now();
+  try {
+    await requestUsernameReset({
+      username: request.data?.username,
+      ip: request.rawRequest.ip,
+      db, auth: admin.auth(), apiKey: authWebApiKey, send: sendResetEmail,
+    });
+  } catch (error) {
+    // Never log the username, email, reset link, or request body.
+    console.error('Username password recovery failed', error.code || error.name);
+  }
+  // Keep the response generic and reduce simple account-existence timing leaks.
+  await new Promise(resolve => setTimeout(resolve, Math.max(0, 1000 - (Date.now() - started))));
+  return {accepted: true};
+});
