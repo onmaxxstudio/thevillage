@@ -3,10 +3,11 @@ import '../services/daily_village_question_service.dart';
 
 /// Member-only response actions; helpful marks are one-time and saves are private.
 class VillagePerspectiveCard extends StatefulWidget {
-  const VillagePerspectiveCard({super.key, required this.date, required this.responseId, required this.body});
+  const VillagePerspectiveCard({super.key, required this.date, required this.responseId, required this.body, this.deletedAuthor = false});
   final String date;
   final String responseId;
   final String body;
+  final bool deletedAuthor;
   @override
   State<VillagePerspectiveCard> createState() => _VillagePerspectiveCardState();
 }
@@ -42,7 +43,8 @@ class _VillagePerspectiveCardState extends State<VillagePerspectiveCard> {
     child: Padding(
       padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Village Member', style: TextStyle(fontWeight: FontWeight.bold)),
+        Text(widget.deletedAuthor ? 'Deleted Member' : 'Village Member',
+            style: const TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Text(widget.body),
         Wrap(spacing: 8, children: [
@@ -80,7 +82,11 @@ class _VillagePerspectiveCardState extends State<VillagePerspectiveCard> {
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final reply in snap.data!.docs)
                   Padding(padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(reply.data()['body'] as String? ?? '')),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (reply.data()['deletedAuthor'] == true)
+                        const Text('Deleted Member', style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text(reply.data()['body'] as String? ?? ''),
+                    ])),
               ]);
             },
           ),
