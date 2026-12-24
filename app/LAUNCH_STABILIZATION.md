@@ -9,6 +9,9 @@ This branch builds on the pending private username recovery change (#384). Do no
 4. Verify the deployed functions with dedicated accounts; ensure reset email reaches the registered email without revealing it to others. Merge/publish the web client only after backend validation.
 5. Repeat smoke tests on production before inviting 25 people.
 
+## Sandbox recovery configuration
+Set VILLAGE_SANDBOX_AUTH_WEB_API_KEY in app/functions/.env.village-plus-payments-test using the sandbox WEB app configuration (verify projectId is village-plus-payments-test). Never copy the production key. Unknown projects, a missing/invalid sandbox key and the known production key in sandbox are rejected. This does not independently validate the ownership of an arbitrary key, so derive it only from the verified sandbox project's SDK configuration. Use a dedicated test mailbox you control to verify receipt; do not send reset mail to third parties.
+
 ## Account privacy limitations
 - The proposed callable recursively cleans explicitly account-owned private roots and storage prefixes, own weekly plan share links and username reservations; authentication is removed last. If cleanup errors occur, retry or contact support. It never deletes another member’s private records or shared conversations wholesale. Shared posts/replies, messages, moderation/financial records and copies held by others need their own documented retention and support workflow. This is not a guarantee of total erasure.
 - Accounts with any billing record or an admin role require support-assisted deletion (to avoid orphaning a paid subscription or accidentally deleting an admin). Test billing cancellation and retention procedures before enabling paid launch. The founder is protected from automated deletion.
