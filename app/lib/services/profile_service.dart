@@ -704,29 +704,18 @@ class ProfileService {
     try {
       await user.getIdToken(true);
       final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
-          .httpsCallable('deletePrivateAccountData',
-            options: HttpsCallableOptions(timeout: const Duration(minutes: 10)))
-          .call();
-      if (result.data is! Map || result.data['deleted'] != true) {
-        throw ProfileValidationException('Account deletion was not confirmed.');
+          .httpsCallable('requestAccountDeletion').call();
+      if (result.data is! Map || result.data['requested'] != true) {
+        throw ProfileValidationException('Deletion request was not confirmed.');
       }
     } on FirebaseFunctionsException catch (error) {
       if (error.details is Map && error.details['reason'] == 'requires-recent-login') {
         throw FirebaseAuthException(code: 'requires-recent-login');
       }
-      throw ProfileValidationException(error.message ?? 'Could not delete your account.');
+      throw ProfileValidationException(error.message ?? 'Could not request account deletion.');
     }
-    final preferences = SharedPreferencesAsync();
-    final uid = user.uid;
-    for (final key in await preferences.getKeys()) {
-      if (key.endsWith('_$uid') || key.contains('_${uid}_')) {
-        await preferences.remove(key);
-      }
-    }
-    usernameNotifier.value = null;
-    await _auth.signOut();
-
   }
+
 }
 
 class ProfileValidationException implements Exception {
