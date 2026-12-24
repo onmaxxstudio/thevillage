@@ -9,19 +9,24 @@ class CirclePerson {
     required this.username,
     this.photoUrl = '',
     this.status = '',
+    this.deleted = false,
   });
 
   final String uid;
   final String username;
   final String photoUrl;
   final String status;
+  final bool deleted;
+  String get displayName => deleted ? 'Deleted Member' : '@$username';
 
   factory CirclePerson.fromJson(Map<String, dynamic> json) {
+    final deleted = json['deleted'] == true;
     return CirclePerson(
       uid: json['uid'] as String? ?? '',
-      username: json['username'] as String? ?? 'Village member',
-      photoUrl: json['photoUrl'] as String? ?? '',
-      status: json['status'] as String? ?? '',
+      username: deleted ? 'DeletedMember' : (json['username'] as String? ?? 'Village member'),
+      photoUrl: deleted ? '' : (json['photoUrl'] as String? ?? ''),
+      status: deleted ? 'Account deleted — history only' : (json['status'] as String? ?? ''),
+      deleted: deleted,
     );
   }
 }
@@ -307,6 +312,7 @@ class CircleService {
                 }))
               .toList();
           return Future.wait(people.map((person) async {
+            if (person.deleted) return person;
             String? latest;
             try {
               latest = await ProfileService.publicUsername(person.uid)
@@ -430,6 +436,9 @@ class CircleService {
     required CirclePerson recipient,
     required String text,
   }) async {
+    if (recipient.deleted) {
+      throw const CircleException('This account was deleted. Conversation history is read-only.');
+    }
     final message = text.trim();
     if (message.isEmpty || message.length > 1000) {
       throw const CircleException('Write a message under 1,000 characters.');

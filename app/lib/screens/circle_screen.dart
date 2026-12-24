@@ -119,7 +119,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   bool get _isTestCircle => Uri.base.queryParameters['testCircle'] == '1';
 
   List<_CircleMember> get _visibleCircleMembers {
-    if (!_isTestCircle) return circleMembers;
+    if (!_isTestCircle) return circleMembers.where((member) => !member.deleted).toList();
     return const [
       _CircleMember('@MayaTest', 'M', Color(0xFFF0D9CF), 'Available to listen', true, 'test_maya', 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=240&q=85'),
       _CircleMember('@JordanTest', 'J', Color(0xFFDCE8D9), 'Quiet today', true, 'test_jordan', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=85'),
@@ -237,7 +237,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
             final username = request.sender.username;
             return _CircleCandidate(
               username,
-              '@$username',
+              person.displayName,
               username.isEmpty ? '?' : username[0].toUpperCase(),
               paleSage,
               request.sender.uid,
@@ -261,9 +261,10 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               username.isEmpty ? '?' : username[0].toUpperCase(),
               paleSage,
               person.status.isEmpty ? 'Connected' : person.status,
-              true,
+              !person.deleted,
               person.uid,
               person.photoUrl,
+              person.deleted,
             );
           }).toList();
         });
@@ -590,6 +591,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   }
 
   Future<void> _messageMember(_CircleMember member) async {
+    if (member.deleted) return;
     final controller = TextEditingController();
     var submitted = false;
     final sentMessage = await showModalBottomSheet<String>(
@@ -713,6 +715,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   }
 
   Future<void> _quickCheckIn(_CircleMember member) async {
+    if (member.deleted) return;
     var submitted = false;
     final checkIn = await showModalBottomSheet<String>(
       context: context,
@@ -887,7 +890,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
           children: [
             Row(
               children: [
-                VillageAvatar(uid: member.uid, radius: 31),
+                if (member.deleted)
+                  const CircleAvatar(radius: 31, child: Icon(Icons.person_off_outlined))
+                else VillageAvatar(uid: member.uid, radius: 31),
                 const SizedBox(width: 13),
                 Expanded(
                   child: Column(
@@ -909,7 +914,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               ],
             ),
             const SizedBox(height: 15),
-            if (member.uid != null && !_isTestMember(member))
+            if (!member.deleted && member.uid != null && !_isTestMember(member))
               StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                 stream: circleService.supportProfile(member.uid!),
                 builder: (context, snapshot) {
@@ -924,7 +929,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                       ]),
                   ));
                 }),
-            Row(
+            if (member.deleted)
+              const Text('This account was deleted. You can read your conversation history, but cannot send new messages.')
+            else Row(
               children: [
                 Expanded(
                   child: FilledButton.icon(
@@ -955,7 +962,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               ],
             ),
             const SizedBox(height: 25),
-            TextButton.icon(onPressed: () async {
+            if (!member.deleted) TextButton.icon(onPressed: () async {
               Navigator.pop(sheetContext);
               final remove = await showDialog<bool>(context: context,
                 builder: (dialogContext) => AlertDialog(
@@ -999,9 +1006,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                   border: Border.all(color: line),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Text(
-                  'No messages yet. Send a message or a gentle check-in.',
-                ),
+                child: Text(member.deleted ? 'No messages in this conversation.' :
+                  'No messages yet. Send a message or a gentle check-in.'),
               )
             else
               for (final message in messages)
@@ -2305,10 +2311,10 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
           stream: membersStream,
           builder: (context, snapshot) {
             final members = snapshot.data?.map((person) => _CircleMember(
-              '@${person.username}', person.username.isEmpty ? '?' : person.username[0].toUpperCase(),
+              person.displayName, person.username.isEmpty ? '?' : person.username[0].toUpperCase(),
               paleSage, person.status.isEmpty ? 'Connected' : person.status,
-              true, person.uid, person.photoUrl,
-            )).toList() ?? _visibleCircleMembers;
+              !person.deleted, person.uid, person.photoUrl, person.deleted,
+            )).toList() ?? (_isTestCircle ? _visibleCircleMembers : circleMembers);
             return ListView(padding: const EdgeInsets.all(18), children: [
           ListTile(
             leading: const Icon(Icons.groups_outlined, color: sage),
@@ -2330,7 +2336,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               label: const Text('Invite your first person')),
           for (final member in members)
             ListTile(
-              leading: VillageAvatar(uid: member.uid, radius: 22),
+              leading: member.deleted ? const CircleAvatar(child: Icon(Icons.person_off_outlined)) : VillageAvatar(uid: member.uid, radius: 22),
               title: Text(member.name),
               subtitle: Text(member.status.isEmpty ? 'Open private conversation' : member.status),
               trailing: member.uid == null || _isTestMember(member)
@@ -3144,7 +3150,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   }
 
   Widget _peopleShelf(String name) {
-    final people = circleMembers.take(3).toList();
+    final people = _visibleCircleMembers.take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -3313,7 +3319,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   }
 
   Widget _trustedPeoplePanel() {
-    final people = <_CircleMember>[...circleMembers.take(3)];
+    final people = <_CircleMember>[..._visibleCircleMembers.take(3)];
     final name = myUsername.isEmpty ? 'You' : myUsername;
     final hasOtherPeople = people.isNotEmpty;
 
@@ -4403,6 +4409,7 @@ class _CircleMember {
     this.available, [
     this.uid,
     this.photoUrl = '',
+    this.deleted = false,
   ]);
 
   final String name;
@@ -4412,6 +4419,7 @@ class _CircleMember {
   final bool available;
   final String? uid;
   final String photoUrl;
+  final bool deleted;
 }
 
 
