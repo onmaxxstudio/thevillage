@@ -54,3 +54,11 @@ Publish as the actual founder account after review. The app already contains 33 
 - Growth: What boundary are you learning to practice?
 - Community: What is one question you would love another Village member to answer?
 - Village welcome: Introduce yourself with one thing you hope to receive and one thing you can offer.
+
+## Automatic deletion: staging checkpoint (December 24)
+The founder selected an automated flow that removes private account data but preserves other members' shared conversation history, displaying the original sender as Deleted Member. The request-only callable is not sufficient to release this experience.
+
+- A server-only account deletion lock and transactional billing reservation are staged. A pending deletion request or lock prevents the updated checkout callable from creating new Stripe objects. Any existing billing or admin document prevents lock acquisition. The lock is not acquired by any exposed callable.
+- Six backend logic tests passed using a serializable transaction fake. Firestore rules and peer-chat retention tests are added but emulator CI must pass. Storage rules require a separate sandbox test, including limits/permissions. Existing session tokens, offline writes, server-side writers and other inbound paths need review.
+- Do not deploy these rules or the checkout change by themselves. No automatic cleanup worker is exposed. Before enabling locks, implement durable resumable cleanup, founder protection, stale token handling, shared chat display/anonymization, verified storage configuration, and billing reconciliation (including checkout reservations that failed before creating a Stripe customer). Never erase a real billing account or cancel a real subscription during QA. Keep the lock as a tombstone after completion to prevent stale clients from recreating records.
+- Production backend export, username recovery and portal were deployed individually; the deletion request function was only deployed/tested in the sandbox. Automatic deletion is not live.
