@@ -3,6 +3,7 @@ const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { defineSecret, defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const Stripe = require('stripe');
+const { reserveVillagePlusCheckout } = require('./deletion-lock');
 admin.initializeApp();
 const db = admin.firestore();
 const stripeSecret = defineSecret('STRIPE_SECRET_KEY');
@@ -47,7 +48,7 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   const user=await admin.auth().getUser(uid);
   if(!user.email) throw new HttpsError('failed-precondition','An email address is required for billing.');
   const ref=db.collection('village_plus_memberships').doc(uid);
-  const current=await ref.get();
+  let current=await ref.get();
   if(current.exists && ['active','trialing'].includes(current.get('status')))
     throw new HttpsError('already-exists','Membership is already active.');
   const stripe=stripeClient();
@@ -55,6 +56,17 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   if(price.livemode !== billingIsLive() || !price.active || price.currency !== 'usd' || price.unit_amount !== 499 ||
       price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1)
     throw new HttpsError('failed-precondition','The configured Village Plus price must be $4.99 per month.');
+  // Reserve eligibility before Stripe creates a customer or checkout session.
+  try {
+    current = await reserveVillagePlusCheckout({db, uid});
+  } catch (error) {
+    if (error.code === 'deletion-in-progress') {
+      throw new HttpsError('failed-precondition', error.message);
+    }
+    throw error;
+  }
+  if(current.exists && ['active','trialing'].includes(current.get('status')))
+    throw new HttpsError('already-exists','Membership is already active.');
   let customerId=current.exists ? current.get('stripeCustomerId') : null;
   if(!customerId){
     const customer=await stripe.customers.create(
