@@ -22,7 +22,7 @@ function fixture(extra={}){
     return result;
   }};
   const capture=(overrides={})=>captureModerationIdentity({db,auth,uid:'member',operationId:'op',attemptId:'try',
-    assertClaim:async()=>{},retentionDays:90,now,...overrides});
+    assertClaim:async()=>{},retentionDays:365,now,...overrides});
   const lookup=(overrides={})=>lookupModerationIdentity({db,auth,callerUid:'mod',memberUid:'member',caseId:'case1',now,...overrides});
   return {data,user,moderator,capture,lookup};
 }
@@ -34,7 +34,7 @@ test('captures only verified allowlisted identity; never copies profile email or
   assert.deepEqual(Object.keys(record).sort(),['schemaVersion','uid','operationId','registeredEmail','username','createdAt','capturedAt','expiresAt','status'].sort());
   assert.equal(record.registeredEmail,'registered@example.com');
   assert.equal(record.username,'Member1');
-  assert.equal(record.expiresAt.toISOString(),'2027-03-24T12:00:00.000Z');
+  assert.equal(record.expiresAt.toISOString(),'2027-12-24T12:00:00.000Z');
   assert.equal(record.status,'deletion_in_progress');
 });
 test('retries do not extend retention; changed authentication email fails closed',async()=>{
@@ -72,7 +72,7 @@ test('only explicitly privileged active admins can retrieve identity; access is 
 });
 test('locked moderators and expired identity are never returned',async()=>{
   const f=fixture();await f.capture();
-  assert.equal(await f.lookup({now:new Date('2027-03-25')}),null);
+  assert.equal(await f.lookup({now:new Date('2027-12-25')}),null);
   f.data.set('account_deletion_locks/mod',{});
   await assert.rejects(f.lookup(),/denied/);
 });
