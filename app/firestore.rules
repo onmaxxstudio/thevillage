@@ -2,8 +2,17 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Server-managed tombstone; clients cannot create or remove it.
+    function accountUnlocked(uid) {
+      return !exists(/databases/$(database)/documents/account_deletion_locks/$(uid));
+    }
+
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null && accountUnlocked(request.auth.uid);
+    }
+
+    match /account_deletion_locks/{uid} {
+      allow read, write: if false;
     }
 
     function isSelf(uid) {
@@ -38,7 +47,8 @@ service cloud.firestore {
     }
 
     function membersAllowMessages(firstUid, secondUid) {
-      return !exists(/databases/$(database)/documents/users/$(firstUid)/blocked/$(secondUid)) &&
+      return accountUnlocked(firstUid) && accountUnlocked(secondUid) &&
+        !exists(/databases/$(database)/documents/users/$(firstUid)/blocked/$(secondUid)) &&
         !exists(/databases/$(database)/documents/users/$(secondUid)/blocked/$(firstUid));
     }
 
@@ -613,7 +623,7 @@ service cloud.firestore {
     match /circle_requests/{recipientUid}/incoming/{senderUid} {
       allow get, list, delete: if isSelf(recipientUid);
 
-      allow create, update: if signedIn() &&
+      allow create, update: if signedIn() && accountUnlocked(recipientUid) &&
         request.auth.uid == senderUid &&
         request.resource.data.keys().hasOnly([
           'senderUid',
@@ -631,7 +641,7 @@ service cloud.firestore {
     match /circles/{ownerUid}/members/{memberUid} {
       allow get, list: if isSelf(ownerUid);
 
-      allow create: if signedIn() &&
+      allow create: if signedIn() && accountUnlocked(ownerUid) && accountUnlocked(memberUid) &&
         request.resource.data.keys().hasOnly([
           'uid',
           'username',
@@ -654,7 +664,7 @@ service cloud.firestore {
           )
         );
 
-      allow update: if signedIn() &&
+      allow update: if signedIn() && accountUnlocked(ownerUid) &&
         request.auth.uid == memberUid &&
         request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['status', 'statusUpdatedAt']) &&
@@ -693,7 +703,7 @@ service cloud.firestore {
 
     match /circles/{ownerUid}/activity/{activityId} {
       allow get, list: if isSelf(ownerUid);
-      allow create: if signedIn() &&
+      allow create: if signedIn() && accountUnlocked(ownerUid) &&
         request.resource.data.keys().hasOnly(['authorUid', 'authorName', 'kind', 'text', 'createdAt', 'groupId']) &&
         request.resource.data.authorUid == request.auth.uid &&
         (isSelf(ownerUid) ||
@@ -717,7 +727,7 @@ service cloud.firestore {
         allow get: if signedIn() && request.auth.uid == heartUid &&
           (isSelf(ownerUid) || exists(/databases/$(database)/documents/circles/$(ownerUid)/members/$(request.auth.uid)));
         allow list: if false;
-        allow create: if signedIn() && request.auth.uid == heartUid &&
+        allow create: if signedIn() && accountUnlocked(ownerUid) && request.auth.uid == heartUid &&
           (isSelf(ownerUid) || exists(/databases/$(database)/documents/circles/$(ownerUid)/members/$(request.auth.uid))) &&
           request.resource.data.keys().hasOnly(['createdAt']) &&
           request.resource.data.createdAt == request.time;
@@ -728,7 +738,7 @@ service cloud.firestore {
       match /comments/{commentId} {
         allow get, list: if signedIn() &&
           (isSelf(ownerUid) || exists(/databases/$(database)/documents/circles/$(ownerUid)/members/$(request.auth.uid)));
-        allow create: if signedIn() &&
+        allow create: if signedIn() && accountUnlocked(ownerUid) &&
           (isSelf(ownerUid) || exists(/databases/$(database)/documents/circles/$(ownerUid)/members/$(request.auth.uid))) &&
           request.resource.data.keys().hasOnly(['authorUid', 'authorName', 'text', 'createdAt']) &&
           request.resource.data.authorUid == request.auth.uid &&
@@ -752,6 +762,7 @@ service cloud.firestore {
         request.resource.data.members.size() == 2 &&
         request.resource.data.members[0] != request.resource.data.members[1] &&
         request.auth.uid in request.resource.data.members &&
+        accountUnlocked(request.resource.data.members[0]) && accountUnlocked(request.resource.data.members[1]) &&
         (
           (
             request.auth.uid == request.resource.data.members[0] &&
@@ -788,6 +799,7 @@ service cloud.firestore {
           request.resource.data.senderUid == request.auth.uid &&
           request.auth.uid in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.members &&
           request.resource.data.recipientUid != request.auth.uid &&
+          accountUnlocked(request.resource.data.recipientUid) &&
           request.resource.data.createdAt == request.time &&
           request.resource.data.readAt == null &&
           request.resource.data.recipientUid in
@@ -907,7 +919,7 @@ service cloud.firestore {
           .hasOnly(['isRead']) &&
         request.resource.data.isRead is bool;
 
-      allow create: if signedIn() &&
+      allow create: if signedIn() && accountUnlocked(recipientUid) &&
         request.resource.data.keys().hasOnly([
           'recipientUid',
           'actorUid',
