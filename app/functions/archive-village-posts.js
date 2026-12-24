@@ -1,6 +1,7 @@
 'use strict';
 const {PROTECTED_FOUNDER_UID}=require('./deletion-lock');
 const {isAnonymousAlias,anonymizeVillagePost}=require('./shared-content-anonymization');
+const {stageAttributions}=require('./moderation-attribution');
 
 const MAX_PAGE_SIZE=100;
 const legacyAlias=value=>typeof value==='string'&&/^Neighbor-[a-f0-9]{32}$/.test(value);
@@ -73,6 +74,7 @@ async function archiveVillagePostPage({
         post:current.data(),uid,aliases,ownerUid:owner.exists?owner.get('uid'):undefined,
       });
       if(!transformed.changed)return false;
+      await stageAttributions({tx,db,uid,operationId,postId:doc.id,before:current.data(),after:transformed.data});
       tx.set(doc.ref,transformed.data);
       return true;
     });
@@ -83,3 +85,4 @@ async function archiveVillagePostPage({
 }
 
 module.exports={archiveVillagePostPage,MAX_PAGE_SIZE};
+
