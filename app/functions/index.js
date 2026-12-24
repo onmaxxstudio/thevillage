@@ -220,7 +220,7 @@ exports.requestUsernamePasswordReset = onCall({
   return {accepted: true};
 });
 
-const {assertRecentAuth, exportAccountData, deletePrivateAccount} = require('./account-privacy');
+const {assertRecentAuth, exportAccountData, requestAccountDeletion} = require('./account-privacy');
 
 exports.exportPrivateAccountData = onCall({region:'us-east1', timeoutSeconds:120, maxInstances:5}, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated','Sign in first.');
@@ -233,17 +233,18 @@ exports.exportPrivateAccountData = onCall({region:'us-east1', timeoutSeconds:120
   }
 });
 
-exports.deletePrivateAccountData = onCall({region:'us-east1', timeoutSeconds:540, maxInstances:3}, async request => {
+// Support-assisted beta requests only. Never expose the experimental
+// destructive helper until concurrent writes, billing and anonymization are solved.
+exports.requestAccountDeletion = onCall({region:'us-east1', maxInstances:5}, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated','Sign in first.');
-  if (!assertRecentAuth(request.auth)) throw new HttpsError('failed-precondition','Please reauthenticate before deleting your account.', {reason:'requires-recent-login'});
+  if (!assertRecentAuth(request.auth)) throw new HttpsError('failed-precondition','Please reauthenticate before requesting deletion.', {reason:'requires-recent-login'});
   const uid = request.auth.uid;
   if (uid === founderUid) throw new HttpsError('failed-precondition','Founder account deletion requires support.');
   try {
-    await deletePrivateAccount({db,bucket:admin.storage().bucket(),auth:admin.auth(),uid});
-    return {deleted:true};
+    return await requestAccountDeletion({db,uid});
   } catch (error) {
     if (error.code === 'account-review') throw new HttpsError('failed-precondition',error.message);
-    console.error('Account deletion failed', error.code || error.name);
-    throw new HttpsError('unavailable','Account cleanup did not finish. Sign in again and retry or contact support.');
+    console.error('Account deletion request failed', error.code || error.name);
+    throw new HttpsError('unavailable','Could not request deletion. Try again or contact support.');
   }
 });
