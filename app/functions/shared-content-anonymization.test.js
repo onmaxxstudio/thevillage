@@ -1,0 +1,65 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {DELETED_MEMBER, anonymizeVillagePost, anonymizeCircleMember} = require('./shared-content-anonymization');
+
+test('redacts a deleted member\'s name and ID, but preserves post and other replies', () => {
+  const other = {id:'r2', author:'@Bob',authorUid:'bob',text:'Reply survives', supportCount:2};
+  const post = {question:'Original discussion',author:'@Alice',authorUid:'alice',
+    authorPhotoUrl:'avatar',replies:[{id:'r1',author:'@Alice',authorUid:'alice',text:'My reply'},other]};
+  const result = anonymizeVillagePost({post, uid:'alice',ownerUid:'alice'});
+  assert.equal(result.changed,true);
+  assert.equal(result.data.question,post.question);
+  assert.equal(result.data.author,DELETED_MEMBER);
+  assert.equal('authorUid' in result.data,false);
+  assert.equal('authorPhotoUrl' in result.data,false);
+  assert.equal(result.data.replies[0].author,DELETED_MEMBER);
+  assert.equal(result.data.replies[0].text,'My reply');
+  assert.equal('authorUid' in result.data.replies[0],false);
+  assert.deepEqual(result.data.replies[1],other);
+  assert.equal(post.author,'@Alice');
+});
+
+test('anonymizes owned anonymous posts and only exact verified anonymous replies',()=>{
+  const other = {id:'r2',author:'Neighbor-123',authorUid:'bob',text:'Other'};
+  const post = {question:'Anonymous question',author:'Neighbor-old',replies:[
+    {id:'r1',author:'Neighbor-123',text:'Mine'}, other,
+    {id:'r3',author:'Neighbor-1234',text:'Similar but not mine'},
+    {id:'r4',author:'@Alice',text:'Unverified display name'}
+  ]};
+  const result = anonymizeVillagePost({post,uid:'alice',ownerUid:'alice',aliases:['Neighbor-123','@Alice']});
+  assert.equal(result.data.author,DELETED_MEMBER);
+  assert.equal(result.data.replies[0].author,DELETED_MEMBER);
+  assert.deepEqual(result.data.replies.slice(1),post.replies.slice(1));
+});
+
+test('does not redact other members\' posts or guess from usernames',()=>{
+  const post={author:'@Alice',authorUid:'bob',question:'Retained',replies:[]};
+  const result=anonymizeVillagePost({post,uid:'alice',ownerUid:'bob',aliases:['@Alice']});
+  assert.equal(result.changed,false);
+  assert.equal(result.data,post);
+});
+
+test('conflicting ownership fails closed',()=>{
+  assert.throws(()=>anonymizeVillagePost({
+    post:{authorUid:'bob',author:'@Bob'},uid:'alice',ownerUid:'alice'
+  }),/Conflicting/);
+});
+
+test('repeating redaction leaves retained content unchanged',()=>{
+  const post={author:'@Alice',authorUid:'alice',question:'Keep',replies:[]};
+  const first=anonymizeVillagePost({post,uid:'alice',ownerUid:'alice'}).data;
+  const retry=anonymizeVillagePost({post:first,uid:'alice',ownerUid:'alice'}).data;
+  assert.deepEqual(retry,first);
+});
+
+test('peer Circle membership retains only routing ID and neutral display details',()=>{
+  const other={uid:'bob',username:'Bob',photoUrl:'bob-photo'};
+  const member={uid:'alice',username:'Alice',usernameLower:'alice',photoUrl:'photo',
+    status:'Feeling blue',connectedAt:'original',privateNote:'old'};
+  const result=anonymizeCircleMember({member,uid:'alice'});
+  assert.deepEqual(result.data,{uid:'alice',username:'DeletedMember',usernameLower:'deletedmember',
+    photoUrl:'',status:'Account deleted',deleted:true,connectedAt:'original'});
+  assert.deepEqual(anonymizeCircleMember({member:other,uid:'alice'}),{changed:false,data:other});
+  assert.equal(member.username,'Alice');
+});
