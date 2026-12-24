@@ -78,3 +78,14 @@ test('private chat marker preserves peer and message routing, clears copied prev
   assert.equal(anonymizePrivateConversation({conversation:chat,uid:'other'}).changed,false);
   assert.deepEqual(anonymizePrivateConversation({conversation:result.data,uid:'bob'}).data.deletedParticipantUids,['alice','bob']);
 });
+
+test('verified current-format anonymous aliases are anonymized, similar usernames are not',()=>{
+  const post={author:'@Bob',authorUid:'bob',replies:[
+    {id:'1',author:'KindOak21',text:'anonymous'},
+    {id:'2',author:'@KindOak21',authorUid:'bob',text:'named member'},
+    {id:'3',author:'KindOak22',text:'different alias'},
+  ]};
+  const result=anonymizeVillagePost({post,uid:'alice',ownerUid:'bob',aliases:['KindOak21']});
+  assert.equal(result.data.replies[0].author,DELETED_MEMBER);
+  assert.deepEqual(result.data.replies.slice(1),post.replies.slice(1));
+});

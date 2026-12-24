@@ -27,7 +27,7 @@ function redactAuthor(record) {
 
 function anonymizeVillagePost({post, uid, ownerUid, aliases = []}) {
   if (!uid || !post || typeof post !== 'object') throw new TypeError('Verified UID and post required');
-  const verifiedAliases = new Set(aliases.filter(a => typeof a === 'string' && a.startsWith('Neighbor-')));
+  const verifiedAliases = new Set(aliases.filter(a => typeof a === 'string' && (a.startsWith('Neighbor-') || (a.length <= 13 && /^[A-Z][a-z]+[A-Z][a-z]+[0-9]{2}$/.test(a)))));
   let data = post;
   let changed = false;
   const hasExplicit = typeof post.authorUid === 'string' && post.authorUid !== '';
