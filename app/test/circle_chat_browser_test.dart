@@ -197,6 +197,25 @@ void main() {
         });
       }
 
+      // An unread message arriving after the displayed snapshot must not
+      // be acknowledged by a delayed read receipt for the older snapshot.
+      await peerSend('Read receipt snapshot');
+      late List<CircleMessage> displayed;
+      await tester.runAsync(() async {
+        displayed = await service.messages(bobUid)
+            .firstWhere((items) => items.any((m) => m.text == 'Read receipt snapshot'))
+            .timeout(const Duration(seconds: 10));
+      });
+      await peerSend('Arrived after snapshot');
+      await tester.runAsync(() async {
+        await service.markDisplayedMessagesRead(bobUid, displayed);
+        final current = await service.messages(bobUid)
+            .firstWhere((items) => items.any((m) => m.text == 'Arrived after snapshot'))
+            .timeout(const Duration(seconds: 10));
+        expect(current.singleWhere((m) => m.text == 'Arrived after snapshot').readAt, isNull);
+        await service.markMessagesRead(bobUid);
+      });
+
       for (final size in [
         const Size(390, 844),
         const Size(768, 1024),

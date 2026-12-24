@@ -85,3 +85,17 @@ test('in-review requests are preserved and closed requests are not reopened',asy
   await assert.rejects(requestAccountDeletion(f),/Contact support/);
   assert.equal(f.data.get('account_deletion_requests/alice').status,'completed');
 });
+
+test('processing request can be retried without reopening or resetting it',async()=>{
+  const f=fixture();
+  const original={status:'processing',startedAt:new Date()};
+  f.data.set('account_deletion_requests/alice',original);
+  assert.deepEqual(await requestAccountDeletion(f),{requested:true,status:'processing'});
+  assert.equal(f.data.get('account_deletion_requests/alice'),original);
+});
+test('experimental cleanup refuses the protected founder independently of admin records',async()=>{
+  const f=fixture();
+  f.uid=require('./deletion-lock').PROTECTED_FOUNDER_UID;
+  await assert.rejects(deletePrivateAccount(f),/contact support/);
+  assert.deepEqual(f.events,[]);
+});

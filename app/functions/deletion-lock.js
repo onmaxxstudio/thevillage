@@ -1,9 +1,13 @@
 'use strict';
 
+// Matches the permanent founder entitlement in index.js.
+const PROTECTED_FOUNDER_UID = 'GHOb6secI7RVWcs0O3I9agabc1z1';
+
 // No callable or worker uses this lock until the rules, billing gates, and
 // recovery protocol have passed sandbox integration tests.
 async function acquireAccountDeletionLock({db, uid, operationId, now = new Date()}) {
   if (!uid || !operationId) throw new Error('Missing deletion identity');
+  if (uid === PROTECTED_FOUNDER_UID) return {acquired:false, reason:'review-required'};
   const lock = db.collection('account_deletion_locks').doc(uid);
   const request = db.collection('account_deletion_requests').doc(uid);
   const billing = db.collection('village_plus_memberships').doc(uid);
@@ -38,4 +42,4 @@ async function reserveVillagePlusCheckout({db, uid, now = new Date()}) {
   });
 }
 
-module.exports = {acquireAccountDeletionLock, reserveVillagePlusCheckout};
+module.exports = {PROTECTED_FOUNDER_UID, acquireAccountDeletionLock, reserveVillagePlusCheckout};

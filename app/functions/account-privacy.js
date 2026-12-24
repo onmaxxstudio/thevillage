@@ -1,4 +1,5 @@
 'use strict';
+const {PROTECTED_FOUNDER_UID} = require('./deletion-lock');
 
 // Only unambiguously account-owned roots. Never recursively delete a shared
 // conversation, community, or another member's data.
@@ -56,7 +57,7 @@ async function requestAccountDeletion({db, uid}) {
     const snapshot = await tx.get(ref);
     if (snapshot.exists) {
       const status = snapshot.get('status');
-      if (status === 'pending' || status === 'in_review') {
+      if (status === 'pending' || status === 'in_review' || status === 'processing') {
         return {requested: true, status};
       }
       const error = new Error('Contact support about your existing deletion request.');
@@ -76,7 +77,7 @@ async function deletePrivateAccount({db, bucket, auth, uid}) {
     db.collection('village_plus_memberships').doc(uid).get(),
     db.collection('admins').doc(uid).get(),
   ]);
-  if (billing.exists || admin.exists) {
+  if (uid === PROTECTED_FOUNDER_UID || billing.exists || admin.exists) {
     const e = new Error('Please contact support to complete account deletion. Billing or administration records require review.');
     e.code = 'account-review';
     throw e;

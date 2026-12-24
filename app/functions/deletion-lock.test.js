@@ -1,7 +1,7 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {acquireAccountDeletionLock, reserveVillagePlusCheckout} = require('./deletion-lock');
+const {PROTECTED_FOUNDER_UID, acquireAccountDeletionLock, reserveVillagePlusCheckout} = require('./deletion-lock');
 
 // Serializable transaction fake tests business logic; real Firestore contention
 // and security-rule coverage are separate emulator/sandbox release gates.
@@ -60,4 +60,11 @@ test('another member remains unaffected', async () => {
   await reserveVillagePlusCheckout({db,uid:'b'});
   assert.equal(db.records.has('village_plus_memberships/b'),true);
   assert.equal(db.records.has('village_plus_memberships/a'),false);
+});
+
+test('founder is protected even without an admin document', async () => {
+  const db = fake({['account_deletion_requests/'+PROTECTED_FOUNDER_UID]:{status:'pending'}});
+  const result = await acquireAccountDeletionLock({db,uid:PROTECTED_FOUNDER_UID,operationId:'test'});
+  assert.deepEqual(result,{acquired:false,reason:'review-required'});
+  assert.equal(db.records.has('account_deletion_locks/'+PROTECTED_FOUNDER_UID),false);
 });
