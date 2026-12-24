@@ -127,3 +127,28 @@ test('January challenge only allows eligible member writes after release', async
   await assertFails(setDoc(doc(free,'users/free/monthlyChallenges/2027-01/days/01'),entry));
   await assertFails(setDoc(doc(alice,'users/alice/monthlyChallenges/2027-01/days/21'),entry));
 });
+
+test('deletion locks block account access and incoming writes but preserve peer chat reads', async () => {
+  const alice = env.authenticatedContext('alice').firestore();
+  const bob = env.authenticatedContext('bob').firestore();
+  const lock = 'account_deletion_locks/alice';
+  const path = 'check_ins/alice/items/2026-12-18';
+  const chat = 'conversations/test';
+  const msg = chat + '/messages/old';
+  await assertSucceeds(setDoc(doc(alice,path),checkIn()));
+  await assertFails(setDoc(doc(alice,lock),{operationId:'forged'}));
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db,lock),{operationId:'test'});
+    await setDoc(doc(db,chat),{members:['alice','bob'],updatedAt:Timestamp.now()});
+    await setDoc(doc(db,msg),{senderUid:'alice',recipientUid:'bob',text:'synthetic',createdAt:Timestamp.now(),readAt:null});
+  });
+  await assertFails(getDoc(doc(alice,path)));
+  await assertFails(setDoc(doc(alice,path),checkIn()));
+  await assertFails(getDoc(doc(alice,lock)));
+  await assertFails(setDoc(doc(alice,lock),{operationId:'replaced'}));
+  await assertSucceeds(setDoc(doc(bob,'check_ins/bob/items/2026-12-18'),checkIn()));
+  await assertSucceeds(getDoc(doc(bob,msg)));
+  await assertFails(setDoc(doc(bob,chat+'/messages/new'),{senderUid:'bob',recipientUid:'alice',text:'synthetic',createdAt:serverTimestamp(),readAt:null}));
+  await assertFails(setDoc(doc(bob,'circle_requests/alice/incoming/bob'),{senderUid:'bob',recipientUid:'alice',username:'bob',photoUrl:'',createdAt:serverTimestamp()}));
+});
