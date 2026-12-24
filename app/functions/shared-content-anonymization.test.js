@@ -21,13 +21,13 @@ test('redacts a deleted member\'s name and ID, but preserves post and other repl
 });
 
 test('anonymizes owned anonymous posts and only exact verified anonymous replies',()=>{
-  const other = {id:'r2',author:'Neighbor-123',authorUid:'bob',text:'Other'};
-  const post = {question:'Anonymous question',author:'Neighbor-old',replies:[
-    {id:'r1',author:'Neighbor-123',text:'Mine'}, other,
-    {id:'r3',author:'Neighbor-1234',text:'Similar but not mine'},
+  const other = {id:'r2',author:'Neighbor-0123456789abcdef0123456789abcdef',authorUid:'bob',text:'Other'};
+  const post = {question:'Anonymous question',author:'Neighbor-abcdef0123456789abcdef0123456789',replies:[
+    {id:'r1',author:'Neighbor-0123456789abcdef0123456789abcdef',text:'Mine'}, other,
+    {id:'r3',author:'Neighbor-0123456789abcdef0123456789abcdee',text:'Similar but not mine'},
     {id:'r4',author:'@Alice',text:'Unverified display name'}
   ]};
-  const result = anonymizeVillagePost({post,uid:'alice',ownerUid:'alice',aliases:['Neighbor-123','@Alice']});
+  const result = anonymizeVillagePost({post,uid:'alice',ownerUid:'alice',aliases:['Neighbor-0123456789abcdef0123456789abcdef','Neighbor-abcdef0123456789abcdef0123456789','@Alice']});
   assert.equal(result.data.author,DELETED_MEMBER);
   assert.equal(result.data.replies[0].author,DELETED_MEMBER);
   assert.deepEqual(result.data.replies.slice(1),post.replies.slice(1));
@@ -88,4 +88,21 @@ test('verified current-format anonymous aliases are anonymized, similar username
   const result=anonymizeVillagePost({post,uid:'alice',ownerUid:'bob',aliases:['KindOak21']});
   assert.equal(result.data.replies[0].author,DELETED_MEMBER);
   assert.deepEqual(result.data.replies.slice(1),post.replies.slice(1));
+});
+
+test('a receipt alone cannot rename an anonymous post from another member',()=>{
+  assert.throws(()=>anonymizeVillagePost({
+    post:{author:'CalmSky32',question:'Other member',replies:[]},
+    uid:'alice',ownerUid:'alice',aliases:['KindOak21']
+  }),/Conflicting/);
+});
+test('unverified legacy-like display names are not accepted as anonymous identities',()=>{
+  const post={author:'Neighbor-fake',question:'Other member',replies:[]};
+  assert.equal(anonymizeVillagePost({post,uid:'alice',aliases:['Neighbor-fake']}).changed,false);
+});
+test('a stale foreign receipt prevents anonymizing a verified author until reviewed',()=>{
+  assert.throws(()=>anonymizeVillagePost({
+    post:{author:'KindOak21',question:'Original'},
+    uid:'alice',ownerUid:'bob',aliases:['KindOak21']
+  }),/Conflicting/);
 });

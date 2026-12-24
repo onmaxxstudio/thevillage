@@ -5,6 +5,12 @@
 // has been verified against the current data in a transaction.
 const DELETED_MEMBER = 'Deleted Member';
 
+function isAnonymousAlias(value) {
+  return typeof value === 'string' &&
+    (/^Neighbor-[a-f0-9]{32}$/.test(value) ||
+      (value.length <= 13 && /^[A-Z][a-z]+[A-Z][a-z]+[0-9]{2}$/.test(value)));
+}
+
 function isOwnedAuthor(record, uid, verifiedAliases) {
   if (!record || typeof record !== 'object') return false;
   // A real author UID always wins over a display name. Never match a
@@ -27,16 +33,20 @@ function redactAuthor(record) {
 
 function anonymizeVillagePost({post, uid, ownerUid, aliases = []}) {
   if (!uid || !post || typeof post !== 'object') throw new TypeError('Verified UID and post required');
-  const verifiedAliases = new Set(aliases.filter(a => typeof a === 'string' && (a.startsWith('Neighbor-') || (a.length <= 13 && /^[A-Z][a-z]+[A-Z][a-z]+[0-9]{2}$/.test(a)))));
+  const verifiedAliases = new Set(aliases.filter(isAnonymousAlias));
   let data = post;
   let changed = false;
-  const hasExplicit = typeof post.authorUid === 'string' && post.authorUid !== '';
-  if (ownerUid && hasExplicit && ownerUid !== post.authorUid &&
-      (ownerUid === uid || post.authorUid === uid)) {
+  const authoredByMember = isOwnedAuthor(post, uid, verifiedAliases);
+  const alreadyRedacted = post.author === DELETED_MEMBER &&
+    !Object.prototype.hasOwnProperty.call(post, 'authorUid');
+  // Owner receipts historically could be written independently. Never let
+  // an uncorroborated receipt rename another member or expose an anonymous
+  // identity. A disagreement affecting this account must stop for review.
+  if ((ownerUid === uid && !authoredByMember && !alreadyRedacted) ||
+      (ownerUid && ownerUid !== uid && authoredByMember)) {
     throw new Error('Conflicting post ownership requires review');
   }
-  // The server's immutable ownership mapping can identify anonymous posts.
-  if (ownerUid === uid || (!ownerUid && isOwnedAuthor(post, uid, verifiedAliases))) {
+  if (authoredByMember) {
     data = redactAuthor(post);
     changed = true;
   }
@@ -80,4 +90,4 @@ function anonymizePrivateConversation({conversation, uid}) {
   return {changed:JSON.stringify(data)!==JSON.stringify(conversation),data};
 }
 
-module.exports = {DELETED_MEMBER, anonymizeVillagePost, anonymizeCircleMember, anonymizePrivateConversation};
+module.exports = {DELETED_MEMBER, isAnonymousAlias, anonymizeVillagePost, anonymizeCircleMember, anonymizePrivateConversation};
