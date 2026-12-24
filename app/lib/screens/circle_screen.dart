@@ -841,6 +841,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
         ? circleService.messages(member.uid!) : null;
     const posts = <String>[];
     var readErrorShown = false;
+    final acknowledgedIds = <String>{};
 
     await showModalBottomSheet<void>(
       context: context,
@@ -857,15 +858,23 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                   isMine: message.senderUid == FirebaseAuth.instance.currentUser?.uid,
                 )).toList()
               : cachedMessages;
-          if (snapshot.hasData && member.uid != null && snapshot.data!.any((message) =>
-              message.recipientUid == FirebaseAuth.instance.currentUser?.uid && message.readAt == null)) {
-            unawaited(circleService.markMessagesRead(member.uid!).catchError((Object error) {
-              if (!readErrorShown && sheetContext.mounted) {
-                readErrorShown = true;
-                ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(
-                  content: Text('Messages loaded, but unread status could not update. Reopen the chat to retry.')));
-              }
-            }));
+          if (snapshot.hasData && member.uid != null &&
+              ModalRoute.of(sheetContext)?.isCurrent == true) {
+            final uid = FirebaseAuth.instance.currentUser?.uid;
+            final unread = snapshot.data!.where((message) =>
+              message.recipientUid == uid && message.readAt == null &&
+              !acknowledgedIds.contains(message.id)).toList();
+            if (unread.isNotEmpty) {
+              acknowledgedIds.addAll(unread.map((message) => message.id));
+              unawaited(circleService.markDisplayedMessagesRead(member.uid!, unread).catchError((Object error) {
+                acknowledgedIds.removeAll(unread.map((message) => message.id));
+                if (!readErrorShown && sheetContext.mounted) {
+                  readErrorShown = true;
+                  ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(
+                    content: Text('Messages loaded, but unread status could not update. Reopen the chat to retry.')));
+                }
+              }));
+            }
           }
           return DraggableScrollableSheet(
         expand: false,
@@ -2287,6 +2296,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
   Future<void> _showCircleChats() {
     final membersStream = _isTestCircle ? null : circleService.members();
+    final unreadStreams = <String, Stream<int>>{};
     return Navigator.of(context).push<void>(MaterialPageRoute<void>(
       builder: (pageContext) => Scaffold(
         backgroundColor: cream,
@@ -2326,7 +2336,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               trailing: member.uid == null || _isTestMember(member)
                   ? const Icon(Icons.chat_bubble_outline_rounded, color: sage)
                   : StreamBuilder<int>(
-                      stream: circleService.unreadMessageCount(member.uid!),
+                      stream: unreadStreams.putIfAbsent(member.uid!,
+                        () => circleService.unreadMessageCount(member.uid!)),
                       builder: (context, snapshot) {
                         final unread = (snapshot.data ?? 0) > 0;
                         return Semantics(label: unread ? 'Unread messages' : 'Open chat',
