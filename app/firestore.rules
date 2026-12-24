@@ -23,6 +23,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /deleted_member_content_attributions/{document=**} {
+      allow read, write: if false;
+    }
+
     function isSelf(uid) {
       return signedIn() && request.auth.uid == uid;
     }
