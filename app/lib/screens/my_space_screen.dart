@@ -1601,17 +1601,46 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
     );
   }
 
+  Future<void> _openRecentEntry(QueryDocumentSnapshot<Map<String, dynamic>> doc) async {
+    final data = doc.data();
+    // Journal entries use the same editor as My Entries so the saved
+    // attachments, title and tags are all restored. Other Growth Studio
+    // tools retain their existing specialized editing experience.
+    if (entryKind(data) != 'journal') {
+      startWriting(data['prompt'] as String? ?? '', entry: doc);
+      return;
+    }
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || doc.reference.parent.parent?.id != uid) return;
+
+    final journal = PrivateJournalService(uid: uid);
+    final entry = PrivateJournalEntry.fromDocument(doc);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => MediaQuery(
+          data: MediaQuery.of(routeContext).copyWith(viewInsets: EdgeInsets.zero),
+          child: WriteFreelyEditorScreen(journal: journal, entry: entry),
+        ),
+      ),
+    );
+  }
+
   Widget _entryCard(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data();
     final date = entryDate(data);
-    final title = (data['prompt'] as String? ?? '').trim().isEmpty
-        ? 'Personal reflection'
-        : data['prompt'] as String;
+    final savedTitle = (data['title'] as String? ?? '').trim();
+    final savedPrompt = (data['prompt'] as String? ?? '').trim();
+    final title = savedTitle.isNotEmpty
+        ? savedTitle
+        : savedPrompt.isNotEmpty
+            ? savedPrompt
+            : 'Personal reflection';
     final kind = entryKind(data);
     final tag = kind == 'letter' ? 'Letter' : kind == 'guided' ? 'Growth' : 'Reflection';
     final tagColor = kind == 'letter' ? const Color(0xFFC15F61) : kind == 'guided' ? green : const Color(0xFFB77C29);
     return InkWell(
-      onTap: () => startWriting(data['prompt'] as String? ?? '', entry: doc),
+      onTap: () => _openRecentEntry(doc),
       borderRadius: BorderRadius.circular(15),
       child: Container(
         width: 335,
