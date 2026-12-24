@@ -27,6 +27,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /community_source_ip_events/{document=**} {
+      allow read, write: if false;
+    }
+    match /moderation_retention_holds/{document=**} {
+      allow read, write: if false;
+    }
+
     function isSelf(uid) {
       return signedIn() && request.auth.uid == uid;
     }
