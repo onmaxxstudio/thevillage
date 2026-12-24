@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {assertRecentAuth, deletePrivateAccount, exportAccountData, PRIVATE_ROOTS} = require('./account-privacy');
+const {assertRecentAuth, deletePrivateAccount, exportAccountData, requestAccountDeletion, PRIVATE_ROOTS} = require('./account-privacy');
 
 function fixture({billed=false, failRoot=false}={}) {
   const events=[];
@@ -33,7 +33,7 @@ function fixture({billed=false, failRoot=false}={}) {
   }
   const db={collection,async recursiveDelete(ref){if(failRoot && ref.path==='check_ins/alice') throw Error('failure');
     events.push('recursive:'+ref.path); for(const key of data.keys()) if(key===ref.path || key.startsWith(ref.path+'/')) data.delete(key);},
-    async runTransaction(fn){return fn({get:r=>r.get(),delete:r=>r.delete()});}};
+    async runTransaction(fn){return fn({get:r=>r.get(),delete:r=>r.delete(),set:(r,value)=>data.set(r.path,value)});}};
   const bucket={async deleteFiles({prefix}){events.push('storage:'+prefix);}};
   const auth={async deleteUser(uid){events.push('auth:'+uid);}};
   return {db,bucket,auth,uid:'alice',data,events};
@@ -62,4 +62,26 @@ test('billing record stops deletion before any writes',async()=>{
 test('cleanup failure does not delete authentication',async()=>{
   const f=fixture({failRoot:true});await assert.rejects(deletePrivateAccount(f),/failure/);
   assert.ok(!f.events.includes('auth:alice'));
+});
+
+test('deletion requests are account-scoped and idempotent without erasing data', async()=>{
+  const f=fixture({billed:true});
+  const first=await requestAccountDeletion(f);
+  const original=f.data.get('account_deletion_requests/alice');
+  assert.deepEqual(first,{requested:true,status:'pending'});
+  assert.deepEqual(await requestAccountDeletion(f),first);
+  assert.equal(f.data.get('account_deletion_requests/alice'),original);
+  assert.equal(f.data.has('account_deletion_requests/bob'),false);
+  assert.equal(f.data.has('private_journals/alice/entries/one'),true);
+  assert.equal(f.data.has('village_posts/post1'),true);
+  assert.equal(f.data.has('village_plus_memberships/alice'),true);
+  assert.deepEqual(f.events,[]);
+});
+test('in-review requests are preserved and closed requests are not reopened',async()=>{
+  const f=fixture();
+  f.data.set('account_deletion_requests/alice',{status:'in_review'});
+  assert.deepEqual(await requestAccountDeletion(f),{requested:true,status:'in_review'});
+  f.data.set('account_deletion_requests/alice',{status:'completed'});
+  await assert.rejects(requestAccountDeletion(f),/Contact support/);
+  assert.equal(f.data.get('account_deletion_requests/alice').status,'completed');
 });
