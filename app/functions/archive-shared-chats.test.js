@@ -49,6 +49,7 @@ test('refuses altered operation, nonprocessing request, billing and admin accoun
     {'account_deletion_requests/alice':{status:'completed'}},
     {'village_plus_memberships/alice':{}},
     {'admins/alice':{}},
+    {'app_admins/alice':{}},
   ]){const f=fixture(seed);await assert.rejects(archiveSharedChats(f),/eligibility changed/);assert.deepEqual(f.writes,[]);}
 });
 test('peer membership path whitelist excludes other collections and own roots',()=>{

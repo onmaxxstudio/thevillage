@@ -12,11 +12,12 @@ async function acquireAccountDeletionLock({db, uid, operationId, now = new Date(
   const request = db.collection('account_deletion_requests').doc(uid);
   const billing = db.collection('village_plus_memberships').doc(uid);
   const admin = db.collection('admins').doc(uid);
+  const legacyAdmin = db.collection('app_admins').doc(uid);
   return db.runTransaction(async tx => {
-    const [l, r, b, a] = await Promise.all([lock, request, billing, admin].map(ref => tx.get(ref)));
+    const [l, r, b, a, legacy] = await Promise.all([lock, request, billing, admin, legacyAdmin].map(ref => tx.get(ref)));
     if (l.exists) return {acquired:false, reason:'already-locked'};
     if (!r.exists || r.get('status') !== 'pending') return {acquired:false, reason:'not-pending'};
-    if (b.exists || a.exists) return {acquired:false, reason:'review-required'};
+    if (b.exists || a.exists || legacy.exists) return {acquired:false, reason:'review-required'};
     tx.create(lock, {operationId, startedAt:now});
     tx.update(request, {status:'processing', startedAt:now});
     return {acquired:true};

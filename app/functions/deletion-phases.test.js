@@ -65,6 +65,7 @@ test('an incomplete or held worker cannot bypass protection',async()=>{
     {'account_deletion_locks/alice':{operationId:'wrong'}},
     {'village_plus_memberships/alice':{}},
     {'admins/alice':{}},
+    {'app_admins/alice':{}},
   ]){const f=fixture(seed);await assert.rejects(f.step(),/eligibility changed/);assert.deepEqual(f.events,[]);}
   const f=fixture({'account_deletion_requests/alice':{status:'processing',phaseCursor:2,activeAttempt:'old-worker'}});
   assert.deepEqual(await f.step(),{status:'busy'});

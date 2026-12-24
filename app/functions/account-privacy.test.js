@@ -99,3 +99,10 @@ test('experimental cleanup refuses the protected founder independently of admin 
   await assert.rejects(deletePrivateAccount(f),/contact support/);
   assert.deepEqual(f.events,[]);
 });
+
+test('experimental cleanup refuses a legacy administrator before any writes',async()=>{
+  const f=fixture();
+  f.data.set('app_admins/alice',{});
+  await assert.rejects(deletePrivateAccount(f),/contact support/);
+  assert.deepEqual(f.events,[]);
+});

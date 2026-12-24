@@ -37,7 +37,7 @@ test('no pending request cannot acquire a lock', async () => {
   assert.equal(db.records.size,0);
 });
 test('billing or admin record prevents automated deletion', async () => {
-  for(const root of ['village_plus_memberships','admins']) {
+  for(const root of ['village_plus_memberships','admins','app_admins']) {
     const db = fake({...pending,[root+'/a']:{}});
     assert.equal((await acquire(db)).reason,'review-required');
     assert.equal(db.records.has('account_deletion_locks/a'),false);

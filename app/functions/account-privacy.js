@@ -73,11 +73,12 @@ async function requestAccountDeletion({db, uid}) {
 async function deletePrivateAccount({db, bucket, auth, uid}) {
   // Billing, safety or founder accounts are reviewed separately. Deleting an
   // auth account must never leave an active paid subscription inaccessible.
-  const [billing, admin] = await Promise.all([
+  const [billing, admin, legacyAdmin] = await Promise.all([
     db.collection('village_plus_memberships').doc(uid).get(),
     db.collection('admins').doc(uid).get(),
+    db.collection('app_admins').doc(uid).get(),
   ]);
-  if (uid === PROTECTED_FOUNDER_UID || billing.exists || admin.exists) {
+  if (uid === PROTECTED_FOUNDER_UID || billing.exists || admin.exists || legacyAdmin.exists) {
     const e = new Error('Please contact support to complete account deletion. Billing or administration records require review.');
     e.code = 'account-review';
     throw e;

@@ -24,14 +24,15 @@ function refs(db,uid) {
     lock:db.collection('account_deletion_locks').doc(uid),
     billing:db.collection('village_plus_memberships').doc(uid),
     admin:db.collection('admins').doc(uid),
+    legacyAdmin:db.collection('app_admins').doc(uid),
   };
 }
 
 async function checkedState(tx,r,operationId) {
-  const [request,lock,billing,admin]=await Promise.all(
-    [r.request,r.lock,r.billing,r.admin].map(ref=>tx.get(ref)));
+  const [request,lock,billing,admin,legacyAdmin]=await Promise.all(
+    [r.request,r.lock,r.billing,r.admin,r.legacyAdmin].map(ref=>tx.get(ref)));
   if (!request.exists || !lock.exists || lock.get('operationId')!==operationId ||
-      billing.exists || admin.exists) throw new Error('Deletion lock or eligibility changed');
+      billing.exists || admin.exists || legacyAdmin.exists) throw new Error('Deletion lock or eligibility changed');
   const status=request.get('status');
   if (!['processing','completed'].includes(status)) throw new Error('Deletion not processing');
   return {request,status};

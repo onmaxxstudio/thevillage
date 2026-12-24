@@ -17,16 +17,17 @@ function requireIdentity(uid, operationId) {
 async function withLockedRecord({db,uid,operationId,ref,transform}) {
   requireIdentity(uid,operationId);
   return db.runTransaction(async tx => {
-    const [lock,request,billing,admin,current] = await Promise.all([
+    const [lock,request,billing,admin,legacyAdmin,current] = await Promise.all([
       db.collection('account_deletion_locks').doc(uid),
       db.collection('account_deletion_requests').doc(uid),
       db.collection('village_plus_memberships').doc(uid),
       db.collection('admins').doc(uid),
+      db.collection('app_admins').doc(uid),
       ref,
     ].map(item=>tx.get(item)));
     if (!lock.exists || lock.get('operationId') !== operationId ||
         !request.exists || request.get('status') !== 'processing' ||
-        billing.exists || admin.exists) throw new Error('Deletion lock or eligibility changed');
+        billing.exists || admin.exists || legacyAdmin.exists) throw new Error('Deletion lock or eligibility changed');
     if (!current.exists) return false;
     const result = transform(current.data());
     if (!result.changed) return false;
@@ -39,15 +40,16 @@ async function withLockedRecord({db,uid,operationId,ref,transform}) {
 
 async function assertProcessing({db,uid,operationId}) {
   await db.runTransaction(async tx => {
-    const [lock,request,billing,admin] = await Promise.all([
+    const [lock,request,billing,admin,legacyAdmin] = await Promise.all([
       db.collection('account_deletion_locks').doc(uid),
       db.collection('account_deletion_requests').doc(uid),
       db.collection('village_plus_memberships').doc(uid),
       db.collection('admins').doc(uid),
+      db.collection('app_admins').doc(uid),
     ].map(item=>tx.get(item)));
     if (!lock.exists || lock.get('operationId') !== operationId ||
         !request.exists || request.get('status') !== 'processing' ||
-        billing.exists || admin.exists) throw new Error('Deletion lock or eligibility changed');
+        billing.exists || admin.exists || legacyAdmin.exists) throw new Error('Deletion lock or eligibility changed');
   });
 }
 
