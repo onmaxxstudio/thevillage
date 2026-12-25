@@ -1922,6 +1922,11 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       ]),
     );
 
+  String _sharedAuthorName(Map<String, dynamic> data) =>
+      data['deletedAuthor'] == true
+          ? 'Deleted Member'
+          : '@${(data['authorName'] as String? ?? 'Circle member').replaceFirst(RegExp(r'^@'), '')}';
+
   Future<void> _showPostComments(String authorUid, String postId) async {
     final controller = TextEditingController();
     await showModalBottomSheet<void>(context: context, isScrollControlled: true,
@@ -1938,7 +1943,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               final comments = snapshot.data?.docs ?? [];
               if (comments.isEmpty) return const Center(child: Text('Be the first to comment.'));
               return ListView(children: [for (final comment in comments)
-                ListTile(title: Text('@${comment.data()['authorName']}'),
+                ListTile(title: Text(_sharedAuthorName(comment.data())),
                   subtitle: Text(comment.data()['text'] as String? ?? ''))]);
             })),
           Row(children: [
@@ -2025,15 +2030,17 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       final items = showAll ? updates : updates.take(2);
       if (items.isEmpty) return _circleFeedMessage('Your circle’s updates will appear here.');
       return Column(children: [for (final item in items)
-        if (item.data()['authorUid'] is String && item.data()['createdAt'] is Timestamp)
+        if ((item.data()['deletedAuthor'] == true || item.data()['authorUid'] is String) &&
+            item.data()['createdAt'] is Timestamp)
         _peopleUpdateCard(
-        uid: item.data()['authorUid'] as String?,
-        name: '@${(item.data()['authorName'] as String? ?? 'Circle member').replaceFirst(RegExp(r'^@'), '')}',
+        uid: item.data()['deletedAuthor'] == true ? null : item.data()['authorUid'] as String?,
+        name: _sharedAuthorName(item.data()),
         time: _statusAge((item.data()['createdAt'] as Timestamp?)?.toDate()),
         label: item.data()['kind'] == 'win' ? 'Win' : null,
         text: item.data()['text'] as String? ?? '',
-        postId: circleService.activityPostId(item.data()['authorUid'] as String,
-          (item.data()['createdAt'] as Timestamp).toDate()),
+        postId: item.data()['deletedAuthor'] == true ? '' :
+          circleService.activityPostId(item.data()['authorUid'] as String,
+            (item.data()['createdAt'] as Timestamp).toDate()),
       )]);
     },
   );
@@ -2138,7 +2145,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
             if (items.isEmpty) return const Center(child: Text('Start a conversation with your Circle.'));
             return ListView(padding: const EdgeInsets.all(18), children: [
               for (final item in items) Card(child: ListTile(
-                title: Text('@${item.data()['authorName']}'),
+                title: Text(_sharedAuthorName(item.data())),
                 subtitle: Text(item.data()['text'] as String? ?? ''),
               )),
             ]);
@@ -2377,7 +2384,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               const SizedBox(height: 12),
               if (wins.isEmpty) const Text('Your small wins will appear here.'),
               for (final item in wins) Card(child: ListTile(
-                title: Text('@${item.data()['authorName']}'),
+                title: Text(_sharedAuthorName(item.data())),
                 subtitle: Text(item.data()['text'] as String? ?? ''),
               )),
             ]);
