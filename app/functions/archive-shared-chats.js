@@ -53,6 +53,23 @@ async function assertProcessing({db,uid,operationId}) {
   });
 }
 
+// Older Circle chat documents use members rather than participantUids.
+// Preserve the routing keys and message history, and mark the deleted member
+// for the subsequent client/rules change that disables new messages.
+function archiveLegacyConversation({conversation,uid}) {
+  if(!conversation||!Array.isArray(conversation.members)||!conversation.members.includes(uid))
+    return {changed:false,data:conversation};
+  if(conversation.members.length!==2||new Set(conversation.members).size!==2||
+     conversation.members.some(member=>typeof member!=='string'||!member||member.includes('/')))
+    throw Error('Legacy conversation membership requires review');
+  if(conversation.deletedMemberUids!=null&&
+     (!Array.isArray(conversation.deletedMemberUids)||conversation.deletedMemberUids.some(id=>!conversation.members.includes(id))))
+    throw Error('Legacy conversation deletion marker requires review');
+  const deletedMemberUids=[...new Set([...(conversation.deletedMemberUids||[]),uid])];
+  return {changed:JSON.stringify(deletedMemberUids)!==JSON.stringify(conversation.deletedMemberUids),
+    data:{...conversation,deletedMemberUids}};
+}
+
 function isPeerCircleMember(path,uid) {
   const parts = path.split('/');
   return parts.length === 4 && parts[0] === 'circles' &&
@@ -62,16 +79,18 @@ function isPeerCircleMember(path,uid) {
 async function archiveSharedChats({db,uid,operationId}) {
   requireIdentity(uid,operationId);
   await assertProcessing({db,uid,operationId});
-  const [conversations,membership] = await Promise.all([
+  const [conversations,membership,legacy] = await Promise.all([
     db.collection('private_conversations').where('participantUids','array-contains',uid)
       .limit(MAX_SHARED_RECORDS_PER_QUERY+1).get(),
     db.collectionGroup('members').where('uid','==',uid)
       .limit(MAX_SHARED_RECORDS_PER_QUERY+1).get(),
+    db.collection('conversations').where('members','array-contains',uid)
+      .limit(MAX_SHARED_RECORDS_PER_QUERY+1).get(),
   ]);
   // Never silently truncate. Larger accounts require a paginated worker.
   if (conversations.docs.length > MAX_SHARED_RECORDS_PER_QUERY ||
-      membership.docs.length > MAX_SHARED_RECORDS_PER_QUERY) throw new Error('Shared-record limit exceeded; pagination required');
-  let updatedChats = 0, updatedCircleMembers = 0;
+      membership.docs.length > MAX_SHARED_RECORDS_PER_QUERY || legacy.docs.length > MAX_SHARED_RECORDS_PER_QUERY) throw new Error('Shared-record limit exceeded; pagination required');
+  let updatedChats = 0, updatedCircleMembers = 0, updatedLegacyChats = 0;
   for (const doc of conversations.docs) {
     if (doc.ref.path.split('/').length !== 2 || !doc.ref.path.startsWith('private_conversations/')) continue;
     if (await withLockedRecord({db,uid,operationId,ref:doc.ref,
@@ -82,7 +101,13 @@ async function archiveSharedChats({db,uid,operationId}) {
     if (await withLockedRecord({db,uid,operationId,ref:doc.ref,
       transform:member=>anonymizeCircleMember({member,uid})})) updatedCircleMembers++;
   }
-  return {updatedChats,updatedCircleMembers};
+  for(const doc of legacy.docs){
+    if(doc.ref.path.split('/').length!==2||!doc.ref.path.startsWith('conversations/'))
+      throw Error('Unexpected legacy conversation path');
+    if(await withLockedRecord({db,uid,operationId,ref:doc.ref,
+      transform:conversation=>archiveLegacyConversation({conversation,uid})}))updatedLegacyChats++;
+  }
+  return {updatedChats,updatedCircleMembers,updatedLegacyChats};
 }
 
-module.exports = {archiveSharedChats,isPeerCircleMember,withLockedRecord};
+module.exports = {archiveSharedChats,isPeerCircleMember,withLockedRecord,archiveLegacyConversation};

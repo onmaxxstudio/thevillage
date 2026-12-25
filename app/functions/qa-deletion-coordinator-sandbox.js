@@ -70,6 +70,8 @@ async function main(){
     await createDoc(ref('village_post_owners',postB.id),{uid:b.uid});
     const chat=await createDoc(ref('private_conversations','qa-'+run),{participantUids:[a.uid,b.uid],lastMessage:'QA chat',contextExcerpt:'QA preview',unreadFor:[a.uid,b.uid]});
     const msg=await createDoc(chat.collection('messages').doc('qa-'+run),{senderUid:a.uid,text:'QA chat'});
+    const legacyChat=await createDoc(ref('conversations','qa-'+run),{members:[a.uid,b.uid]});
+    const legacyMessage=await createDoc(legacyChat.collection('messages').doc('qa-'+run),{senderUid:a.uid,recipientUid:b.uid,text:'QA legacy chat'});
     const peerCircle=await createDoc(ref('circles',b.uid).collection('members').doc(a.uid),{uid:a.uid,username:a.username,photoUrl:'QA'});
     const daily=db.collection('village_daily_questions').doc('2099-01-01').collection('responses');
     const da=await createDoc(daily.doc('qa-'+run+'-a'),{authorUid:a.uid,body:'QA A response'});
@@ -115,6 +117,10 @@ async function main(){
         assert.equal((await identity.get()).get('username'),a.username);
         assert.deepEqual((await chat.get()).get('deletedParticipantUids'),[a.uid]);
         assert.equal((await msg.get()).get('text'),'QA chat');
+        assert.deepEqual((await legacyChat.get()).get('deletedMemberUids'),[a.uid]);
+        assert.deepEqual((await legacyChat.get()).get('members'),[a.uid,b.uid]);
+        assert.equal((await legacyMessage.get()).get('text'),'QA legacy chat');
+        assert.equal((await legacyMessage.get()).get('recipientUid'),b.uid);
         assert.equal((await peerCircle.get()).get('deleted'),true);
         assert.equal((await da.get()).get('deletedAuthor'),true);assert.equal((await da.get()).get('body'),'QA A response');
         assert.equal((await dr.get()).get('deletedAuthor'),true);assert.equal((await dbb.get()).get('authorUid'),b.uid);
