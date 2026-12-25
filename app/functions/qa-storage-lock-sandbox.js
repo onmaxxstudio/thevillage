@@ -48,6 +48,14 @@ async function main(){
   try{
     const [metadata]=await bucket.getMetadata();
     assert.equal(metadata.name,BUCKET);assert.equal(String(metadata.projectNumber),'801970447869');
+    stage='verify Firebase bucket linkage';
+    const {access_token}=await credential.getAccessToken();
+    const linked=await fetch('https://firebasestorage.googleapis.com/v1beta/projects/801970447869/buckets',{headers:{Authorization:'Bearer '+access_token,'x-goog-user-project':PROJECT}});
+    if(!linked.ok)throw Error('Bucket linkage lookup failed: '+linked.status);
+    const linkedBuckets=(await linked.json()).buckets||[];
+    if(!linkedBuckets.some(b=>b.name?.endsWith('/'+BUCKET)))throw Error('Bucket not linked to Firebase');
+    console.log('PASS: Sandbox bucket linked to Firebase');
+    stage='verify sandbox web config';
     const config=await getConfig();
     stage='create test users';
     const a=await makeUser('a',config),b=await makeUser('b',config);
@@ -60,9 +68,15 @@ async function main(){
     const ap=path(a),bp=path(b),newPath=path(a,'blocked.png');
     for(const p of [ap,bp,newPath])files.push(bucket.file(p));
     stage='unlocked owner and privacy checks';
-    await upload(a,ap);await upload(b,bp);
+    stage='owner A upload';
+    await upload(a,ap);
+    stage='owner B upload';
+    await upload(b,bp);
+    stage='owner A byte read';
     assert.deepEqual(Buffer.from(await read(a,ap)),png);
+    stage='cross-member private read denial';
     await denied(()=>read(b,ap));
+    stage='guest private read denial';
     await denied(()=>clientStorage.getBytes(clientStorage.ref(clientStorage.getStorage(guest,'gs://'+BUCKET),ap)));
     console.log('PASS: Owners can upload/read; other members and guests cannot read private images');
     const photo='profile_photos/'+a.uid+'/qa.png';
@@ -81,7 +95,7 @@ async function main(){
     console.log('PASS: Locked account cannot read, upload, overwrite or delete protected images');
     console.log('PASS: Unlocked peer retains normal private attachment and profile-photo access');
     console.log('PASS: Real sandbox Storage rules (no production changes)');
-  }catch(e){failed=true;console.error('FAIL:',stage,e?.code??e?.name??'error');}
+  }catch(e){failed=true;console.error('FAIL:',stage,e?.code??e?.name??'error');if(stage==='verify Firebase bucket linkage')console.error(e.message);}
   finally{
     let residual=false;
     for(const c of clients)try{await clientApp.deleteApp(c);}catch{residual=true;}
