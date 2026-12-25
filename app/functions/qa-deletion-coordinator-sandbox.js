@@ -17,6 +17,7 @@ const {archiveDailyQuestionPage}=require('./archive-daily-questions');
 const {cleanupExternalReferences}=require('./cleanup-external-refs');
 const {cleanupKeyedReactions,verifyKeyedReactions}=require('./cleanup-keyed-reactions');
 const {archivePeerCircleContent,verifyPeerCircleContent}=require('./archive-peer-circle-content');
+const {adoptMemberCommunities,verifyMemberCommunityAdoption}=require('./adopt-member-communities');
 const {ATTRIBUTION_COLLECTION,attributionId}=require('./moderation-attribution');
 const PROJECT='village-plus-payments-test';
 const BUCKET=PROJECT+'.firebasestorage.app';
@@ -92,6 +93,14 @@ async function main(){
     const voteFields={option:'QA',createdAt:new Date(),aggregateUseConsent:false,consentVersion:null};
     const voteA=await createDoc(voteParent.collection('votes').doc(a.uid),voteFields);
     const voteB=await createDoc(voteParent.collection('votes').doc(b.uid),voteFields);
+    const communitySlug='qa-'+run;
+    const communityFields={name:'QA Community',description:'QA community description',purpose:'QA community purpose',status:'active',createdAt:new Date()};
+    const community=await createDoc(ref('member_communities',communitySlug),{...communityFields,creatorUid:a.uid,slot:0});
+    const communitySlot=await createDoc(ref('member_community_slots',a.uid+'_0'),{uid:a.uid,slug:communitySlug,slot:0,createdAt:new Date()});
+    const membershipA=await createDoc(ref('community_members',communitySlug).collection('members').doc(a.uid),{uid:a.uid,joinedAt:new Date()});
+    const membershipB=await createDoc(ref('community_members',communitySlug).collection('members').doc(b.uid),{uid:b.uid,joinedAt:new Date()});
+    const communityPost=await createDoc(ref('village_posts','qa-'+run+'-community'),{author:b.username,authorUid:b.uid,communityId:communitySlug,question:'QA peer community post',replies:[]});
+    await createDoc(ref('village_post_owners',communityPost.id),{uid:b.uid});
     const identity=ref(IDENTITY_COLLECTION,a.uid),attrA=ref(ATTRIBUTION_COLLECTION,attributionId(postA.id)),attrB=ref(ATTRIBUTION_COLLECTION,attributionId(postB.id,'a'));
     docs.push(identity,attrA,attrB);
     const expectedEmail=(await auth.getUser(a.uid)).email;
@@ -118,6 +127,7 @@ async function main(){
       async cleanupExternalReferences(ctx){
         await cleanupExternalReferences({...ctx,db});
         await cleanupKeyedReactions({...ctx,db});
+        await adoptMemberCommunities({...ctx,db});
       },
       cleanupPrivateStorage:ctx=>cleanupPrivateStorage({...ctx,bucket,expectedBucketName:BUCKET}),
       cleanupPrivateData:ctx=>cleanupPrivateData({...ctx,db}),
@@ -125,6 +135,7 @@ async function main(){
         await verifyPrivateCleanup({...ctx,db,bucket,expectedBucketName:BUCKET});
         await verifyKeyedReactions({...ctx,db});
         await verifyPeerCircleContent({...ctx,db});
+        await verifyMemberCommunityAdoption({...ctx,db});
         if(injectFailure){injectFailure=false;throw Error('QA injected verification failure');}
         await ctx.assertClaim();
         const pa=(await postA.get()).data(),pb=(await postB.get()).data();
@@ -154,6 +165,13 @@ async function main(){
         assert.equal((await incoming.get()).exists,false);assert.equal((await notice.get()).exists,false);
         assert.equal((await heartA.get()).exists,false);assert.equal((await voteA.get()).exists,false);
         assert.equal((await heartB.get()).exists,true);assert.equal((await voteB.get()).exists,true);
+        const adopted=await community.get();
+        assert.equal(adopted.get('managedBy'),'village_admin');assert.equal(adopted.get('creatorUid'),undefined);assert.equal(adopted.get('slot'),undefined);
+        assert.equal(adopted.get('name'),communityFields.name);assert.equal(adopted.get('status'),'active');
+        assert.equal((await communitySlot.get()).exists,false);assert.equal((await membershipA.get()).exists,false);assert.equal((await membershipB.get()).exists,true);
+        assert.equal((await communityPost.get()).get('question'),'QA peer community post');
+        assert.equal((await communityPost.get()).get('authorUid'),b.uid);
+        console.log('PASS: Community adopted by Village administration; peer membership and post retained');
         console.log('PASS: Member Circle reactions and census votes removed; peer reactions and votes intact');
         for(const root of PRIVATE_ROOTS.filter(x=>x!=='anonymous_identities'))assert.equal((await ref(root,b.uid).get()).get('qa'),run);
         for(const doc of [b.journal,b.share,b.claim])assert.equal((await doc.get()).get('qa'),run);
