@@ -15,6 +15,7 @@ const {archiveVillagePostPage}=require('./archive-village-posts');
 const {archiveSharedChats}=require('./archive-shared-chats');
 const {archiveDailyQuestionPage}=require('./archive-daily-questions');
 const {cleanupExternalReferences}=require('./cleanup-external-refs');
+const {cleanupKeyedReactions,verifyKeyedReactions}=require('./cleanup-keyed-reactions');
 const {ATTRIBUTION_COLLECTION,attributionId}=require('./moderation-attribution');
 const PROJECT='village-plus-payments-test';
 const BUCKET=PROJECT+'.firebasestorage.app';
@@ -79,6 +80,13 @@ async function main(){
     const dr=await createDoc(dbb.collection('replies').doc('qa-'+run),{authorUid:a.uid,body:'QA A reply'});
     const incoming=await createDoc(ref('circle_requests',b.uid).collection('incoming').doc(a.uid),{senderUid:a.uid,recipientUid:b.uid});
     const notice=await createDoc(ref('notifications',b.uid).collection('items').doc('qa-'+run),{actorUid:a.uid,recipientUid:b.uid});
+    const heartParent=ref('circles',b.uid).collection('post_interactions').doc('qa-'+run);
+    const heartA=await createDoc(heartParent.collection('hearts').doc(a.uid),{createdAt:new Date()});
+    const heartB=await createDoc(heartParent.collection('hearts').doc(b.uid),{createdAt:new Date()});
+    const voteParent=ref('village_census_questions','qa-'+run);
+    const voteFields={option:'QA',createdAt:new Date(),aggregateUseConsent:false,consentVersion:null};
+    const voteA=await createDoc(voteParent.collection('votes').doc(a.uid),voteFields);
+    const voteB=await createDoc(voteParent.collection('votes').doc(b.uid),voteFields);
     const identity=ref(IDENTITY_COLLECTION,a.uid),attrA=ref(ATTRIBUTION_COLLECTION,attributionId(postA.id)),attrB=ref(ATTRIBUTION_COLLECTION,attributionId(postB.id,'a'));
     docs.push(identity,attrA,attrB);
     const expectedEmail=(await auth.getUser(a.uid)).email;
@@ -101,11 +109,15 @@ async function main(){
         for(let i=0;i<20&&!done;i++)done=(await archiveDailyQuestionPage({...ctx,db})).done;
         assert.equal(done,true,'Daily scan bound exceeded');
       },
-      cleanupExternalReferences:ctx=>cleanupExternalReferences({...ctx,db}),
+      async cleanupExternalReferences(ctx){
+        await cleanupExternalReferences({...ctx,db});
+        await cleanupKeyedReactions({...ctx,db});
+      },
       cleanupPrivateStorage:ctx=>cleanupPrivateStorage({...ctx,bucket,expectedBucketName:BUCKET}),
       cleanupPrivateData:ctx=>cleanupPrivateData({...ctx,db}),
       async verifyCleanup(ctx){
         await verifyPrivateCleanup({...ctx,db,bucket,expectedBucketName:BUCKET});
+        await verifyKeyedReactions({...ctx,db});
         if(injectFailure){injectFailure=false;throw Error('QA injected verification failure');}
         await ctx.assertClaim();
         const pa=(await postA.get()).data(),pb=(await postB.get()).data();
@@ -125,6 +137,9 @@ async function main(){
         assert.equal((await da.get()).get('deletedAuthor'),true);assert.equal((await da.get()).get('body'),'QA A response');
         assert.equal((await dr.get()).get('deletedAuthor'),true);assert.equal((await dbb.get()).get('authorUid'),b.uid);
         assert.equal((await incoming.get()).exists,false);assert.equal((await notice.get()).exists,false);
+        assert.equal((await heartA.get()).exists,false);assert.equal((await voteA.get()).exists,false);
+        assert.equal((await heartB.get()).exists,true);assert.equal((await voteB.get()).exists,true);
+        console.log('PASS: Member Circle reactions and census votes removed; peer reactions and votes intact');
         for(const root of PRIVATE_ROOTS.filter(x=>x!=='anonymous_identities'))assert.equal((await ref(root,b.uid).get()).get('qa'),run);
         for(const doc of [b.journal,b.share,b.claim])assert.equal((await doc.get()).get('qa'),run);
         for(const path of b.paths)assert.equal((await bucket.file(path).exists())[0],true);
