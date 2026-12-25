@@ -40,7 +40,7 @@ async function purgeExpiredModerationPage({db,kind,documentIdField,now=new Date(
     .orderBy('expiresAt').orderBy(documentIdField);
   if(after!==null)query=query.startAfter(after.expiresAt,after.id);
   const page=await query.limit(pageSize).get();
-  const counts={scanned:page.docs.length,deleted:0,held:0,review:0,unchanged:0};
+  const counts={scanned:page.docs.length,deleted:0,held:0,review:0,unchanged:0,reconciled:0};
   for(const doc of page.docs){
     if(!validId(doc.id)||doc.ref.path!==collection+'/'+doc.id)throw Error('Unexpected retention document');
     const outcome=await db.runTransaction(async tx=>{
@@ -74,12 +74,24 @@ async function purgeExpiredModerationPage({db,kind,documentIdField,now=new Date(
         const completedAt=date(request.get('completedAt'));
         if(!request.exists||request.get('status')!=='completed'||!validDate(completedAt)||
            !lock.exists||!validId(record.get('operationId'))||
-           lock.get('operationId')!==record.get('operationId')||
-           !sameTime(expiry,identityExpiry(completedAt)))return 'review';
+           lock.get('operationId')!==record.get('operationId'))return 'review';
         if(kind==='identity'&&(doc.id!==uid||record.get('status')!=='deleted'))return 'review';
         if(kind==='attribution'&&(!validId(record.get('postId'))||
            !['village_post','village_reply'].includes(record.get('kind'))||
            (record.get('kind')==='village_reply'?!validId(record.get('replyId')):record.get('replyId')!==null)))return 'review';
+        const effectiveExpiry=identityExpiry(completedAt);
+        if(!sameTime(expiry,effectiveExpiry)){
+          // Only repair the known provisional clock from the exact completed
+          // deletion's trusted capture checkpoint. Never extend arbitrary
+          // malformed records or shorten the agreed retention period.
+          const capturedAt=date(request.get('identityCapturedAt'));
+          if(kind!=='attribution'||!validDate(capturedAt)||capturedAt>completedAt||
+             !sameTime(expiry,identityExpiry(capturedAt)))return 'review';
+          if(effectiveExpiry>now){
+            tx.update(doc.ref,{expiresAt:effectiveExpiry});
+            return 'reconciled';
+          }
+        }
       }
       tx.delete(doc.ref);
       return 'deleted';

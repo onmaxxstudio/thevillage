@@ -6,7 +6,7 @@ function fixture(seed={}) {
   const data=new Map(Object.entries({
     'account_deletion_requests/alice':{status:'processing'},
     'account_deletion_locks/alice':{operationId:'op'},
-    'deleted_member_moderation_identities/alice':{uid:'alice',operationId:'op',status:'deletion_in_progress',registeredEmail:'alice@example.com',createdAt:new Date('2026-01-01')},
+    'deleted_member_moderation_identities/alice':{uid:'alice',operationId:'op',status:'deletion_in_progress',registeredEmail:'alice@example.com',createdAt:new Date('2026-01-01'),capturedAt:new Date('2026-12-23')},
     ...seed,
   }));
   const events=[];let tail=Promise.resolve();
@@ -87,9 +87,12 @@ test('completion finalizes identity retention only after verified Auth removal',
   assert.equal(identity.deletedAt.toISOString(),'2026-12-24T00:00:00.000Z');
   assert.equal(identity.expiresAt.toISOString(),'2027-12-24T00:00:00.000Z');
   assert.equal(f.getUser(),null);
+  assert.equal(f.data.get('account_deletion_requests/alice').identityCapturedAt.toISOString(),'2026-12-23T00:00:00.000Z');
 });
 test('missing archive or changed Auth identity blocks destructive final phase',async()=>{
   for(const change of [f=>f.data.delete('deleted_member_moderation_identities/alice'),
+    f=>delete f.data.get('deleted_member_moderation_identities/alice').capturedAt,
+    f=>f.data.get('deleted_member_moderation_identities/alice').capturedAt=new Date('2027-01-01'),
     f=>f.getUser().email='other@example.com',f=>f.setUser(null)]){
     const f=fixture();for(let i=0;i<5;i++)await f.step();change(f);
     await assert.rejects(f.step());

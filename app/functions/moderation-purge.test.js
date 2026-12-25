@@ -23,7 +23,8 @@ function fixture(extra={}){
     limit(size){return query(paths.slice(0,size));},async get(){return {docs:paths.map(snap)};}
   };}
   const db={collection(root){return{doc:id=>ref(root+'/'+id),...query([...records.keys()].filter(p=>p.startsWith(root+'/')))};},
-    async runTransaction(fn){const deleted=[];const result=await fn({get:async r=>snap(r.path),delete:r=>deleted.push(r.path)});
+    async runTransaction(fn){const deleted=[],updates=[];const result=await fn({get:async r=>snap(r.path),delete:r=>deleted.push(r.path),update:(r,fields)=>updates.push([r.path,fields])});
+      for(const [p,fields] of updates)records.set(p,{...records.get(p),...fields});
       for(const p of deleted)records.delete(p);return result;}};
   return {records,purge:(kind,opts={})=>purgeExpiredModerationPage({db,kind,documentIdField:'__name__',now,...opts})};
 }
@@ -75,4 +76,25 @@ test('subject-level investigation hold protects linked identity and IP records',
   }});
   assert.equal((await f.purge('identity')).held,1);
   assert.equal((await f.purge('ip')).held,1);
+});
+
+test('provisional attribution expiry reconciles to completed deletion and never purges early',async()=>{
+  const key=COLLECTIONS.attribution+'/a1',capture=new Date('2026-12-20'),completion=new Date('2026-12-30');
+  const att={schemaVersion:1,uid:'a',operationId:'op',kind:'village_post',postId:'p',replyId:null,expiresAt:identityExpiry(capture)};
+  const f=fixture({[key]:att,'account_deletion_requests/a':{status:'completed',completedAt:completion,identityCapturedAt:capture}});
+  const first=await f.purge('attribution');
+  assert.equal(first.reconciled,1);assert.equal(first.deleted,0);
+  assert.deepEqual(f.records.get(key).expiresAt,identityExpiry(completion));
+  assert.equal((await f.purge('attribution',{now:new Date('2027-12-31')})).deleted,1);
+});
+test('expired provisional attribution can purge after full completion-based retention even without identity record',async()=>{
+  const key=COLLECTIONS.attribution+'/a1',capture=new Date('2026-12-20');
+  const att={schemaVersion:1,uid:'a',operationId:'op',kind:'village_post',postId:'p',replyId:null,expiresAt:identityExpiry(capture)};
+  const f=fixture({[key]:att,'account_deletion_requests/a':{status:'completed',completedAt,identityCapturedAt:capture}});
+  f.records.delete(root+'/a');assert.equal((await f.purge('attribution')).deleted,1);
+});
+test('provisional expiry without trusted checkpoint requires review',async()=>{
+  const key=COLLECTIONS.attribution+'/a1';
+  const f=fixture({[key]:{schemaVersion:1,uid:'a',operationId:'op',kind:'village_post',postId:'p',replyId:null,expiresAt:new Date('2027-12-20')}});
+  assert.equal((await f.purge('attribution')).review,1);assert.equal(f.records.has(key),true);
 });

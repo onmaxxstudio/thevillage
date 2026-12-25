@@ -79,7 +79,7 @@ async function runDeletionStep({db,auth,uid,operationId,attemptId,operations,now
   }
   function checkIdentity(identity){
     if(!identity.exists||identity.get('uid')!==uid||identity.get('operationId')!==operationId||
-       identity.get('status')!=='deletion_in_progress'||!validDate(asDate(identity.get('createdAt'))))
+       identity.get('status')!=='deletion_in_progress'||!validDate(asDate(identity.get('createdAt')))||!validDate(asDate(identity.get('capturedAt')))||asDate(identity.get('capturedAt'))>now())
       throw Error('Verified moderation identity required before authentication removal');
   }
   try {
@@ -138,7 +138,9 @@ async function runDeletionStep({db,auth,uid,operationId,attemptId,operations,now
       // Identity expiry begins at the same instant as the completed request.
       // Per-content attribution expiry reconciliation is a separate gate.
       tx.update(r.identity,{status:'deleted',deletedAt:completedAt,expiresAt:identityExpiry(completedAt)});
-      completedFields={status:'completed',completedAt};
+      const capturedAt=asDate(identity.get('capturedAt'));
+      if(capturedAt>completedAt)throw Error('Identity capture timestamp follows completion');
+      completedFields={status:'completed',completedAt,identityCapturedAt:capturedAt};
     }
     tx.update(r.request,{
       phaseCursor:next,activeAttempt:null,lastCompletedPhase:phase,...completedFields
