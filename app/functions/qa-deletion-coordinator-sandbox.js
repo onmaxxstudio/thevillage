@@ -16,6 +16,7 @@ const {archiveSharedChats}=require('./archive-shared-chats');
 const {archiveDailyQuestionPage}=require('./archive-daily-questions');
 const {cleanupExternalReferences}=require('./cleanup-external-refs');
 const {cleanupKeyedReactions,verifyKeyedReactions}=require('./cleanup-keyed-reactions');
+const {archivePeerCircleContent,verifyPeerCircleContent}=require('./archive-peer-circle-content');
 const {ATTRIBUTION_COLLECTION,attributionId}=require('./moderation-attribution');
 const PROJECT='village-plus-payments-test';
 const BUCKET=PROJECT+'.firebasestorage.app';
@@ -81,6 +82,10 @@ async function main(){
     const incoming=await createDoc(ref('circle_requests',b.uid).collection('incoming').doc(a.uid),{senderUid:a.uid,recipientUid:b.uid});
     const notice=await createDoc(ref('notifications',b.uid).collection('items').doc('qa-'+run),{actorUid:a.uid,recipientUid:b.uid});
     const heartParent=ref('circles',b.uid).collection('post_interactions').doc('qa-'+run);
+    const activityA=await createDoc(ref('circles',b.uid).collection('activity').doc('qa-'+run+'-a'),{authorUid:a.uid,authorName:a.username,kind:'group',text:'QA A activity',groupId:'main',createdAt:new Date()});
+    const activityB=await createDoc(ref('circles',b.uid).collection('activity').doc('qa-'+run+'-b'),{authorUid:b.uid,authorName:b.username,kind:'group',text:'QA B activity',groupId:'main',createdAt:new Date()});
+    const commentA=await createDoc(heartParent.collection('comments').doc('qa-'+run+'-a'),{authorUid:a.uid,authorName:a.username,text:'QA A comment',createdAt:new Date()});
+    const commentB=await createDoc(heartParent.collection('comments').doc('qa-'+run+'-b'),{authorUid:b.uid,authorName:b.username,text:'QA B comment',createdAt:new Date()});
     const heartA=await createDoc(heartParent.collection('hearts').doc(a.uid),{createdAt:new Date()});
     const heartB=await createDoc(heartParent.collection('hearts').doc(b.uid),{createdAt:new Date()});
     const voteParent=ref('village_census_questions','qa-'+run);
@@ -104,6 +109,7 @@ async function main(){
         assert.equal(done,true,'Post scan bound exceeded');
         stage='archive: shared chats and Circle members';
         await archiveSharedChats({...ctx,db});
+        await archivePeerCircleContent({...ctx,db});
         stage='archive: daily responses/replies';
         done=false;
         for(let i=0;i<20&&!done;i++)done=(await archiveDailyQuestionPage({...ctx,db})).done;
@@ -118,6 +124,7 @@ async function main(){
       async verifyCleanup(ctx){
         await verifyPrivateCleanup({...ctx,db,bucket,expectedBucketName:BUCKET});
         await verifyKeyedReactions({...ctx,db});
+        await verifyPeerCircleContent({...ctx,db});
         if(injectFailure){injectFailure=false;throw Error('QA injected verification failure');}
         await ctx.assertClaim();
         const pa=(await postA.get()).data(),pb=(await postB.get()).data();
@@ -134,6 +141,14 @@ async function main(){
         assert.equal((await legacyMessage.get()).get('text'),'QA legacy chat');
         assert.equal((await legacyMessage.get()).get('recipientUid'),b.uid);
         assert.equal((await peerCircle.get()).get('deleted'),true);
+        for(const [doc,body] of [[activityA,'QA A activity'],[commentA,'QA A comment']]){
+          const snap=await doc.get();
+          assert.equal(snap.get('deletedAuthor'),true);assert.equal(snap.get('authorUid'),undefined);
+          assert.equal(snap.get('authorName'),'Deleted Member');assert.equal(snap.get('text'),body);
+        }
+        assert.equal((await activityB.get()).get('authorUid'),b.uid);
+        assert.equal((await commentB.get()).get('authorUid'),b.uid);
+        console.log('PASS: Peer Circle activity and comment text preserved with neutral deleted author');
         assert.equal((await da.get()).get('deletedAuthor'),true);assert.equal((await da.get()).get('body'),'QA A response');
         assert.equal((await dr.get()).get('deletedAuthor'),true);assert.equal((await dbb.get()).get('authorUid'),b.uid);
         assert.equal((await incoming.get()).exists,false);assert.equal((await notice.get()).exists,false);
