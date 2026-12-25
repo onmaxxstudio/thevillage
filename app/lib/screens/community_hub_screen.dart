@@ -416,7 +416,8 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
         description: item['description'] as String? ?? '',
         icon: Icons.groups_2_outlined,
         color: const Color(0xFFE8EBDD),
-        memberLabel: 'Member-created community',
+        memberLabel: item['managedBy'] == 'village_admin'
+             ? 'Village-managed community' : 'Member-created community',
         conversationSearch: item['name'] as String? ?? '',
         prompts: const ['What would you like to share?'],
       )).toList());
