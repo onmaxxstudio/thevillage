@@ -252,3 +252,55 @@ test('anonymous posting works for the assigned identity and retains legacy autho
   await assertSucceeds(updateDoc(doc(alice,'village_posts/legacy'),{question:'A revised legacy discussion'}));
   await assertFails(deleteDoc(doc(bob,'village_posts/wrong')));
 });
+
+
+// Safety records remain server-only, even for ordinary app moderators.
+test('moderation identities, attribution, IP events, access audit and holds are never client-readable or writable', async () => {
+  const paths = [
+    'deleted_member_moderation_identities/alice',
+    'deleted_member_content_attributions/record',
+    'community_source_ip_events/record',
+    'moderation_identity_access_events/record',
+    'moderation_retention_holds/record',
+    'account_deletion_locks/alice',
+  ];
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db,'admins/moderator'),{active:true});
+    for(const path of paths) await setDoc(doc(db,path),{synthetic:true});
+  });
+  const {collection,getDocs,deleteDoc}=require('firebase/firestore');
+  for(const ctx of [
+    env.authenticatedContext('alice'),env.authenticatedContext('bob'),
+    env.authenticatedContext('moderator'),env.unauthenticatedContext()
+  ]){
+    const db=ctx.firestore();
+    for(const path of paths){
+      await assertFails(getDoc(doc(db,path)));
+      await assertFails(getDocs(collection(db,path.split('/')[0])));
+      await assertFails(setDoc(doc(db,path),{synthetic:false}));
+      await assertFails(deleteDoc(doc(db,path)));
+    }
+  }
+});
+
+test('archived legacy Circle chat preserves peer reads and refuses new messages or forged deletion markers', async () => {
+  const alice=env.authenticatedContext('alice').firestore();
+  const bob=env.authenticatedContext('bob').firestore();
+  const outsider=env.authenticatedContext('charlie').firestore();
+  const path='conversations/archived';
+  const message=path+'/messages/old';
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    await setDoc(doc(db,'account_deletion_locks/alice'),{operationId:'test'});
+    await setDoc(doc(db,path),{members:['alice','bob'],deletedMemberUids:['alice'],updatedAt:Timestamp.now()});
+    await setDoc(doc(db,message),{senderUid:'alice',recipientUid:'bob',text:'synthetic',createdAt:Timestamp.now(),readAt:null});
+  });
+  await assertSucceeds(getDoc(doc(bob,path)));
+  await assertSucceeds(getDoc(doc(bob,message)));
+  await assertFails(getDoc(doc(outsider,message)));
+  await assertFails(getDoc(doc(alice,message)));
+  await assertFails(setDoc(doc(bob,path),{deletedMemberUids:[]},{merge:true}));
+  await assertFails(setDoc(doc(bob,path+'/messages/new'),{senderUid:'bob',recipientUid:'alice',text:'synthetic',createdAt:serverTimestamp(),readAt:null}));
+  await assertSucceeds(setDoc(doc(bob,message),{readAt:serverTimestamp()},{merge:true}));
+});
