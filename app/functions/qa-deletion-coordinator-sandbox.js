@@ -19,6 +19,7 @@ const {cleanupKeyedReactions,verifyKeyedReactions}=require('./cleanup-keyed-reac
 const {archivePeerCircleContent,verifyPeerCircleContent}=require('./archive-peer-circle-content');
 const {adoptMemberCommunities,verifyMemberCommunityAdoption}=require('./adopt-member-communities');
 const {ATTRIBUTION_COLLECTION,attributionId}=require('./moderation-attribution');
+const {cleanupArchivedPostReceipts,verifyKnownSharedCleanup}=require('./shared-cleanup-verification');
 const PROJECT='village-plus-payments-test';
 const BUCKET=PROJECT+'.firebasestorage.app';
 if(process.argv.length!==3||process.argv[2]!==PROJECT||
@@ -128,6 +129,7 @@ async function main(){
         await cleanupExternalReferences({...ctx,db});
         await cleanupKeyedReactions({...ctx,db});
         await adoptMemberCommunities({...ctx,db});
+        await cleanupArchivedPostReceipts({...ctx,db});
       },
       cleanupPrivateStorage:ctx=>cleanupPrivateStorage({...ctx,bucket,expectedBucketName:BUCKET}),
       cleanupPrivateData:ctx=>cleanupPrivateData({...ctx,db}),
@@ -136,12 +138,17 @@ async function main(){
         await verifyKeyedReactions({...ctx,db});
         await verifyPeerCircleContent({...ctx,db});
         await verifyMemberCommunityAdoption({...ctx,db});
+        await verifyKnownSharedCleanup({...ctx,db});
         if(injectFailure){injectFailure=false;throw Error('QA injected verification failure');}
         await ctx.assertClaim();
         const pa=(await postA.get()).data(),pb=(await postB.get()).data();
         assert.equal(pa.author,'Deleted Member');assert.equal(pa.authorUid,undefined);assert.equal(pa.question,'QA A');
         assert.equal(pa.replies[0].authorUid,b.uid);assert.equal(pb.authorUid,b.uid);
         assert.equal(pb.replies[0].author,'Deleted Member');assert.equal(pb.replies[0].text,'QA A reply');
+        assert.equal((await ref('village_post_owners',postA.id).get()).exists,false);
+        assert.equal((await ref('village_post_owners',postB.id).get()).get('uid'),b.uid);
+        assert.equal((await ref('village_post_owners',communityPost.id).get()).get('uid'),b.uid);
+        console.log('PASS: Legacy ownership receipt removed only after restricted attribution; peer receipts intact');
         assert.equal((await attrA.get()).get('uid'),a.uid);assert.equal((await attrB.get()).get('uid'),a.uid);
         assert.equal((await identity.get()).get('registeredEmail'),expectedEmail);
         assert.equal((await identity.get()).get('username'),a.username);
