@@ -142,7 +142,23 @@ service cloud.firestore {
         request.resource.data.status == 'active' &&
         request.resource.data.createdAt == request.time &&
         getAfter(/databases/$(database)/documents/member_community_slots/$(request.auth.uid + '_' + string(request.resource.data.slot))).data.slug == slug;
-      allow update, delete: if false;
+      // Only server-adopted communities may be edited by active admins.
+      // Ownership, transfer markers and status cannot be forged or changed.
+      allow update: if isAdmin() &&
+        resource.data.get('managedBy', '') == 'village_admin' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'description', 'purpose'
+        ]) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 3 &&
+        request.resource.data.name.size() <= 50 &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() >= 15 &&
+        request.resource.data.description.size() <= 180 &&
+        request.resource.data.purpose is string &&
+        request.resource.data.purpose.size() >= 15 &&
+        request.resource.data.purpose.size() <= 300;
+      allow delete: if false;
     }
 
     match /admin_communities/{itemId} {
