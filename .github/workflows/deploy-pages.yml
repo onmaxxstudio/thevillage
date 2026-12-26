@@ -93,9 +93,9 @@ jobs:
         working-directory: app
         run: flutter test test/monthly_challenge_test.dart
 
-      - name: Test Village Question publication calendar
+      - name: Test Village Question publication calendar and feed safety
         working-directory: app
-        run: flutter test test/daily_village_question_service_test.dart
+        run: flutter test test/daily_village_question_service_test.dart test/village_feed_loading_test.dart
 
       - name: Analyze Flutter app
         working-directory: app

@@ -47,6 +47,8 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   List<VillagePost> posts = [];
   final Set<String> expandedReplyPosts = {};
   bool loading = true;
+  bool loadFailed = false;
+  int _loadGeneration = 0;
   String currentUsername = 'VillageMember';
   final Map<String, String> usernamesByUid = {};
   late String filter;
@@ -132,57 +134,78 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     return latestUsername == null ? reply.author : '@$latestUsername';
   }
 
-  Future<void> _loadPublicUsernames(Iterable<VillagePost> values) async {
+  Future<void> _loadPublicUsernames(
+      Iterable<VillagePost> values, int generation) async {
     final ids = <String>{};
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
     for (final post in values) {
       if (post.authorUid != null) ids.add(post.authorUid!);
       for (final reply in post.replies) {
         if (reply.authorUid != null) ids.add(reply.authorUid!);
       }
     }
-
-    final resolved = await Future.wait(
-      ids.map((uid) async =>
-          MapEntry(uid, await ProfileService.publicUsername(uid))),
-    );
-    usernamesByUid
-      ..clear()
-      ..addEntries(
-        resolved.where((entry) => entry.value != null).map(
-              (entry) => MapEntry(entry.key, entry.value!),
-            ),
+    ids.remove(currentUid);
+    ids.remove('');
+    final pending = ids.toList();
+    // Resolve optional display names in small batches after the feed is visible.
+    for (var offset = 0; offset < pending.length; offset += 12) {
+      if (!mounted || generation != _loadGeneration) return;
+      final resolved = await Future.wait(
+        pending.skip(offset).take(12).map((uid) async {
+          try {
+            return MapEntry(uid, await ProfileService.publicUsername(uid));
+          } on Object {
+            return MapEntry<String, String?>(uid, null);
+          }
+        }),
       );
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        for (final entry in resolved) {
+          final username = entry.value;
+          if (username == null) {
+            usernamesByUid.remove(entry.key);
+          } else {
+            usernamesByUid[entry.key] = username;
+          }
+        }
+      });
+    }
   }
 
   void _refresh() => setState(() {});
 
   Future<void> _load() async {
-    final saved = await service.load();
-    Set<String> blockedIds = {};
-    try {
-      blockedIds = await safetyService.blockedUserIds();
-    } on Object {
-      // Continue with cached Village content while offline.
+    final generation = ++_loadGeneration;
+    if (loadFailed && mounted) {
+      setState(() {
+        loading = true;
+        loadFailed = false;
+      });
     }
-    if (!mounted) return;
-    final visibleSaved = saved
-        .where((post) =>
-            post.authorUid == null || !blockedIds.contains(post.authorUid))
-        .map((post) => post.copyWith(
-              replies: post.replies
-                  .where((reply) =>
-                      reply.authorUid == null ||
-                      !blockedIds.contains(reply.authorUid))
-                  .toList(),
-            ))
-        .toList();
-    await _loadPublicUsernames(visibleSaved);
-    if (!mounted) return;
-    setState(() {
-      posts = visibleSaved;
-      posts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      loading = false;
-    });
+    try {
+      final visibleSaved = await loadVisibleVillagePosts(
+        readPosts: service.load,
+        readBlockedIds: safetyService.blockedUserIds,
+      );
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        posts = visibleSaved;
+        posts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        loading = false;
+        loadFailed = false;
+      });
+      // Names must not delay feed rendering or pull-to-refresh completion.
+      _loadPublicUsernames(visibleSaved, generation);
+    } on Object {
+      if (!mounted || generation != _loadGeneration) return;
+      // Never display unfiltered posts if the block list could not be loaded.
+      setState(() {
+        posts = [];
+        loading = false;
+        loadFailed = true;
+      });
+    }
   }
 
   // A reply revives a conversation without altering its original date or history.
@@ -199,6 +222,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
 
   List<VillagePost> get visiblePosts {
     final query = searchController.text.trim().toLowerCase();
+    final categories = _categoriesForTopic(selectedTopic);
     final visible = posts.where((post) {
       final matchesFilter = switch (filter) {
         'My Posts' => post.isMine,
@@ -206,8 +230,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         'Needs Support' => post.needsSupport,
         _ => true,
       };
-      final matchesTopic = _categoriesForTopic(selectedTopic)
-          .contains(post.category.toLowerCase());
+      final matchesTopic = categories.contains(post.category.toLowerCase());
       final matchesSearch = query.isEmpty ||
           post.question.toLowerCase().contains(query) ||
           post.category.toLowerCase().contains(query) ||
@@ -1119,13 +1142,38 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),
-            child: loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
+            child: RefreshIndicator(
                     onRefresh: _load,
-                    child: ListView(
+                    child: ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
-                      children: [
+                      itemCount: 1 + (loading || loadFailed || shown.isEmpty
+                          ? 1 : shown.length),
+                      itemBuilder: (context, index) {
+                        if (index > 0) {
+                          if (loading) {
+                            return const Padding(
+                              padding: EdgeInsets.all(32),
+                              child: Center(child: CircularProgressIndicator()),
+                            );
+                          }
+                          if (loadFailed) {
+                            return Column(children: [
+                              const Text('Unable to load conversations. Please try again.'),
+                              TextButton(onPressed: _load, child: const Text('Retry')),
+                            ]);
+                          }
+                          if (shown.isEmpty) return _emptyState();
+                          final post = shown[index - 1];
+                          return Padding(
+                            key: ValueKey(post.id),
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _postCard(post),
+                          );
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                         TextField(
                           controller: searchController,
                           decoration: InputDecoration(
@@ -1247,18 +1295,14 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        if (filter == 'All' && searchController.text.trim().isEmpty) ...[
+                        if (!loading && !loadFailed && filter == 'All' &&
+                            searchController.text.trim().isEmpty) ...[
                           _starterSection(),
                           const SizedBox(height: 16),
                         ],
-                        if (shown.isEmpty)
-                          _emptyState()
-                        else
-                          for (final post in shown) ...[
-                            _postCard(post),
-                            const SizedBox(height: 12),
                           ],
-                      ],
+                        );
+                      },
                     ),
                   ),
           ),
