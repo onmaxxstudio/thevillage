@@ -294,3 +294,20 @@ exports.runMemberAccountDeletion=onSchedule({region:'us-east1',schedule:'* * * *
   throw Error('Member deletion failed; review restricted queue state');
  }
 });
+
+// Separate hold-aware retention worker. No records are scanned until the
+// server-only moderation_retention_controls/worker document enables it.
+const {runRetentionTick}=require('./moderation-retention-worker');
+exports.runModerationRetention=onSchedule({
+ region:'us-east1',schedule:'0 * * * *',timeZone:'Etc/UTC',
+ timeoutSeconds:540,maxInstances:1,concurrency:1,retryCount:0
+},async()=>{
+ try{
+  const result=await runRetentionTick({db,projectId:process.env.GCLOUD_PROJECT||process.env.GCP_PROJECT,documentIdField:admin.firestore.FieldPath.documentId()});
+  console.info('Moderation retention worker',result.status,result.results||{});
+  if(Object.values(result.results||{}).some(r=>r.review>0))console.warn('Moderation retention records require review');
+ }catch(error){
+  console.error('Moderation retention worker failed',error.code||error.name);
+  throw Error('Moderation retention requires operator review');
+ }
+});
