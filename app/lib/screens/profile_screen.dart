@@ -201,9 +201,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: cream,
+        constraints: const BoxConstraints(maxWidth: 560),
+        scrollable: true,
         title: const Text('Request account deletion?'),
         content: const Text(
-          'This requests permanent deletion of your private account information. Shared messages and posts may remain with identifying details removed. Your account access may end shortly. Village Plus and protected accounts require support review; deletion does not cancel a subscription. Contact support for status or questions.',
+          'This requests permanent deletion of your private account information. Shared messages and posts may remain with identifying details removed. Deleted files may remain recoverable for seven days; limited moderation records may be retained for 365 days or longer under a hold. Your account access may end shortly. Village Plus and protected accounts require support review; deletion does not cancel your subscription. For help, email support@askthevillage.app.',
         ),
         actions: [
           TextButton(
@@ -234,7 +236,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Deletion request received'),
-          content: const Text('Your request has been received. You will be signed out. Contact support if you need help with the request.'),
+          content: const Text('Your request has been received. You will be signed out. For help or status, email support@askthevillage.app.'),
           actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK'))],
         ),
       );
