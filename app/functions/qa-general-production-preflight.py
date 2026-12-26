@@ -87,3 +87,31 @@ print("PASS: Pilot remains disabled and paused; general control is absent and qu
 assert target.is_dir()
 (target / (".env." + PROJECT)).write_text("VILLAGE_PLUS_PRICE_ID=" + env["VILLAGE_PLUS_PRICE_ID"] + "\nVILLAGE_PLUS_RETURN_URL=" + env["VILLAGE_PLUS_RETURN_URL"] + "\n")
 print("PASS: Existing nonsecret payment parameters copied locally. No production writes.")
+
+# After staging, verify each general entry point against the reviewed runtime.
+# The original preflight remains valid for checkout and the existing rules.
+runtime = [p for p in subprocess.check_output(
+    ["git", "ls-tree", "-r", "--name-only", COMMIT, "app/functions"], text=True
+).splitlines() if p.endswith(".js") and not p.endswith(".test.js") and not Path(p).name.startswith("qa-")]
+runtime.append("app/functions/package.json")
+for name in ["requestMemberAccountDeletion", "runMemberAccountDeletion"]:
+    function = json.loads(command(["gcloud", "functions", "describe", name,
+        "--gen2", "--region=us-east1", "--project=" + PROJECT, "--format=json"]))
+    assert function["state"] == "ACTIVE" and function["buildConfig"]["entryPoint"] == name
+    build = function["buildConfig"]
+    s = build.get("sourceProvenance", {}).get("resolvedStorageSource") or build["source"]["storageSource"]
+    assert s.get("generation"), "STOP: General source generation missing"
+    uri = "gs://" + s["bucket"] + "/" + s["object"] + "#" + str(s["generation"])
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = tmp + "/source.zip"
+        subprocess.run(["gcloud", "storage", "cp", uri, archive], check=True)
+        with zipfile.ZipFile(archive) as z:
+            for path in runtime:
+                relative = path.removeprefix("app/functions/")
+                names = [n for n in z.namelist() if n in [relative, "functions/" + relative]]
+                assert len(names) == 1, "STOP: Deployed source missing " + relative
+                assert z.read(names[0]).decode().strip() == source(COMMIT, path), "STOP: Deployed source differs: " + relative
+    print("PASS: Active reviewed runtime verified for " + name)
+assert command(["gcloud", "scheduler", "jobs", "describe", "firebase-schedule-runMemberAccountDeletion-us-east1",
+    "--location=us-east1", "--project=" + PROJECT, "--format=value(state)"]) == "PAUSED"
+print("PASS: General scheduler remains paused before synthetic canary.")
