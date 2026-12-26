@@ -8,7 +8,7 @@ class VillageCommunity {
 }
 
 const villageCommunities = <VillageCommunity>[
-    VillageCommunity('men', 'Men', 'Honest advice about relationships, fatherhood, purpose, friendship, pressure, and emotional wellbeing.', 'Men', 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=1200&q=85'),
+    VillageCommunity('men', 'Men', 'Honest advice about relationships, fatherhood, purpose, friendship, pressure, and emotional wellbeing.', 'Men', 'https://mln3bxmeodme.i.optimole.com/cb:1pY8.fd30/w:800/h:800/q:mauto/f:best/https://blackmensbrotherhood.com/wp-content/uploads/2024/03/Group-of-black-men-unity-together.png'),
     VillageCommunity('relationships', 'Relationships', 'For the conversations you cannot always have with people you know.', 'Relationships', 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('women', 'Women', 'Support, perspective, and connection through every season of womanhood.', 'Life & Growth', 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('moms', 'Moms', 'Real talk and practical support for motherhood.', 'Parenting', 'https://images.unsplash.com/photo-1543342386-1f1350e27861?auto=format&fit=crop&w=1200&q=85'),
