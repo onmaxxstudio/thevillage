@@ -182,6 +182,7 @@ class _DailyVillageQuestionScreenState
                         date: widget.dateKey,
                         responseId: doc.id,
                         body: doc.data()['body'] as String? ?? '',
+                        deletedAuthor: doc.data()['deletedAuthor'] == true,
                       ),
                   ],
                 );
