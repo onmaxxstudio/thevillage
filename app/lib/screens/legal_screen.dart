@@ -30,7 +30,7 @@ class LegalScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 5),
-            const Text('Updated December 22, 2026'),
+            const Text('Updated December 26, 2026'),
             const SizedBox(height: 22),
             for (final item in privacy ? _privacySections : _termsSections)
               Padding(
@@ -62,8 +62,8 @@ class LegalScreen extends StatelessWidget {
     ('Personal growth and sensitive information', 'When you choose to use these features, we store mood ratings, health notes, menstrual and cycle information, private journals and attachments, budget amounts, goals, plans and progress. You can skip optional features. Do not enter information you are not comfortable storing online.'),
     ('Who can see your information', 'Account-only check-ins, journals and budgets are designed to be restricted to you by access controls. Other participants can see shared messages and posts you choose to publish. An anonymous display name is not a guarantee that no one can identify you.'),
     ('Device storage and service providers', 'Some features retain information on your device to support offline access and synchronization. Firebase provides authentication, database and file storage. Stripe handles optional Village Plus billing and receives billing information; payment card details are handled by Stripe.'),
-    ('Retention and deletion', 'Use Profile to request a copy of your account data or submit an account deletion request. Support reviews requests before removing private account information. Shared conversations and content already seen or copied by others may remain available to them. Certain billing, fraud-prevention and safety records may need to be retained.'),
-    ('Contact and assistance', 'Use About & Contact within Ask the Village to ask about privacy, data access, deletion or corrections. If an export is too large or incomplete, contact support for assistance.'),
+    ('Retention and deletion', 'Use Profile to request a copy of your account data or submit an account deletion request. Eligible requests are processed by our account-deletion service; paid and protected accounts or requests requiring review must contact support. Private account information is removed when deletion completes. Shared conversations and posts may remain with identifying details removed; copies others already made may remain available to them. Deleted files may remain in cloud recovery storage for seven days. Limited restricted identity and content-attribution records are retained for 365 days after completed deletion, subject to investigation or legal holds. Billing, fraud-prevention and other legally required records may need to be retained separately.'),
+    ('Contact and assistance', 'Use About & Contact within Ask the Village or email support@askthevillage.app to ask about privacy, data access, deletion or corrections. If an export is too large or incomplete, contact support for assistance.'),
     ('Safety and moderation', 'Reports may be reviewed to protect the community, enforce guidelines, prevent abuse, and respond to valid legal or safety requests.'),
     ('Your choices', 'You can change your username, manage notifications, block accounts, request a copy of your information, and request account deletion from Profile.'),
     ('Data protection', 'We use Firebase authentication and database security rules. No online service can promise absolute security, so use a unique password and share only what feels safe.'),
