@@ -93,6 +93,10 @@ jobs:
         working-directory: app
         run: flutter test test/monthly_challenge_test.dart
 
+      - name: Test Village Question publication calendar
+        working-directory: app
+        run: flutter test test/daily_village_question_service_test.dart
+
       - name: Analyze Flutter app
         working-directory: app
         run: flutter analyze --no-fatal-warnings --no-fatal-infos

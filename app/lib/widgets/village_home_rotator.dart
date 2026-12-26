@@ -7,7 +7,7 @@ import 'village_plus_banner.dart';
 import 'village_plus_photo.dart';
 
 /// Keeps the existing Village Plus banner untouched and uses its exact
-/// intrinsic footprint for the alternative daily question.
+/// intrinsic footprint for the alternative Village Question.
 class VillageHomeRotator extends StatefulWidget {
   const VillageHomeRotator({super.key, required this.isPlusMember});
   final bool isPlusMember;
@@ -17,6 +17,9 @@ class VillageHomeRotator extends StatefulWidget {
 
 class _VillageHomeRotatorState extends State<VillageHomeRotator> {
   Timer? _timer;
+  Timer? _publicationTimer;
+  late String _publicationDay;
+  late Stream<QuerySnapshot<Map<String, dynamic>>> _currentQuestion;
   double _dragDistance = 0;
   bool _question = true;
   static const forest = Color(0xFF073C24);
@@ -26,6 +29,19 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
   void initState() {
     super.initState();
     _restart();
+    _publicationDay = DailyVillageQuestionService.dateKey(
+        DailyVillageQuestionService.easternCalendar(DateTime.now()));
+    _currentQuestion = DailyVillageQuestionService().watchCurrent();
+    _publicationTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      final day = DailyVillageQuestionService.dateKey(
+          DailyVillageQuestionService.easternCalendar(DateTime.now()));
+      if (mounted && day != _publicationDay) {
+        setState(() {
+          _publicationDay = day;
+          _currentQuestion = DailyVillageQuestionService().watchCurrent();
+        });
+      }
+    });
   }
 
   @override
@@ -52,28 +68,17 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
     _restart();
   }
 
-  DateTime _easternNow() {
-    final utc = DateTime.now().toUtc();
-    int sunday(int month, int nth) {
-      final first = DateTime.utc(utc.year, month, 1);
-      return 1 + (7 - first.weekday) % 7 + (nth - 1) * 7;
-    }
-    final start = DateTime.utc(utc.year, 3, sunday(3, 2), 7);
-    final end = DateTime.utc(utc.year, 11, sunday(11, 1), 6);
-    final hours = !utc.isBefore(start) && utc.isBefore(end) ? 4 : 5;
-    return utc.subtract(Duration(hours: hours));
-  }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _publicationTimer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final showQuestion = widget.isPlusMember || _question;
-    final date = DailyVillageQuestionService.dateKey(_easternNow());
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onHorizontalDragStart: widget.isPlusMember
@@ -90,7 +95,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                   ? _dragDistance
                   : (velocity.abs() >= 250 ? velocity : 0);
               // A left swipe advances to Plus; a right swipe returns
-              // to today's question. A short touch keeps the banner tap.
+              // to the Village Question. A short touch keeps the banner tap.
               if (direction < 0 && _question) _switch();
               if (direction > 0 && !_question) _switch();
               _dragDistance = 0;
@@ -113,7 +118,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
               color: forest,
               child: InkWell(
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => DailyVillageQuestionScreen(dateKey: date),
+                  builder: (_) => const CurrentVillageQuestionScreen(),
                 )),
                 child: LayoutBuilder(builder: (context, bounds) {
                   final compact = bounds.maxWidth < 470;
@@ -124,7 +129,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     child: FilledButton(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => DailyVillageQuestionScreen(dateKey: date),
+                          builder: (_) => const CurrentVillageQuestionScreen(),
                         ),
                       ),
                       style: FilledButton.styleFrom(
@@ -194,22 +199,10 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: gold,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: const Text('TODAY’S',
-                                    style: TextStyle(color: forest, fontSize: 10,
-                                      fontWeight: FontWeight.w800)),
-                                ),
-                                const SizedBox(width: 8),
                                 Expanded(child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
-                                  child: Text('Village Question',
+                                  child: Text('The Village Question',
                                     style: TextStyle(
                                       fontFamily: 'VillagePlusDisplay',
                                       color: Colors.white,
@@ -218,10 +211,11 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                 )),
                               ]),
                               const SizedBox(height: 2),
-                              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                                stream: DailyVillageQuestionService().watchQuestion(date),
+                              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                                stream: _currentQuestion,
                                 builder: (context, snapshot) {
-                                  final data = snapshot.data?.data();
+                                  final docs = snapshot.data?.docs;
+                                  final data = docs == null || docs.isEmpty ? null : docs.first.data();
                                   final question = (data?['question'] ??
                                       data?['text'] ?? data?['prompt']) as String?;
                                   final published = data?['status'] == 'published';
@@ -280,7 +274,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                   Semantics(
                     button: true,
                     label: isQuestionDot
-                        ? 'Show today’s Village Question'
+                        ? 'Show the Village Question'
                         : 'Show Village Plus',
                     selected: showQuestion == isQuestionDot,
                     child: GestureDetector(
