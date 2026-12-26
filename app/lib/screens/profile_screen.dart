@@ -203,7 +203,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: cream,
         title: const Text('Request account deletion?'),
         content: const Text(
-          'Support will review your request before permanently removing your private account information. Shared messages and posts may remain for other members. Your account remains active until the request is completed. Contact support for status or questions.',
+          'This requests permanent deletion of your private account information. Shared messages and posts may remain with identifying details removed. Your account access may end shortly. Village Plus and protected accounts require support review; deletion does not cancel a subscription. Contact support for status or questions.',
         ),
         actions: [
           TextButton(
@@ -230,7 +230,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await service.deleteAccount();
       }
       if (!mounted) return;
-      showMessage('Deletion request received. Support will review it. Your account is still active.');
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Deletion request received'),
+          content: const Text('Your request has been received. You will be signed out. Contact support if you need help with the request.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK'))],
+        ),
+      );
+      await AuthService().signOut();
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
+        (route) => false,
+      );
     } catch (error) {
       if (mounted) showMessage(messageFor(error));
     }
