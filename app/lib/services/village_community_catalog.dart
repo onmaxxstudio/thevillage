@@ -22,3 +22,27 @@ const villageCommunities = <VillageCommunity>[
     VillageCommunity('caregivers', 'Caregivers', 'Care and understanding for people who care for others.', 'Practical help', 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1200&q=85'),
   ];
 
+
+/// Default Browse All order. Related communities sit next to one another.
+/// The Dads and Financial Wellness records retain their original IDs.
+const communityDirectoryOrder = <String>[
+  'women', 'men',
+  'moms', 'admin_RnOvgVEYgZCq6bp2PSds',
+  'relationships', 'friendship',
+  'wellness', 'personal_growth',
+  'career', 'love',
+  'faith', 'grief',
+  'new_beginnings', 'caregivers',
+];
+
+List<VillageCommunity> orderCommunityDirectory(
+  List<VillageCommunity> communities, {
+  List<String> extraOrder = const [],
+}) {
+  final order = {...communityDirectoryOrder, ...extraOrder};
+  return [
+    for (final id in order)
+      ...communities.where((community) => community.id == id),
+    ...communities.where((community) => !order.contains(community.id)),
+  ];
+}

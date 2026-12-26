@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/admin_content_service.dart';
 import '../services/community_hub_service.dart';
 import '../services/community_hub_feature_service.dart';
-import '../services/personalization_service.dart';
 import '../services/village_community_catalog.dart';
 import '../services/village_post_service.dart';
 import 'ask_village_screen.dart';
@@ -43,7 +42,6 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   List<VillageCommunity> memberCommunities = [];
   Map<String, int> memberCounts = {};
   List<VillagePost> pulsePosts = const [];
-  VillagePersonalization personalization = const VillagePersonalization.empty();
 
   static const categoryGroups = <_CommunityGroup>[
     _CommunityGroup('women', 'Women', ['women', 'relationships', 'friendship']),
@@ -77,13 +75,11 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
       final values = await Future.wait<Object>([
         hub.joinedCommunities(),
         hub.memberCounts(builtIns.map((e) => e.id)),
-        PersonalizationService().load(),
       ]);
       if (!mounted) return;
       setState(() {
         joined = values[0] as Set<String>;
         memberCounts = values[1] as Map<String, int>;
-        personalization = values[2] as VillagePersonalization;
       });
     } on Object {
       // Community discovery remains usable if membership data is unavailable.
@@ -227,22 +223,10 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     List<ManagedContentItem> resources,
     List<ManagedContentItem> events,
   ) {
-    final priority = {
-      for (var i = 0; i < features.communityOrder.length; i++)
-        features.communityOrder[i]: i,
-    };
-    final defaultOrder = {
-      for (var i = 0; i < availableCommunities.length; i++)
-        availableCommunities[i].id: i,
-    };
-    final communities = [...availableCommunities]
-      ..sort((a, b) {
-        final first = priority[a.id] ?? features.communityOrder.length +
-            (defaultOrder[a.id] ?? 0);
-        final second = priority[b.id] ?? features.communityOrder.length +
-            (defaultOrder[b.id] ?? 0);
-        return first.compareTo(second);
-      });
+    final communities = orderCommunityDirectory(
+      availableCommunities,
+      extraOrder: features.communityOrder,
+    );
     final joinedCommunities = communities
         .where((community) => joined.contains(community.id))
         .toList();
@@ -1375,27 +1359,19 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     final filtered = query.isEmpty
         ? [...items]
         : items.where((c) => '${c.name} ${c.category} ${c.description}'.toLowerCase().contains(query)).toList();
-    int priority(VillageCommunity community) {
-      if (personalization.isMan && community.id == 'men') return 0;
-      if (personalization.isWoman && community.id == 'women') return 0;
-      final searchable = '${community.name} ${community.category}'.toLowerCase();
-      if (personalization.interests.any((interest) => searchable.contains(interest.toLowerCase()))) return 1;
-      return 2;
-    }
-    filtered.sort((a, b) => priority(a).compareTo(priority(b)));
     return filtered;
   }
 
   Widget _communityStream() {
     if (!admin.cloudReady) {
-      return _twoRows(_filter([...builtIns, ...memberCommunities]));
+      return _twoRows(_filter(orderCommunityDirectory([...builtIns, ...memberCommunities])));
     }
     return StreamBuilder<List<ManagedContentItem>>(
       stream: admin.watchPublished('communities'),
-      builder: (context, snapshot) => _twoRows(_filter([
+      builder: (context, snapshot) => _twoRows(_filter(orderCommunityDirectory([
         ..._merge(snapshot.data ?? const <ManagedContentItem>[]),
         ...memberCommunities,
-      ])),
+      ]))),
     );
   }
 

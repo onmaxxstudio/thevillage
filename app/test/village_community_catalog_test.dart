@@ -16,4 +16,22 @@ void main() {
     final ids = villageCommunities.map((community) => community.id).toSet();
     expect(ids, containsAll(['men', 'women', 'friendship', 'faith', 'caregivers', 'career', 'wellness', 'personal_growth']));
   });
+  test('Browse All pairs related communities and appends new member spaces', () {
+    const extras = [
+      VillageCommunity('love', 'Financial Wellness', '', '', ''),
+      VillageCommunity('admin_RnOvgVEYgZCq6bp2PSds', 'Dads', '', '', ''),
+      VillageCommunity('new-member-space', 'New member space', '', '', ''),
+      VillageCommunity('other-space', 'Other space', '', '', ''),
+    ];
+    final sorted = orderCommunityDirectory(
+      [...extras, ...villageCommunities.reversed],
+      extraOrder: ['men', 'other-space'],
+    );
+    expect(sorted.map((community) => community.name), [
+      'Women', 'Men', 'Moms', 'Dads', 'Relationships', 'Friendship',
+      'Wellness', 'Personal Growth', 'Career & Purpose', 'Financial Wellness',
+      'Faith', 'Grief & Healing', 'New Beginnings', 'Caregivers',
+      'Other space', 'New member space',
+    ]);
+  });
 }
