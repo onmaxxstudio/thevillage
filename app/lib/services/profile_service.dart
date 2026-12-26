@@ -702,22 +702,26 @@ class ProfileService {
   Future<void> deleteAccount() async {
     final user = _user;
     try {
-      final profile = await _userDocument(user.uid).get();
-      final photoUrl = profile.data()?['photoUrl'] as String? ?? '';
-      if (photoUrl.isNotEmpty) {
-        try { await _storage.refFromURL(photoUrl).delete(); } on Object { /* Best-effort cleanup. */ }
+      await user.getIdToken(true);
+      final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
+          .httpsCallable('requestMemberAccountDeletion').call({'confirm': true});
+      if (result.data is! Map || result.data['requested'] != true) {
+        throw ProfileValidationException('Deletion request was not confirmed.');
       }
-      final lower = profile.data()?['usernameLower'] as String?;
-      final batch = _firestore.batch();
-      batch.delete(_userDocument(user.uid));
-      batch.delete(_publicProfileDocument(user.uid));
-      if (lower != null) batch.delete(_usernameDocument(lower));
-      await batch.commit();
-    } on FirebaseException {
-      // The authentication account can still be deleted if profile cleanup fails.
+    } on FirebaseFunctionsException catch (error) {
+      if (error.details is Map && error.details['reason'] == 'requires-recent-login') {
+        throw FirebaseAuthException(code: 'requires-recent-login');
+      }
+      if (error.code == 'unavailable') {
+        throw const ProfileValidationException('Account deletion is temporarily unavailable. Email support@askthevillage.app for help.');
+      }
+      if (error.code == 'failed-precondition') {
+        throw const ProfileValidationException('Your account requires support review before deletion. Email support@askthevillage.app. Deletion does not cancel a Village Plus subscription.');
+      }
+      throw const ProfileValidationException('Could not request account deletion. Email support@askthevillage.app for help.');
     }
-    await user.delete();
   }
+
 }
 
 class ProfileValidationException implements Exception {

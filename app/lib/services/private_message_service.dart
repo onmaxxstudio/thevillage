@@ -16,6 +16,11 @@ class PrivateConversation {
     );
   }
 
+  bool isDeletedMember(String uid) {
+    final deleted = data['deletedParticipantUids'];
+    return uid.isNotEmpty && deleted is List && deleted.contains(uid);
+  }
+
   String get sourceType => data['sourceType'] as String? ?? 'village';
   String get communityId => data['communityId'] as String? ?? '';
   String get communityName => data['communityName'] as String? ?? '';
@@ -132,6 +137,10 @@ class PrivateMessageService {
     return reference.id;
   }
 
+  Stream<PrivateConversation?> watchConversation(String conversationId) =>
+      _conversations.doc(conversationId).snapshots().map((snapshot) =>
+        snapshot.exists ? PrivateConversation(id: snapshot.id, data: snapshot.data()!) : null);
+
   Stream<List<PrivateChatMessage>> watchMessages(String conversationId) =>
       _conversations
           .doc(conversationId)
@@ -155,6 +164,9 @@ class PrivateMessageService {
       throw StateError('You are not a member of this private chat.');
     }
     final recipientUid = participants.firstWhere((uid) => uid != user.uid);
+    if (PrivateConversation(id: conversationId, data: conversationSnapshot.data()!).isDeletedMember(recipientUid)) {
+      throw StateError('This conversation is read-only.');
+    }
     final message = conversation.collection('messages').doc();
     final batch = _firestore.batch();
     batch.set(message, {

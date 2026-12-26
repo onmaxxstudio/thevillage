@@ -201,9 +201,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: cream,
-        title: const Text('Delete your account?'),
+        constraints: const BoxConstraints(maxWidth: 560),
+        scrollable: true,
+        title: const Text('Request account deletion?'),
         content: const Text(
-          'This permanently removes your sign-in account and cannot be undone.',
+          'This requests permanent deletion of your private account information. Shared messages and posts may remain with identifying details removed. Deleted files may remain recoverable for seven days; limited moderation records may be retained for 365 days or longer under a hold. Your account access may end shortly. Village Plus and protected accounts require support review; deletion does not cancel your subscription. For help, email support@askthevillage.app.',
         ),
         actions: [
           TextButton(
@@ -213,7 +215,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete Account'),
+            child: const Text('Request deletion'),
           ),
         ],
       ),
@@ -230,7 +232,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await service.deleteAccount();
       }
       if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Deletion request received'),
+          content: const Text('Your request has been received. You will be signed out. For help or status, email support@askthevillage.app.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK'))],
+        ),
+      );
+      await AuthService().signOut();
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => const WelcomeScreen()),
         (route) => false,
       );
@@ -279,7 +291,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ? 'Apple'
             : null;
     if (providerName == null) {
-      showMessage('Sign out and sign back in, then try deleting your account again.');
+      showMessage('Sign out and sign back in, then try requesting deletion again.');
       return false;
     }
 
@@ -486,7 +498,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               const Divider(color: line),
                               _actionTile(
                                 icon: Icons.delete_outline_rounded,
-                                title: 'Delete account',
+                                title: 'Request account deletion',
                                 color: Colors.red.shade700,
                                 onTap: confirmDeleteAccount,
                               ),
