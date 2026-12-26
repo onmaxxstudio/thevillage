@@ -11,6 +11,36 @@ import 'profile_service.dart';
 import 'anonymous_identity_service.dart';
 import 'notification_service.dart';
 
+/// Existing onboarding writes a private census-consent receipt only after
+/// all three required promises are checked. Either consent choice is valid;
+/// recognizing onboarding must never opt a member into aggregate data use.
+Future<bool> resolveVillagePromiseAcceptance({
+  required Future<bool> Function() readLocal,
+  required Future<Map<String, dynamic>?> Function() readReceipt,
+  required Future<void> Function() cacheAccepted,
+}) async {
+  try {
+    if (await readLocal()) return true;
+  } on Object {
+    // Browser storage may be unavailable or cleared.
+  }
+
+  // A failed server read is not evidence that onboarding is incomplete.
+  final receipt = await readReceipt();
+  final accepted = receipt != null &&
+      receipt['consentVersion'] == 'census-consent-v1' &&
+      receipt['allowAggregateUse'] is bool &&
+      receipt['updatedAt'] is Timestamp;
+  if (accepted) {
+    try {
+      await cacheAccepted();
+    } on Object {
+      // The account-level receipt remains the durable source.
+    }
+  }
+  return accepted;
+}
+
 class AuthService {
   FirebaseAuth get _auth {
     if (Firebase.apps.isEmpty) {
@@ -124,8 +154,26 @@ class AuthService {
   Future<bool> hasAcceptedVillagePromise() async {
     final user = _auth.currentUser;
     if (user == null) return false;
-    final preferences = await SharedPreferences.getInstance();
-    return preferences.getBool(_promiseKey(user.uid)) ?? false;
+    final accepted = await resolveVillagePromiseAcceptance(
+      readLocal: () async {
+        final preferences = await SharedPreferences.getInstance();
+        return preferences.getBool(_promiseKey(user.uid)) ?? false;
+      },
+      readReceipt: () async {
+        final snapshot = await FirebaseFirestore.instance
+            .collection('village_census_consents').doc(user.uid)
+            .get(const GetOptions(source: Source.server));
+        return snapshot.data();
+      },
+      cacheAccepted: () async {
+        final preferences = await SharedPreferences.getInstance();
+        await preferences.setBool(_promiseKey(user.uid), true);
+      },
+    );
+    if (_auth.currentUser?.uid != user.uid) {
+      throw const AuthSetupException('Your account changed. Please sign in again.');
+    }
+    return accepted;
   }
 
   Future<void> saveCensusConsent(bool consent) async {
@@ -143,8 +191,14 @@ class AuthService {
     if (user == null) {
       throw const AuthSetupException('Please sign in before accepting the promise.');
     }
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(_promiseKey(user.uid), true);
+    // The promise screen already saved the durable account receipt before
+    // calling this method; caching locally should not block completed onboarding.
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool(_promiseKey(user.uid), true);
+    } on Object {
+      // Future sign-ins recover acceptance from the private receipt.
+    }
   }
 
   Future<void> signOut() async {

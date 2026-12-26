@@ -37,9 +37,9 @@ jobs:
         working-directory: app
         run: flutter pub get
 
-      - name: Test sign-in recovery
+      - name: Test sign-in recovery and remembered onboarding
         working-directory: app
-        run: flutter test test/auth_attempt_state_test.dart
+        run: flutter test test/auth_attempt_state_test.dart test/village_promise_acceptance_test.dart
 
       - name: Test saved journal formatting
         working-directory: app
