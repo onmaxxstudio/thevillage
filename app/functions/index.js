@@ -268,3 +268,29 @@ exports.runAccountDeletionPilot=onSchedule({region:'us-east1',schedule:'* * * * 
     throw new Error('Deletion canary failed; review restricted request state');
   }
 });
+
+// Ordinary-member release is separate from the verified, disabled pilot.
+// Both entry points remain inert until the server-only general control is enabled.
+const {requestGeneralDeletion,runGeneralTick}=require('./general-deletion-release');
+exports.requestMemberAccountDeletion=onCall({region:'us-east1',maxInstances:5},async request=>{
+ if(!request.auth)throw new HttpsError('unauthenticated','Sign in first.');
+ if(request.data?.confirm!==true)throw new HttpsError('invalid-argument','Confirm your deletion request first.');
+ try{
+  return await requestGeneralDeletion({db,auth:admin.auth(),projectId:process.env.GCLOUD_PROJECT||process.env.GCP_PROJECT,requestAuth:request.auth});
+ }catch(error){
+  if(error.code==='requires-recent-login')throw new HttpsError('failed-precondition','Please reauthenticate before requesting deletion.',{reason:'requires-recent-login'});
+  if(error.code==='account-review')throw new HttpsError('failed-precondition','Your account requires support review before deletion. If you have Village Plus, do not assume deletion cancels billing.');
+  if(error.code==='release-disabled')throw new HttpsError('unavailable','Account deletion is temporarily unavailable. Contact support for help.');
+  console.error('Member deletion request failed',error.code||error.name);
+  throw new HttpsError('unavailable','Could not request deletion. Contact support.');
+ }
+});
+exports.runMemberAccountDeletion=onSchedule({region:'us-east1',schedule:'* * * * *',timeZone:'Etc/UTC',timeoutSeconds:540,maxInstances:1,concurrency:1,retryCount:0},async()=>{
+ try {
+ const result=await runGeneralTick({db,auth:admin.auth(),bucket:admin.storage().bucket('the-village-d7af4.firebasestorage.app'),projectId:process.env.GCLOUD_PROJECT||process.env.GCP_PROJECT,documentIdField:admin.firestore.FieldPath.documentId()});
+ console.info('Member deletion worker',result.status,result.phase||'');
+ }catch(error){
+  console.error('Member deletion requires review',error.code||error.name);
+  throw Error('Member deletion failed; review restricted queue state');
+ }
+});
