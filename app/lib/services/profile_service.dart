@@ -712,7 +712,13 @@ class ProfileService {
       if (error.details is Map && error.details['reason'] == 'requires-recent-login') {
         throw FirebaseAuthException(code: 'requires-recent-login');
       }
-      throw ProfileValidationException(error.message ?? 'Could not request account deletion.');
+      if (error.code == 'unavailable') {
+        throw const ProfileValidationException('Account deletion is temporarily unavailable. Email support@askthevillage.app for help.');
+      }
+      if (error.code == 'failed-precondition') {
+        throw const ProfileValidationException('Your account requires support review before deletion. Email support@askthevillage.app. Deletion does not cancel a Village Plus subscription.');
+      }
+      throw const ProfileValidationException('Could not request account deletion. Email support@askthevillage.app for help.');
     }
   }
 
