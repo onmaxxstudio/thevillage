@@ -57,8 +57,24 @@ class DailyVillageQuestionService {
           .collection('responses').orderBy('createdAt', descending: true)
           .limit(100).snapshots();
 
+  // The new Monday/Wednesday/Friday season starts at midnight Eastern.
+  static final DateTime archiveSeasonStart = DateTime.utc(2026, 12, 28, 5);
+
+  // The first result is the active question, not a past conversation.
+  // Legacy question IDs can differ from their scheduled publication dates.
+  static List<T> pastArchiveEntries<T>(
+    Iterable<T> newestFirst,
+    DateTime? Function(T entry) publishedAt,
+  ) => newestFirst.skip(1).where((entry) {
+    final published = publishedAt(entry);
+    return published != null && !published.isBefore(archiveSeasonStart);
+  }).take(60).toList();
+
   Stream<QuerySnapshot<Map<String, dynamic>>> watchArchive() =>
-      _publishedQuestions().limit(60).snapshots();
+      _publishedQuestions()
+          .where('publishAt', isGreaterThanOrEqualTo:
+              Timestamp.fromDate(archiveSeasonStart))
+          .limit(61).snapshots();
 
   String get _uid {
     final uid = _auth.currentUser?.uid;
