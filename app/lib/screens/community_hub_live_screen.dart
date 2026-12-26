@@ -102,7 +102,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
           name,
           (item['description'] ?? '').toString(),
           name,
-          '',
+          (item['imageUrl'] ?? '').toString(),
         );
       }).whereType<VillageCommunity>().toList();
       if (!mounted) return;
@@ -319,6 +319,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
                         mainAxisExtent: ((constraints.maxWidth - 12 * (columns - 1)) / columns) * .75 + 112 +
+                            (browseResults.any((community) => community.id == 'love') ? 24 : 0) +
                             (MediaQuery.textScalerOf(context).scale(120) - 120).clamp(0.0, double.infinity).toDouble(),
                       ),
                       itemBuilder: (_, i) => _directoryCard(browseResults[i]),
@@ -369,6 +370,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     'grief': 'A gentle place to heal.',
     'new_beginnings': 'Support for your fresh start.',
     'caregivers': 'Care for the ones who care.',
+    'love': 'Budget, save, and build financial confidence.',
   };
 
   Widget _directoryCard(VillageCommunity community) {
@@ -396,8 +398,8 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         Expanded(child: Padding(
           padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(community.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.playfairDisplay(fontSize: 16, height: 1.1,
+            Text(community.name, maxLines: community.id == 'love' ? 2 : 1, overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.playfairDisplay(fontSize: community.id == 'love' ? 14 : 16, height: 1.1,
                 fontWeight: FontWeight.w700, color: sage)),
             const SizedBox(height: 5),
             Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -1211,6 +1213,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
       'men' => Icons.people_alt_outlined,
       'relationships' => Icons.favorite_border_rounded,
       'moms' => Icons.family_restroom_outlined,
+      'love' => Icons.account_balance_wallet_outlined,
       'wellness' => Icons.spa_outlined,
       'new_beginnings' => Icons.auto_awesome_outlined,
       'faith' => Icons.volunteer_activism_outlined,
