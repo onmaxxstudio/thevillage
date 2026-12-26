@@ -704,7 +704,7 @@ class ProfileService {
     try {
       await user.getIdToken(true);
       final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
-          .httpsCallable('requestAccountDeletion').call();
+          .httpsCallable('requestMemberAccountDeletion').call({'confirm': true});
       if (result.data is! Map || result.data['requested'] != true) {
         throw ProfileValidationException('Deletion request was not confirmed.');
       }
