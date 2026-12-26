@@ -18,7 +18,13 @@ class VillageQuestionHistoryScreen extends StatelessWidget {
         builder: (context, snapshot) {
           if (snapshot.hasError) return const Center(child: Text('Unable to load history. Please try again.'));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-          final docs = snapshot.data!.docs;
+          final results = snapshot.data!.docs;
+          final docs = saved ? results : DailyVillageQuestionService.pastArchiveEntries(
+            results, (doc) {
+              final timestamp = doc.data()['publishAt'];
+              return timestamp is Timestamp ? timestamp.toDate() : null;
+            },
+          );
           if (docs.isEmpty) return Center(child: Text(saved ? 'No saved perspectives yet.' : 'Past questions will appear here.'));
           return ListView.builder(
             padding: const EdgeInsets.all(16), itemCount: docs.length,
