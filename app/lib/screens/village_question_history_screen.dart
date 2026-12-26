@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../services/daily_village_question_service.dart';
 import 'daily_village_question_screen.dart';
@@ -25,9 +26,17 @@ class VillageQuestionHistoryScreen extends StatelessWidget {
               final doc = docs[index];
               final data = doc.data();
               final date = saved ? (data['date'] as String? ?? '') : doc.id;
+              final published = data['publishAt'];
+              final savedAt = data['savedAt'];
+              final label = !saved && published is Timestamp
+                  ? DailyVillageQuestionService.dateKey(
+                      DailyVillageQuestionService.easternCalendar(published.toDate()))
+                  : saved && savedAt is Timestamp
+                      ? 'Saved ${DailyVillageQuestionService.dateKey(DailyVillageQuestionService.easternCalendar(savedAt.toDate()))}'
+                      : date;
               return Card(child: ListTile(
                 title: Text(saved ? (data['body'] as String? ?? '') : (data['question'] as String? ?? '')),
-                subtitle: Text(date),
+                subtitle: Text(label),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => DailyVillageQuestionScreen(dateKey: date))),

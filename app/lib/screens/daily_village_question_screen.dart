@@ -6,7 +6,48 @@ import '../services/daily_village_question_service.dart';
 import '../widgets/village_perspective_card.dart';
 import 'village_question_history_screen.dart';
 
-/// Dedicated page opened from the homepage, within the existing app shell.
+/// Select the latest published document, irrespective of its original date ID.
+class CurrentVillageQuestionScreen extends StatefulWidget {
+  const CurrentVillageQuestionScreen({super.key});
+
+  @override
+  State<CurrentVillageQuestionScreen> createState() =>
+      _CurrentVillageQuestionScreenState();
+}
+
+class _CurrentVillageQuestionScreenState extends State<CurrentVillageQuestionScreen> {
+  late final _current = DailyVillageQuestionService().watchCurrent();
+
+  @override
+  Widget build(BuildContext context) {
+    if (FirebaseAuth.instance.currentUser == null) {
+      return Scaffold(
+          appBar: AppBar(title: const Text('The Village Question')),
+          body: const Center(child: Text('Please sign in to read and share perspectives.')));
+    }
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: _current,
+      builder: (context, snapshot) {
+        final docs = snapshot.data?.docs;
+        if (!snapshot.hasError && docs != null && docs.isNotEmpty) {
+          return DailyVillageQuestionScreen(
+              key: ValueKey(docs.first.id), dateKey: docs.first.id);
+        }
+        return Scaffold(
+          backgroundColor: const Color(0xFFFFFAF1),
+          appBar: AppBar(title: const Text('The Village Question')),
+          body: Center(child: snapshot.hasError
+              ? const Text('The Village Question is unavailable. Please try again.')
+              : docs == null
+                  ? const CircularProgressIndicator()
+                  : const Text('The Village Question is coming soon.')),
+        );
+      },
+    );
+  }
+}
+
+/// Dedicated page for a particular question and its original conversation.
 class DailyVillageQuestionScreen extends StatefulWidget {
   const DailyVillageQuestionScreen({super.key, required this.dateKey});
   final String dateKey;
@@ -25,9 +66,7 @@ class _DailyVillageQuestionScreenState
   bool sending = false;
   String? error;
 
-  String get displayDate {
-    final day = DateTime.tryParse(widget.dateKey);
-    if (day == null) return widget.dateKey;
+  String displayDate(DateTime day) {
     const months = ['January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'];
     const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
@@ -82,7 +121,7 @@ class _DailyVillageQuestionScreenState
               children: [
                 const Icon(Icons.lock_outline, color: sage, size: 32),
                 const SizedBox(height: 12),
-                const Text('Daily Village Question is free for all registered members.',
+                const Text('The Village Question is free for all registered members.',
                     textAlign: TextAlign.center),
                 const SizedBox(height: 8),
                 const Text('Please sign in to read and share perspectives.',
@@ -95,7 +134,7 @@ class _DailyVillageQuestionScreenState
       stream: service.watchQuestion(widget.dateKey),
       builder: (context, question) {
         if (question.hasError) {
-          return const Center(child: Text('Today’s question is unavailable. Please try again later.'));
+          return const Center(child: Text('This question is unavailable. Please try again later.'));
         }
         if (!question.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -104,15 +143,17 @@ class _DailyVillageQuestionScreenState
         if (data == null || data['status'] != 'published' ||
             data['publishAt'] is! Timestamp ||
             (data['publishAt'] as Timestamp).toDate().isAfter(DateTime.now())) {
-          return const Center(child: Text('Today’s question is coming soon.'));
+          return const Center(child: Text('This question is coming soon.'));
         }
+        final publishedDay = DailyVillageQuestionService.easternCalendar(
+            (data['publishAt'] as Timestamp).toDate());
         return ListView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           children: [
             Center(child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('D A I L Y   V I L L A G E   Q U E S T I O N',
+            Text('T H E   V I L L A G E   Q U E S T I O N',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(color: sage, fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 20),
@@ -120,10 +161,16 @@ class _DailyVillageQuestionScreenState
               decoration: BoxDecoration(color: const Color(0xFFE7EAD9),
                 borderRadius: BorderRadius.circular(24)),
               child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-                child: Text(displayDate.toUpperCase(), style: GoogleFonts.inter(
+                child: Text(displayDate(publishedDay).toUpperCase(), style: GoogleFonts.inter(
                   color: sage, fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w600))),
             )),
             const SizedBox(height: 24),
+            if (DailyVillageQuestionService.publicationTheme(publishedDay) != 'The Village Question') ...[
+              Text(DailyVillageQuestionService.publicationTheme(publishedDay),
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(color: sage, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 12),
+            ],
             Text(data['question'] as String? ?? '', textAlign: TextAlign.center,
               style: GoogleFonts.playfairDisplay(color: const Color(0xFF102B24),
                 fontSize: 36, height: 1.16, fontWeight: FontWeight.w600)),

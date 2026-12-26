@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// A pre-approved daily schedule allows Spark-plan publishing without a
+/// A pre-approved publication schedule allows Spark-plan publishing without a
 /// scheduled Cloud Function. Dates are keyed to America/New_York.
 class DailyVillageQuestionService {
   DailyVillageQuestionService({
@@ -18,6 +18,37 @@ class DailyVillageQuestionService {
       '${easternDate.month.toString().padLeft(2, '0')}-'
       '${easternDate.day.toString().padLeft(2, '0')}';
 
+  /// Convert a UTC instant to the Eastern calendar used by the question bank.
+  static DateTime easternCalendar(DateTime instant) {
+    final utc = instant.toUtc();
+    int sunday(int month, int nth) {
+      final first = DateTime.utc(utc.year, month, 1);
+      return 1 + (7 - first.weekday) % 7 + (nth - 1) * 7;
+    }
+    final start = DateTime.utc(utc.year, 3, sunday(3, 2), 7);
+    final end = DateTime.utc(utc.year, 11, sunday(11, 1), 6);
+    return utc.subtract(Duration(hours:
+        !utc.isBefore(start) && utc.isBefore(end) ? 4 : 5));
+  }
+
+  static String publicationTheme(DateTime easternDate) {
+    switch (easternDate.weekday) {
+      case DateTime.monday: return 'Mindful Monday';
+      case DateTime.wednesday: return 'Perspective Wednesday';
+      case DateTime.friday: return 'Open Conversation Friday';
+      default: return 'The Village Question';
+    }
+  }
+
+  Query<Map<String, dynamic>> _publishedQuestions() =>
+      _db.collection('village_daily_questions')
+          .where('status', isEqualTo: 'published')
+          .where('publishAt', isLessThanOrEqualTo: Timestamp.now())
+          .orderBy('publishAt', descending: true);
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchCurrent() =>
+      _publishedQuestions().limit(1).snapshots();
+
   Stream<DocumentSnapshot<Map<String, dynamic>>> watchQuestion(String date) =>
       _db.collection('village_daily_questions').doc(date).snapshots();
 
@@ -27,10 +58,7 @@ class DailyVillageQuestionService {
           .limit(100).snapshots();
 
   Stream<QuerySnapshot<Map<String, dynamic>>> watchArchive() =>
-      _db.collection('village_daily_questions')
-          .where('status', isEqualTo: 'published')
-          .where('publishAt', isLessThanOrEqualTo: Timestamp.now())
-          .orderBy('publishAt', descending: true).limit(60).snapshots();
+      _publishedQuestions().limit(60).snapshots();
 
   String get _uid {
     final uid = _auth.currentUser?.uid;
