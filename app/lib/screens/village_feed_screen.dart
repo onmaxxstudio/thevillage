@@ -9,6 +9,7 @@ import '../services/safety_service.dart';
 import '../services/notification_service.dart';
 import '../services/private_message_service.dart';
 import '../widgets/village_avatar.dart';
+import '../widgets/village_board_layout.dart';
 import '../navigation/village_navigation_scope.dart';
 import 'ask_village_screen.dart';
 import 'anonymous_activity_screen.dart';
@@ -1142,169 +1143,170 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),
-            child: RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
-                      itemCount: 1 + (loading || loadFailed || shown.isEmpty
-                          ? 1 : shown.length),
-                      itemBuilder: (context, index) {
-                        if (index > 0) {
-                          if (loading) {
-                            return const Padding(
-                              padding: EdgeInsets.all(32),
-                              child: Center(child: CircularProgressIndicator()),
-                            );
-                          }
-                          if (loadFailed) {
-                            return Column(children: [
-                              const Text('Unable to load conversations. Please try again.'),
-                              TextButton(onPressed: _load, child: const Text('Retry')),
-                            ]);
-                          }
-                          if (shown.isEmpty) return _emptyState();
-                          final post = shown[index - 1];
-                          return Padding(
-                            key: ValueKey(post.id),
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _postCard(post),
-                          );
-                        }
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                        TextField(
-                          controller: searchController,
-                          decoration: InputDecoration(
-                            hintText: 'Search conversations',
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            filled: true,
-                            fillColor: Colors.white.withValues(alpha: .58),
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              borderSide: const BorderSide(color: line),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              borderSide: const BorderSide(color: line),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 15),
-                        const Text(
-                          'BROWSE BY TOPIC',
-                          style: TextStyle(
-                            color: Color(0xFF566057),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 7),
-                        SizedBox(
-                          height: 40,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: browseTopics.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 6),
-                            itemBuilder: (_, index) {
-                              final topic = browseTopics[index];
-                              return _topicChip(topic.$1, topic.$2);
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .52),
-                            border: Border.all(color: line),
-                            borderRadius: BorderRadius.circular(28),
-                          ),
-                          child: Row(
-                            children: [
-                              _personalFilter('All'),
-                              _personalFilter('My Posts'),
-                              _personalFilter('Needs Support'),
-                            ],
-                          ),
-                        ),
-                        if (filter == 'My Posts') ...[
-                          const SizedBox(height: 10),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: OutlinedButton.icon(
-                              onPressed: openingAnonymousActivity ? null : _openMyAnonymousActivity,
-                              icon: openingAnonymousActivity
-                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                  : const Icon(Icons.visibility_off_outlined, size: 18),
-                              label: const Text('My Anonymous Activity'),
-                              style: OutlinedButton.styleFrom(foregroundColor: sage),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 13),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _feedTitle,
-                                style: GoogleFonts.playfairDisplay(
-                                  color: ink,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            PopupMenuButton<String>(
-                              tooltip: 'Sort conversations',
-                              initialValue: sort,
-                              onSelected: (value) => setState(() => sort = value),
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'Latest', child: Text('Latest')),
-                                PopupMenuItem(value: 'Most Supported', child: Text('Most Supported')),
-                                PopupMenuItem(value: 'Most Replies', child: Text('Most Replies')),
-                              ],
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 8,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      sort,
-                                      style: const TextStyle(
-                                        color: ink,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    const Icon(Icons.keyboard_arrow_down_rounded),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        if (!loading && !loadFailed && filter == 'All' &&
-                            searchController.text.trim().isEmpty) ...[
-                          _starterSection(),
-                          const SizedBox(height: 16),
-                        ],
-                          ],
-                        );
+            child: VillageBoardLayout(
+              onRefresh: _load,
+              header: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Search conversations',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      filled: true,
+                      fillColor: Colors.white.withValues(alpha: .58),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: const BorderSide(color: line),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: const BorderSide(color: line),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  const Text(
+                    'BROWSE BY TOPIC',
+                    style: TextStyle(
+                      color: Color(0xFF566057),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  SizedBox(
+                    height: 40,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: browseTopics.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(width: 6),
+                      itemBuilder: (_, index) {
+                        final topic = browseTopics[index];
+                        return _topicChip(topic.$1, topic.$2);
                       },
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .52),
+                      border: Border.all(color: line),
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                    child: Row(
+                      children: [
+                        _personalFilter('All'),
+                        _personalFilter('My Posts'),
+                        _personalFilter('Needs Support'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              itemCount: 1 + (loading || loadFailed || shown.isEmpty
+                  ? 1 : shown.length),
+              itemBuilder: (context, index) {
+                if (index > 0) {
+                  if (loading) {
+                    return const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (loadFailed) {
+                    return Column(children: [
+                      const Text('Unable to load conversations. Please try again.'),
+                      TextButton(onPressed: _load, child: const Text('Retry')),
+                    ]);
+                  }
+                  if (shown.isEmpty) return _emptyState();
+                  final post = shown[index - 1];
+                  return Padding(
+                    key: ValueKey(post.id),
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _postCard(post),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                  if (filter == 'My Posts') ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: openingAnonymousActivity ? null : _openMyAnonymousActivity,
+                        icon: openingAnonymousActivity
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.visibility_off_outlined, size: 18),
+                        label: const Text('My Anonymous Activity'),
+                        style: OutlinedButton.styleFrom(foregroundColor: sage),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 13),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _feedTitle,
+                          style: GoogleFonts.playfairDisplay(
+                            color: ink,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: 'Sort conversations',
+                        initialValue: sort,
+                        onSelected: (value) => setState(() => sort = value),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'Latest', child: Text('Latest')),
+                          PopupMenuItem(value: 'Most Supported', child: Text('Most Supported')),
+                          PopupMenuItem(value: 'Most Replies', child: Text('Most Replies')),
+                        ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                sort,
+                                style: const TextStyle(
+                                  color: ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              const Icon(Icons.keyboard_arrow_down_rounded),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (!loading && !loadFailed && filter == 'All' &&
+                      searchController.text.trim().isEmpty) ...[
+                    _starterSection(),
+                    const SizedBox(height: 16),
+                  ],
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
