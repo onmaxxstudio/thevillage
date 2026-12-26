@@ -8,18 +8,10 @@ const {getFirestore,FieldPath}=require('firebase-admin/firestore');
 const {getStorage}=require('firebase-admin/storage');
 const {PRIVATE_ROOTS,requestAccountDeletion}=require('./account-privacy');
 const {acquireAccountDeletionLock}=require('./deletion-lock');
-const {cleanupPrivateStorage,cleanupPrivateData,verifyPrivateCleanup,deleteAuthentication}=require('./private-cleanup-phases');
 const {runDeletionStep,PHASES}=require('./deletion-phases');
-const {captureModerationIdentity,IDENTITY_COLLECTION}=require('./moderation-identity');
-const {archiveVillagePostPage}=require('./archive-village-posts');
-const {archiveSharedChats}=require('./archive-shared-chats');
-const {archiveDailyQuestionPage}=require('./archive-daily-questions');
-const {cleanupExternalReferences}=require('./cleanup-external-refs');
-const {cleanupKeyedReactions,verifyKeyedReactions}=require('./cleanup-keyed-reactions');
-const {archivePeerCircleContent,verifyPeerCircleContent}=require('./archive-peer-circle-content');
-const {adoptMemberCommunities,verifyMemberCommunityAdoption}=require('./adopt-member-communities');
+const {IDENTITY_COLLECTION}=require('./moderation-identity');
 const {ATTRIBUTION_COLLECTION,attributionId}=require('./moderation-attribution');
-const {cleanupArchivedPostReceipts,verifyKnownSharedCleanup}=require('./shared-cleanup-verification');
+const {buildSandboxDeletionOperations}=require('./sandbox-deletion-operations');
 const PROJECT='village-plus-payments-test';
 const BUCKET=PROJECT+'.firebasestorage.app';
 if(process.argv.length!==3||process.argv[2]!==PROJECT||
@@ -106,39 +98,11 @@ async function main(){
     docs.push(identity,attrA,attrB);
     const expectedEmail=(await auth.getUser(a.uid)).email;
     let injectFailure=true;
+    const sharedOperations=await buildSandboxDeletionOperations({app,db,auth,bucket,documentIdField:FieldPath.documentId(),onStage:value=>{stage=value;}});
     const operations={
-      async archiveSharedContent(ctx){
-        stage='archive: restricted identity';
-        await captureModerationIdentity({...ctx,db,auth,retentionDays:365});
-        stage='archive: Village posts';
-        let afterId=null,done=false;
-        for(let i=0;i<20&&!done;i++){
-          const result=await archiveVillagePostPage({...ctx,db,documentIdField:FieldPath.documentId(),afterId,pageSize:50});
-          done=result.done;afterId=result.nextAfterId;
-        }
-        assert.equal(done,true,'Post scan bound exceeded');
-        stage='archive: shared chats and Circle members';
-        await archiveSharedChats({...ctx,db});
-        await archivePeerCircleContent({...ctx,db});
-        stage='archive: daily responses/replies';
-        done=false;
-        for(let i=0;i<20&&!done;i++)done=(await archiveDailyQuestionPage({...ctx,db})).done;
-        assert.equal(done,true,'Daily scan bound exceeded');
-      },
-      async cleanupExternalReferences(ctx){
-        await cleanupExternalReferences({...ctx,db});
-        await cleanupKeyedReactions({...ctx,db});
-        await adoptMemberCommunities({...ctx,db});
-        await cleanupArchivedPostReceipts({...ctx,db});
-      },
-      cleanupPrivateStorage:ctx=>cleanupPrivateStorage({...ctx,bucket,expectedBucketName:BUCKET}),
-      cleanupPrivateData:ctx=>cleanupPrivateData({...ctx,db}),
+      ...sharedOperations,
       async verifyCleanup(ctx){
-        await verifyPrivateCleanup({...ctx,db,bucket,expectedBucketName:BUCKET});
-        await verifyKeyedReactions({...ctx,db});
-        await verifyPeerCircleContent({...ctx,db});
-        await verifyMemberCommunityAdoption({...ctx,db});
-        await verifyKnownSharedCleanup({...ctx,db});
+        await sharedOperations.verifyCleanup(ctx);
         if(injectFailure){injectFailure=false;throw Error('QA injected verification failure');}
         await ctx.assertClaim();
         const pa=(await postA.get()).data(),pb=(await postB.get()).data();
@@ -186,7 +150,6 @@ async function main(){
         assert.equal((await auth.getUser(a.uid)).uid,a.uid);
         console.log('PASS: Shared history, restricted attribution, peer records and private cleanup verified');
       },
-      deleteAuthentication:ctx=>deleteAuthentication({...ctx,auth})
     };
     const step=()=>runDeletionStep({db,auth,uid:a.uid,operationId:op,attemptId:'qa-'+randomUUID(),operations});
     for(const phase of PHASES){
