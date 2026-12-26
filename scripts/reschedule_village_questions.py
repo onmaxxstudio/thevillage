@@ -49,6 +49,11 @@ def plan(docs, now):
             continue
         raw = value(doc, "publishAt", "timestampValue")
         question = value(doc, "question")
+        # Known legacy record: its document ID establishes the calendar date,
+        # not an exact publication time. Use local midnight only for ordering;
+        # never write this inferred timestamp back to the historical record.
+        if raw is None and doc_id == "2026-11-18" and "publishAt" not in doc.get("fields", {}):
+            raw = utcstamp(dt.datetime.combine(dt.date.fromisoformat(doc_id), dt.time(), ET))
         if not raw or not isinstance(question, str) or not question.strip() or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", doc_id):
             raise ValueError("Published question missing required date or text; no changes")
         published.append((timestamp(raw), doc_id, doc))
