@@ -365,7 +365,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     'moms': 'Motherhood, shared together.',
     'friendship': 'Find connection. Build belonging.',
     'faith': 'Prayer, hope, and encouragement.',
-    'wellness': 'Small steps toward feeling better.',
+    'wellness': 'Mental health, fitness, and self-care.',
     'career': 'Confidence for your next move.',
     'grief': 'A gentle place to heal.',
     'new_beginnings': 'Support for your fresh start.',
