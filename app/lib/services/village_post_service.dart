@@ -265,6 +265,24 @@ class VillagePost {
   }
 }
 
+/// Fetch the two required inputs concurrently and only expose filtered posts.
+Future<List<VillagePost>> loadVisibleVillagePosts({
+  required Future<List<VillagePost>> Function() readPosts,
+  required Future<Set<String>> Function() readBlockedIds,
+}) async {
+  final results = await Future.wait<Object>([readPosts(), readBlockedIds()]);
+  final posts = results[0] as List<VillagePost>;
+  final blockedIds = results[1] as Set<String>;
+  return posts
+      .where((post) => !blockedIds.contains(post.authorUid))
+      .map((post) => post.copyWith(
+            replies: post.replies
+                .where((reply) => !blockedIds.contains(reply.authorUid))
+                .toList(),
+          ))
+      .toList();
+}
+
 class VillagePostService {
   static const _postsCollection = 'village_posts';
   static const _ownersCollection = 'village_post_owners';
