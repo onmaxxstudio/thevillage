@@ -14,6 +14,6 @@ void main() {
 
   test('catalog includes broad and topic-specific communities', () {
     final ids = villageCommunities.map((community) => community.id).toSet();
-    expect(ids, containsAll(['men', 'women', 'friendship', 'faith', 'caregivers', 'career', 'wellness']));
+    expect(ids, containsAll(['men', 'women', 'friendship', 'faith', 'caregivers', 'career', 'wellness', 'personal_growth']));
   });
 }

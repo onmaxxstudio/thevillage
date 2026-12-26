@@ -50,7 +50,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     _CommunityGroup('men', 'Men', ['men', 'career', 'friendship']),
     _CommunityGroup('parenting', 'Parenting', ['moms', 'caregivers', 'relationships']),
     _CommunityGroup('wellness', 'Wellness', ['wellness', 'grief', 'friendship']),
-    _CommunityGroup('new_start', 'New Start', ['new_beginnings', 'career', 'caregivers']),
+    _CommunityGroup('new_start', 'New Start', ['new_beginnings', 'personal_growth', 'career', 'caregivers']),
     _CommunityGroup('faith', 'Faith', ['faith', 'grief', 'new_beginnings']),
   ];
 
@@ -370,6 +370,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     'grief': 'A gentle place to heal.',
     'new_beginnings': 'Support for your fresh start.',
     'caregivers': 'Care for the ones who care.',
+    'personal_growth': 'Discover yourself and build confidence.',
     'love': 'Budget, save, and build financial confidence.',
   };
 
@@ -393,7 +394,9 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         AspectRatio(aspectRatio: 4 / 3, child: InkWell(
           onTap: () => _open(community),
-          child: SizedBox.expand(child: photo(BoxFit.cover)),
+          child: SizedBox.expand(child: community.id == 'personal_growth'
+              ? ColoredBox(color: const Color(0xFFF3F2F0), child: photo(BoxFit.contain))
+              : photo(BoxFit.cover)),
         )),
         Expanded(child: Padding(
           padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
@@ -1216,6 +1219,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
       'love' => Icons.account_balance_wallet_outlined,
       'wellness' => Icons.spa_outlined,
       'new_beginnings' => Icons.auto_awesome_outlined,
+      'personal_growth' => Icons.trending_up_outlined,
       'faith' => Icons.volunteer_activism_outlined,
       _ => Icons.groups_2_outlined,
     };

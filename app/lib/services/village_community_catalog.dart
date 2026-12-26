@@ -18,6 +18,7 @@ const villageCommunities = <VillageCommunity>[
     VillageCommunity('career', 'Career & Purpose', 'Work, confidence, growth, and your next move.', 'Work & School', 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('grief', 'Grief & Healing', 'A softer place for loss, remembrance, and healing.', 'Grief', 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('new_beginnings', 'New Beginnings', 'Moves, endings, transitions, and fresh starts.', 'Life & Growth', 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1200&q=85'),
+    VillageCommunity('personal_growth', 'Personal Growth', 'A space to discover yourself, build confidence, and grow through every season of life.', 'Life & Growth', 'https://askthevillage.app/community-covers/personal-growth-20261226.webp'),
     VillageCommunity('caregivers', 'Caregivers', 'Care and understanding for people who care for others.', 'Practical help', 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1200&q=85'),
   ];
 
