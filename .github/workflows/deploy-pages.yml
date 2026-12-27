@@ -83,7 +83,7 @@ jobs:
 
       - name: Test compact homepage layout
         working-directory: app
-        run: flutter test test/home_overview_layout_test.dart
+        run: flutter test test/home_overview_layout_test.dart test/centered_phone_frame_test.dart
 
       - name: Test responsive Ask composer
         working-directory: app

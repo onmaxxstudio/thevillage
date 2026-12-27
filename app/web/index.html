@@ -46,6 +46,9 @@
   <style>
     html, body { min-height: 100%; margin: 0; background: #fffaf1; }
     body { touch-action: pinch-zoom !important; }
+    @media (min-device-width: 601px) and (min-device-height: 601px) {
+      flutter-view, flt-glass-pane { touch-action: pinch-zoom !important; }
+    }
     #startup-status {
       min-height: 100vh; display: grid; place-content: center; gap: 12px;
       padding: 24px; box-sizing: border-box; text-align: center;
@@ -76,18 +79,28 @@
       const configureViewportZoom = () => {
         const viewports = document.querySelectorAll('meta[name="viewport"]');
         for (const viewport of viewports) {
-          if (viewport.hasAttribute('flt-viewport')) {
-            viewport.setAttribute(
-              'content',
-              'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover',
-            );
+          const zoomable = 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover';
+          if (viewport.hasAttribute('flt-viewport') &&
+              viewport.getAttribute('content') !== zoomable) {
+            viewport.setAttribute('content', zoomable);
           }
         }
       };
       configureViewportZoom();
       new MutationObserver(configureViewportZoom).observe(document.head, {
         childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['content'],
       });
+      // Leave modified wheel / trackpad zoom to the browser on large screens.
+      // No preventDefault: ordinary wheel scrolling and phone gestures are unchanged.
+      window.addEventListener('wheel', (event) => {
+        if (Math.min(window.screen.width, window.screen.height) > 600 &&
+            (event.ctrlKey || event.metaKey)) {
+          event.stopImmediatePropagation();
+        }
+      }, { capture: true, passive: true });
       let started = false;
       let startupTimer;
 

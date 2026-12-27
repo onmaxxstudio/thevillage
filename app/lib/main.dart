@@ -2,6 +2,7 @@ import 'widgets/gathering_reminder.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_fonts/google_fonts.dart';
 
 import 'firebase_options.dart';
@@ -10,6 +11,8 @@ import 'screens/shared_plan_guest_screen.dart';
 import 'screens/village_promise_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/auth_service.dart';
+import 'widgets/browser_layout_width.dart';
+import 'widgets/centered_phone_frame.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,6 +61,12 @@ class MyApp extends StatelessWidget {
           foregroundColor: deepSlate,
         ),
       ),
+      builder: kIsWeb
+          ? (context, child) => CenteredPhoneFrame(
+                preservePhoneWidth: phoneBrowserWidth() != null,
+                child: child ?? const SizedBox.shrink(),
+              )
+          : null,
       home: Uri.base.queryParameters['sharedPlan']?.isNotEmpty == true
           ? SharedPlanGuestScreen(token: Uri.base.queryParameters['sharedPlan']!)
           : Firebase.apps.isEmpty
