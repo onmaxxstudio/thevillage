@@ -143,7 +143,8 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
                               onPressed: () => _setStatus(doc.id, 'resolved'),
                               child: const Text('Resolve'),
                             ),
-                          if (targetType == 'post' || targetType == 'reply')
+                          if (status == 'open' &&
+                              (targetType == 'post' || targetType == 'reply'))
                             OutlinedButton(
                               onPressed: () => _deleteReportedTarget(
                                 reportId: doc.id,
