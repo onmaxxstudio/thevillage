@@ -304,3 +304,70 @@ test('archived legacy Circle chat preserves peer reads and refuses new messages 
   await assertFails(setDoc(doc(bob,path+'/messages/new'),{senderUid:'bob',recipientUid:'alice',text:'synthetic',createdAt:serverTimestamp(),readAt:null}));
   await assertSucceeds(setDoc(doc(bob,message),{readAt:serverTimestamp()},{merge:true}));
 });
+
+test('only active admins can review reports; review metadata and evidence are protected', async () => {
+  const { updateDoc, deleteDoc, collection, getDocs } = require('firebase/firestore');
+  const alice = env.authenticatedContext('alice').firestore();
+  const moderator = env.authenticatedContext('moderator').firestore();
+  const inactive = env.authenticatedContext('inactive').firestore();
+  const guest = env.unauthenticatedContext().firestore();
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'admins/moderator'), { active: true });
+    await setDoc(doc(ctx.firestore(), 'admins/inactive'), { active: false });
+  });
+  const report = { reporterUid: 'alice', reportedUid: 'bob', targetType: 'post',
+    targetId: 'post1', reason: 'Spam or scam', details: 'Test report',
+    status: 'open', createdAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(alice, 'reports/test'), report));
+  const review = { status: 'resolved', reviewedBy: 'moderator', reviewedAt: serverTimestamp() };
+  for (const db of [alice, inactive, guest]) {
+    await assertFails(getDoc(doc(db, 'reports/test')));
+    await assertFails(getDocs(collection(db, 'reports')));
+    await assertFails(updateDoc(doc(db, 'reports/test'), review));
+  }
+  const ref = doc(moderator, 'reports/test');
+  await assertSucceeds(getDocs(collection(moderator, 'reports')));
+  await assertFails(updateDoc(ref, { ...review, details: 'Changed evidence' }));
+  await assertFails(updateDoc(ref, { ...review, reviewedBy: 'alice' }));
+  await assertFails(updateDoc(ref, { ...review, reviewedAt: Timestamp.fromMillis(1) }));
+  await assertFails(updateDoc(ref, { ...review, status: 'invalid' }));
+  await assertSucceeds(updateDoc(ref, review));
+  await assertFails(updateDoc(ref, { ...review, status: 'dismissed' }));
+  await assertFails(deleteDoc(ref));
+});
+
+test('active moderators can remove content but not rewrite replies or read owner receipts', async () => {
+  const { updateDoc, deleteDoc, writeBatch } = require('firebase/firestore');
+  const replies = [
+    { id: '1', text: 'Original', author: '@alice', createdAt: Timestamp.now() },
+    { id: '2', text: 'Reported', author: '@bob', createdAt: Timestamp.now() },
+    { id: '3', text: 'Keep', author: '@bob', createdAt: Timestamp.now() },
+  ];
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'admins/moderator'), { active: true });
+    await setDoc(doc(db, 'admins/inactive'), { active: false });
+    await setDoc(doc(db, 'village_posts/post1'), { question: 'Test question', authorUid: 'alice', replies });
+    await setDoc(doc(db, 'village_post_owners/post1'), { uid: 'alice', createdAt: Timestamp.now() });
+  });
+  const moderator = env.authenticatedContext('moderator').firestore();
+  const bob = env.authenticatedContext('bob').firestore();
+  const inactive = env.authenticatedContext('inactive').firestore();
+  const removal = { replies: [replies[0], replies[2]], replyMutationIndex: 1 };
+  for (const db of [bob, inactive]) {
+    await assertFails(updateDoc(doc(db, 'village_posts/post1'), removal));
+    await assertFails(deleteDoc(doc(db, 'village_posts/post1')));
+  }
+  const post = doc(moderator, 'village_posts/post1');
+  const receipt = doc(moderator, 'village_post_owners/post1');
+  await assertFails(getDoc(receipt));
+  await assertFails(deleteDoc(receipt));
+  await assertFails(updateDoc(post, { ...removal, question: 'Rewritten' }));
+  await assertFails(updateDoc(post, { ...removal, replies: [replies[2], replies[0]] }));
+  await assertFails(updateDoc(post, { ...removal, replies: [replies[0]] }));
+  await assertSucceeds(updateDoc(post, removal));
+  const batch = writeBatch(moderator);
+  batch.delete(post);
+  batch.delete(receipt);
+  await assertSucceeds(batch.commit());
+});
