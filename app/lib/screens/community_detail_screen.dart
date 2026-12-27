@@ -46,6 +46,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
 
   bool loading = true;
   bool joined = false;
+  bool membershipUpdating = false;
   int memberCount = 0;
   int selectedTab = 0;
   String conversationFilter = 'New';
@@ -59,7 +60,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
 
   Future<void> _load() async {
     try {
-      final joinedCommunities = await hubService.joinedCommunities();
+      final joinedCommunities = await hubService.joinedCommunities(communityIds: [widget.id]);
       final counts = await hubService.memberCounts([widget.id]);
       final allPosts = await postService.load();
       final name = widget.name.toLowerCase();
@@ -86,15 +87,24 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
   }
 
   Future<void> _toggleJoin() async {
+    if (membershipUpdating) return;
     final next = !joined;
-    final saved = await hubService.joinedCommunities();
-    next ? saved.add(widget.id) : saved.remove(widget.id);
-    setState(() {
-      joined = next;
-      memberCount = (memberCount + (next ? 1 : -1)).clamp(0, 999999).toInt();
-    });
-    await hubService.saveJoinedCommunities(saved);
-    await hubService.setCommunityMembership(widget.id, next);
+    setState(() => membershipUpdating = true);
+    try {
+      await hubService.setCommunityMembership(widget.id, next);
+      if (!mounted) return;
+      setState(() {
+        joined = next;
+        memberCount = (memberCount + (next ? 1 : -1)).clamp(0, 999999).toInt();
+      });
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not update your membership. Please try again.'),
+      ));
+    } finally {
+      if (mounted) setState(() => membershipUpdating = false);
+    }
   }
 
   Future<void> _ask({String? suggestedQuestion}) async {
@@ -349,7 +359,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             ),
           );
           final joinButton = FilledButton.icon(
-            onPressed: _toggleJoin,
+            onPressed: membershipUpdating ? null : _toggleJoin,
             style: FilledButton.styleFrom(
               backgroundColor: joined ? softSage : sage,
               foregroundColor: joined ? sage : Colors.white,
@@ -358,7 +368,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               alignment: Alignment.center,
             ),
             icon: Icon(joined ? Icons.check_rounded : Icons.add_rounded, size: 17),
-            label: Text(joined ? 'Joined' : 'Join'),
+            label: Text(membershipUpdating ? 'Updating…' : (joined ? 'Joined' : 'Join')),
           );
 
           if (constraints.maxWidth < 480) {

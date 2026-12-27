@@ -39,6 +39,8 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   int featuredIndex = 1;
   String query = '';
   Set<String> joined = {};
+  final Set<String> membershipUpdates = {};
+  int membershipGeneration = 0;
   List<VillageCommunity> memberCommunities = [];
   Map<String, int> memberCounts = {};
   List<VillagePost> pulsePosts = const [];
@@ -71,12 +73,13 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   }
 
   Future<void> _loadMemberships() async {
+    final generation = ++membershipGeneration;
     try {
       final values = await Future.wait<Object>([
         hub.joinedCommunities(),
         hub.memberCounts(builtIns.map((e) => e.id)),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != membershipGeneration) return;
       setState(() {
         joined = values[0] as Set<String>;
         memberCounts = values[1] as Map<String, int>;
@@ -1418,13 +1421,25 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   }
 
   Future<void> _toggleJoin(VillageCommunity community) async {
+    if (membershipUpdates.contains(community.id)) return;
     final joining = !joined.contains(community.id);
-    setState(() {
-      if (joining) { joined.add(community.id); } else { joined.remove(community.id); }
-      memberCounts[community.id] = ((memberCounts[community.id] ?? 0) + (joining ? 1 : -1)).clamp(0, 999999).toInt();
-    });
-    await hub.saveJoinedCommunities(joined);
-    await hub.setCommunityMembership(community.id, joining);
+    setState(() => membershipUpdates.add(community.id));
+    try {
+      await hub.setCommunityMembership(community.id, joining);
+      if (!mounted) return;
+      membershipGeneration++;
+      setState(() {
+        if (joining) { joined.add(community.id); } else { joined.remove(community.id); }
+        memberCounts[community.id] = ((memberCounts[community.id] ?? 0) + (joining ? 1 : -1)).clamp(0, 999999).toInt();
+      });
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not update your membership. Please try again.'),
+      ));
+    } finally {
+      if (mounted) setState(() => membershipUpdates.remove(community.id));
+    }
   }
 
   Future<void> _open(VillageCommunity community) async {

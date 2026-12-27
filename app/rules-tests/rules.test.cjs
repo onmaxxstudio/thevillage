@@ -371,3 +371,19 @@ test('active moderators can remove content but not rewrite replies or read owner
   batch.delete(receipt);
   await assertSucceeds(batch.commit());
 });
+
+test('community membership is shared across devices and protected from other users', async () => {
+  const { deleteDoc } = require('firebase/firestore');
+  const phone = env.authenticatedContext('alice').firestore();
+  const desktop = env.authenticatedContext('alice').firestore();
+  const other = env.authenticatedContext('bob').firestore();
+  const path = 'community_members/women/members/alice';
+  await assertSucceeds(setDoc(doc(phone, path), { uid: 'alice', joinedAt: serverTimestamp() }));
+  const fromDesktop = await assertSucceeds(getDoc(doc(desktop, path)));
+  if (!fromDesktop.exists()) throw new Error('Membership missing on second device');
+  await assertFails(deleteDoc(doc(other, path)));
+  await assertFails(setDoc(doc(other, path), { uid: 'alice', joinedAt: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(doc(desktop, path)));
+  const fromPhone = await assertSucceeds(getDoc(doc(phone, path)));
+  if (fromPhone.exists()) throw new Error('Leave was not synchronized');
+});
