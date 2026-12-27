@@ -25,6 +25,7 @@ import 'plan_my_week_screen.dart';
 import 'village_plus_screen.dart';
 import '../widgets/village_home_rotator.dart';
 import '../widgets/home_overview_layout.dart';
+import '../widgets/village_responsive_layout.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -302,6 +303,7 @@ class _HomeScreenState extends State<HomeScreen>
       body: SafeArea(
         bottom: false,
         child: HomeOverviewLayout(
+          expandWide: true,
           header: _buildHeader(),
           sections: [
             _buildWelcomeHero(),
@@ -378,13 +380,13 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _buildFeatureGrid() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth < 320 ? 1 : 2;
+        final columns = VillageResponsiveLayout.homeColumns(context, constraints.maxWidth);
         return GridView.count(
           crossAxisCount: columns,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
           childAspectRatio: constraints.maxWidth >= 664
-              ? (constraints.maxWidth - 12) / 2 / 156
+              ? (constraints.maxWidth - 12 * (columns - 1)) / columns / 156
               : columns == 1 ? 2.05 : 1.78,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -709,7 +711,9 @@ class _HomeScreenState extends State<HomeScreen>
         // Keep the original banner framing as the tablet layout widens.
         // A fixed height on wider screens crops the top and bottom of the photo.
         final heroHeight = width >= 664
-            ? width * (185.0 / 584.0)
+            ? (VillageResponsiveLayout.isWide(context)
+                ? (width * (185.0 / 584.0)).clamp(185.0, 310.0).toDouble()
+                : width * (185.0 / 584.0))
             : width < 360 ? 176.0 : width < 500 ? 180.0 : 185.0;
         final horizontalPadding = width < 400 ? 18.0 : 22.0;
         final verticalPadding = width < 400 ? 10.0 : 12.0;

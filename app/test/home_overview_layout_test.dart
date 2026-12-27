@@ -1,5 +1,6 @@
 import 'package:ask_the_village/widgets/home_overview_layout.dart';
 import 'package:flutter/material.dart';
+import 'package:ask_the_village/widgets/village_responsive_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -59,6 +60,29 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Wide web overview uses the available width and reflows at zoom',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const key = ValueKey('wide-section');
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => VillageResponsiveLayout(isPhone: false, child: child!),
+      home: const Scaffold(body: HomeOverviewLayout(
+        expandWide: true,
+        header: SizedBox(height: 50),
+        sections: [SizedBox(key: key, height: 50, width: double.infinity)],
+      )),
+    ));
+    expect(tester.getSize(find.byKey(key)).width, 1404);
+    tester.view.physicalSize = const Size(390, 700);
+    await tester.pumpAndSettle();
+    // No synthetic 768px canvas: desktop zoom can actually enlarge the content.
+    expect(tester.getSize(find.byKey(key)).width, 354);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Short screens scroll to the final card', (tester) async {
     addTearDown(tester.view.resetPhysicalSize);

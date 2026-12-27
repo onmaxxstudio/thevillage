@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/village_responsive_layout.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/village_post_service.dart';
@@ -976,6 +977,23 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final shown = visiblePosts;
+    final desktop = VillageResponsiveLayout.isDesktop(context) && !widget.embedded;
+    final wide = VillageResponsiveLayout.isWide(context);
+    const topicHeading = Text(
+      'BROWSE BY TOPIC',
+      style: TextStyle(
+        color: Color(0xFF566057),
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.5,
+      ),
+    );
+    Widget topics({bool vertical = false}) => VillageTopicBar(
+      topics: browseTopics,
+      selectedTopic: selectedTopic,
+      vertical: vertical,
+      onSelected: (label) => setState(() => selectedTopic = label),
+    );
     return Scaffold(
       backgroundColor: cream,
       appBar: widget.embedded ? null : AppBar(
@@ -1042,9 +1060,17 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
+            constraints: BoxConstraints(maxWidth: desktop ? 1120 : wide ? 820 : 620),
             child: VillageBoardLayout(
               onRefresh: _load,
+              topicSidebar: desktop ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  topicHeading,
+                  const SizedBox(height: 10),
+                  topics(vertical: true),
+                ],
+              ) : null,
               header: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1070,22 +1096,12 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 15),
-                  const Text(
-                    'BROWSE BY TOPIC',
-                    style: TextStyle(
-                      color: Color(0xFF566057),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  VillageTopicBar(
-                    topics: browseTopics,
-                    selectedTopic: selectedTopic,
-                    onSelected: (label) => setState(() => selectedTopic = label),
-                  ),
+                  if (!desktop) ...[
+                    const SizedBox(height: 15),
+                    topicHeading,
+                    const SizedBox(height: 7),
+                    topics(),
+                  ],
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(4),

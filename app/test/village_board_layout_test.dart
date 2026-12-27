@@ -37,6 +37,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Desktop topics stay visible and clickable while posts scroll',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1120, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    String selected = 'Men';
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: VillageBoardLayout(
+        header: const SizedBox(height: 80, child: Text('Search')),
+        topicSidebar: VillageTopicBar(
+          topics: const [('Men', Icons.male), ('Relationships & Dating', Icons.favorite_border)],
+          selectedTopic: selected,
+          vertical: true,
+          onSelected: (value) => selected = value,
+        ),
+        itemCount: 30,
+        itemBuilder: (_, i) => SizedBox(height: 96, child: Text('Post $i')),
+        onRefresh: () async {},
+      )),
+    ));
+    final topic = find.text('Relationships & Dating');
+    final origin = tester.getTopLeft(topic);
+    await tester.drag(board, const Offset(0, -280));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(topic), origin);
+    await tester.tap(topic);
+    expect(selected, 'Relationships & Dating');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a short viewport retains scrollable board space',
       (tester) async {
     tester.view.devicePixelRatio = 1;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/village_responsive_layout.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/admin_content_service.dart';
@@ -318,7 +319,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                   const Padding(padding: EdgeInsets.all(20), child: Text('No communities found. Try another search or create your own.'))
                 else
                   LayoutBuilder(builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 850 ? 4 : 2;
+                    final columns = VillageResponsiveLayout.communityColumns(context, constraints.maxWidth);
                     return GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
