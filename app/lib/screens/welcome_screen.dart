@@ -119,7 +119,7 @@ class _HeroImage extends StatelessWidget {
             width: width,
             height: width * (590 / 853),
             child: Image.asset(
-              'assets/images/welcome_hero.png',
+              'assets/images/welcome_hero.webp',
               alignment: Alignment.topCenter,
               fit: BoxFit.fitWidth,
               filterQuality: FilterQuality.high,
