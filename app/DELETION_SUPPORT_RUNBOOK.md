@@ -32,12 +32,23 @@ Do not alter the completed synthetic canary tombstones.
 
 ## Retention and recovery
 Storage soft-deleted files recoverable for seven days under current bucket policy.
+Production Firestore `(default)` in `the-village-d7af4` has database deletion protection and
+seven-day point-in-time recovery enabled (verified Dec 27, 2026). Daily backup schedule
+retains each backup for seven days; first successful backup still requires verification.
 Restricted deleted identities and verified content attribution expire after 365 days from
 completed deletion, unless a legitimate hold applies. The hourly retention job revisits
 held or review-required records; source-IP expiration logic is deployed but live source-IP
 collection is not active. Never promise that copied third-party content or provider backups
 are immediately erased. Do not restore deleted user material absent reviewed authorization.
 Keep the pilot disabled. Do not bypass the general gate or deploy all functions from main.
+
+## Database incident recovery (restricted)
+1. Stop and document the incident, affected collections, UTC timestamps, operator, and incident owner. Preserve evidence; never paste member data, tokens, or credentials into tickets or email. For suspected sensitive-data exposure, escalate promptly to the owner for incident assessment and applicable notification review.
+2. Inspect recovery availability read-only: `gcloud firestore databases describe --project=the-village-d7af4 --database='(default)'`; `gcloud firestore backups list --project=the-village-d7af4 --location=nam5`. Check backup state and snapshot time. Verify the first scheduled backup, then regularly check backup freshness. Do not remove database deletion protection to perform recovery.
+3. For a small corruption, prefer a narrowly scoped point-in-time read and reviewed repair. If a full snapshot is needed, obtain owner approval for additional storage/restore costs, then restore to a separate non-serving database in the same region. Do not restore over the live database, point the public app at the restored database, or enable workers or client access to it. Restrict recovery access to designated operators; check IAM, deny client rules, TTL and index configuration separately.
+4. Before any data is returned to production, compare the incident snapshot to current authoritative deletion requests, locks, completed tombstones, Auth status, retention holds, and the current billing state. Preserve current audit/idempotency markers and deletion controls. Exclude deleted, pending-deletion, or unresolved identities and related private material, shared identifiers, storage objects, settings, and membership records. If deletion history cannot be reliably reconciled (including when the incident affects that history), **stop**; do not restore member-level data by guessing. Do not resurrect accounts, expired records, or revoked subscriptions. Never replay a billing webhook or restore a premium custom claim from a snapshot.
+5. Approve a written, minimal repair plan; document affected document counts without contents, review with a second authorized operator where possible, test against synthetic data, and verify the relevant app and security controls before any live writes. Do not replace whole collections or the live database. Verify current deletion/retention scheduler states and payment configuration after the repair.
+6. Keep the restore isolated and delete temporary recovery copies when no longer required, subject to approved holds. Record verification, incident resolution, and follow-up actions. A backup schedule is not evidence that a restore has been tested; use synthetic sandbox fixtures for a recovery drill and document its outcome.
 
 ## Monitoring
 Check the production alert inbox daily and review failed scheduler executions, review queue
