@@ -10,15 +10,32 @@ class VillageBoardLayout extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     required this.onRefresh,
+    this.topicSidebar,
   });
 
   final Widget header;
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
   final Future<void> Function() onRefresh;
+  final Widget? topicSidebar;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => topicSidebar == null ? _board(context) : Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (topicSidebar != null)
+        SizedBox(
+          width: 224,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 8, 0, 20),
+            child: topicSidebar!,
+          ),
+        ),
+      Expanded(child: _board(context)),
+    ],
+  );
+
+  Widget _board(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -131,18 +148,31 @@ class VillageTopicBar extends StatelessWidget {
     required this.topics,
     required this.selectedTopic,
     required this.onSelected,
+    this.vertical = false,
   });
 
   final List<(String, IconData)> topics;
   final String selectedTopic;
   final ValueChanged<String> onSelected;
+  final bool vertical;
 
   static const _sage = Color(0xFF355C3B);
   static const _ink = Color(0xFF172019);
   static const _line = Color(0xFFE3D8C9);
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) => vertical
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final topic in topics)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _topic(topic.$1, topic.$2),
+              ),
+          ],
+        )
+      : SingleChildScrollView(
     key: const ValueKey('village-topic-scroll'),
     scrollDirection: Axis.horizontal,
     child: Row(
@@ -180,16 +210,26 @@ class VillageTopicBar extends StatelessWidget {
               children: [
                 Icon(icon, size: 17, color: selected ? Colors.white : _sage),
                 const SizedBox(width: 7),
-                Text(
-                  label,
-                  softWrap: false,
-                  overflow: TextOverflow.visible,
-                  style: TextStyle(
-                    color: foreground,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                if (vertical)
+                  Expanded(child: Text(
+                    label,
+                    style: TextStyle(
+                      color: foreground,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ))
+                else
+                  Text(
+                    label,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: TextStyle(
+                      color: foreground,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
