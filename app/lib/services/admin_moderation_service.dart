@@ -36,22 +36,43 @@ class AdminModerationService {
       return true;
     }
     if (targetType == 'reply') {
-      final posts = await _firestore
+      final query = _firestore
           .collection('village_posts')
           .orderBy('createdAt', descending: true)
-          .limit(200)
-          .get();
-      for (final post in posts.docs) {
-        final data = post.data();
-        final replies = List<dynamic>.from(data['replies'] as List? ?? const []);
-        final filtered = replies.where((item) {
-          if (item is! Map) return true;
-          return (item['id'] ?? '').toString() != targetId;
-        }).toList();
-        if (filtered.length != replies.length) {
-          await post.reference.update({'replies': filtered});
-          return true;
+          .limit(200);
+      QueryDocumentSnapshot<Map<String, dynamic>>? cursor;
+      while (true) {
+        final page = await (cursor == null
+                ? query
+                : query.startAfterDocument(cursor))
+            .get();
+        for (final post in page.docs) {
+          final replies = post.data()['replies'] as List? ?? const [];
+          if (!replies.any((item) =>
+              item is Map && (item['id'] ?? '').toString() == targetId)) {
+            continue;
+          }
+          // Read again in a transaction so concurrent replies and support
+          // are not lost when the moderator removes the reported reply.
+          final removed = await _firestore.runTransaction<bool>((transaction) async {
+            final latest = await transaction.get(post.reference);
+            if (!latest.exists) return false;
+            final values = List<dynamic>.from(
+                latest.data()?['replies'] as List? ?? const []);
+            final index = values.indexWhere((item) =>
+                item is Map && (item['id'] ?? '').toString() == targetId);
+            if (index < 0) return false;
+            values.removeAt(index);
+            transaction.update(post.reference, {
+              'replies': values,
+              'replyMutationIndex': index,
+            });
+            return true;
+          });
+          if (removed) return true;
         }
+        if (page.docs.length < 200) break;
+        cursor = page.docs.last;
       }
     }
     return false;

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/village_post_service.dart';
 import '../data/village_starters.dart';
+import '../data/village_topic_filter.dart';
 import '../services/profile_service.dart';
 import '../services/safety_service.dart';
 import '../services/notification_service.dart';
@@ -223,7 +224,6 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
 
   List<VillagePost> get visiblePosts {
     final query = searchController.text.trim().toLowerCase();
-    final categories = _categoriesForTopic(selectedTopic);
     final visible = posts.where((post) {
       final matchesFilter = switch (filter) {
         'My Posts' => post.isMine,
@@ -231,10 +231,16 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         'Needs Support' => post.needsSupport,
         _ => true,
       };
-      final matchesTopic = categories.contains(post.category.toLowerCase());
+      final matchesTopic = matchesVillageTopic(
+        selectedTopic,
+        category: post.category,
+        communityId: post.communityId,
+        communityName: post.communityName,
+      );
       final matchesSearch = query.isEmpty ||
           post.question.toLowerCase().contains(query) ||
           post.category.toLowerCase().contains(query) ||
+          (post.communityName?.toLowerCase().contains(query) ?? false) ||
           _postAuthor(post).toLowerCase().contains(query);
       return matchesFilter && matchesTopic && matchesSearch;
     }).toList();
@@ -247,33 +253,6 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     });
     return visible;
   }
-
-  Set<String> _categoriesForTopic(String topic) => switch (topic) {
-        'Relationships & Dating' => {
-          'relationships & dating',
-          'relationship & dating',
-          'relationships',
-        },
-        'Men' => {'men'},
-        'Women' => {'women'},
-        'Family & Parenting' => {'family & parenting', 'parenting'},
-        'Mental Wellness' => {
-          'mental wellness',
-          'mental wellbeing',
-          'mental health',
-        },
-        'Friendship' => {'friendship & social life', 'friendship'},
-        'Work & Money' => {'work & money', 'work & school'},
-        'Faith' => {'faith'},
-        'Life Changes & Growth' => {
-          'life changes & growth',
-          'life changes',
-          'life & growth',
-        },
-        'Health & Self-Care' => {'health & self-care'},
-        'Other' => {'something else', 'other'},
-        _ => posts.map((post) => post.category.toLowerCase()).toSet(),
-      };
 
   String _normalizedCategory(String value) => switch (value) {
         'Relationship & dating' || 'Relationships' =>

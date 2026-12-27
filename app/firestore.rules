@@ -642,7 +642,19 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if ownsPost(postId);
+      // Admins may remove a single reply without rewriting other replies or post fields.
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'replyMutationIndex']) &&
+        request.resource.data.replyMutationIndex is int &&
+        request.resource.data.replyMutationIndex >= 0 &&
+        request.resource.data.replyMutationIndex < resource.data.replies.size() &&
+        request.resource.data.replies is list &&
+        request.resource.data.replies.size() == resource.data.replies.size() - 1 &&
+        request.resource.data.replies == resource.data.replies.removeAll([
+          resource.data.replies[request.resource.data.replyMutationIndex]
+        ]);
+
+      allow delete: if isAdmin() || ownsPost(postId);
     }
 
     match /village_post_owners/{postId} {
@@ -659,7 +671,7 @@ service cloud.firestore {
         resource.data.uid == request.auth.uid;
       allow update: if false;
       allow delete: if signedIn() &&
-        resource.data.uid == request.auth.uid &&
+        (isAdmin() || resource.data.uid == request.auth.uid) &&
         !existsAfter(/databases/$(database)/documents/village_posts/$(postId));
     }
 
@@ -999,7 +1011,17 @@ service cloud.firestore {
     }
 
     match /reports/{reportId} {
-      allow read, update, delete: if false;
+      // Reports are private to active moderators. Keep original evidence and
+      // bind review metadata to the authenticated moderator and server time.
+      allow read: if isAdmin();
+      allow update: if isAdmin() &&
+        resource.data.get('status', 'open') == 'open' &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'reviewedAt', 'reviewedBy']) &&
+        request.resource.data.status in ['resolved', 'dismissed'] &&
+        request.resource.data.reviewedBy == request.auth.uid &&
+        request.resource.data.reviewedAt == request.time;
+      allow delete: if false;
 
       allow create: if signedIn() &&
         request.resource.data.keys().hasOnly([
