@@ -1,6 +1,14 @@
 'use strict';
 const {createHash} = require('node:crypto');
 
+// Recovery requests must use a key from their own explicitly configured project.
+function selectResetApiKey(project, productionKey, sandboxKey) {
+  if (project === 'the-village-d7af4') return productionKey;
+  if (project !== 'village-plus-payments-test') return null;
+  if (typeof sandboxKey !== 'string' || !/^AIza[\w-]{35}$/.test(sandboxKey) || sandboxKey === productionKey) return null;
+  return sandboxKey;
+}
+
 function normalizeUsername(value) {
   if (typeof value !== 'string') return null;
   const name = value.trim().replace(/^@+/, '').toLowerCase();
@@ -57,4 +65,4 @@ async function sendResetEmail(apiKey, email) {
   if (!response.ok) throw new Error('Password reset email delivery failed.');
 }
 
-module.exports = {normalizeUsername, consumeLimit, requestUsernameReset, sendResetEmail};
+module.exports = {selectResetApiKey, normalizeUsername, consumeLimit, requestUsernameReset, sendResetEmail};

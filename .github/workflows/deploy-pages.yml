@@ -57,6 +57,10 @@ jobs:
         working-directory: app
         run: flutter test test/resource_catalog_test.dart
 
+      - name: Test community directory, carousel and starter coverage
+        working-directory: app
+        run: flutter test test/village_community_catalog_test.dart test/community_viewport_test.dart
+
       - name: Test daily check-in history
         working-directory: app
         run: flutter test test/check_in_history_test.dart

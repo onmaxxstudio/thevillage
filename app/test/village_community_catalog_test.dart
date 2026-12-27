@@ -2,6 +2,16 @@ import 'package:ask_the_village/services/village_community_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('every directory community has three distinct scoped starter prompts', () {
+    expect(communityStarterQuestions.keys, unorderedEquals(communityDirectoryOrder));
+    for (final id in communityDirectoryOrder) {
+      final prompts = availableCommunityStarters(id, []);
+      expect(prompts.length, 3);
+      expect(prompts.toSet().length, 3);
+      expect(availableCommunityStarters(id, [prompts.first.toUpperCase()]), prompts.skip(1));
+    }
+    expect(availableCommunityStarters('custom', []).length, 3);
+  });
   test('onboarding catalog has unique valid community identifiers', () {
     final ids = villageCommunities.map((community) => community.id).toSet();
     expect(ids.length, villageCommunities.length);

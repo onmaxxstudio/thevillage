@@ -1,8 +1,10 @@
 'use strict';
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
+const {onSchedule}=require('firebase-functions/v2/scheduler');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const Stripe = require('stripe');
+const { reserveVillagePlusCheckout } = require('./deletion-lock');
 admin.initializeApp();
 const db = admin.firestore();
 const stripeSecret = defineSecret('STRIPE_SECRET_KEY');
@@ -47,7 +49,7 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   const user=await admin.auth().getUser(uid);
   if(!user.email) throw new HttpsError('failed-precondition','An email address is required for billing.');
   const ref=db.collection('village_plus_memberships').doc(uid);
-  const current=await ref.get();
+  let current=await ref.get();
   if(current.exists && ['active','trialing'].includes(current.get('status')))
     throw new HttpsError('already-exists','Membership is already active.');
   const stripe=stripeClient();
@@ -55,6 +57,17 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   if(price.livemode !== billingIsLive() || !price.active || price.currency !== 'usd' || price.unit_amount !== 499 ||
       price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1)
     throw new HttpsError('failed-precondition','The configured Village Plus price must be $4.99 per month.');
+  // Reserve eligibility before Stripe creates a customer or checkout session.
+  try {
+    current = await reserveVillagePlusCheckout({db, uid});
+  } catch (error) {
+    if (error.code === 'deletion-in-progress') {
+      throw new HttpsError('failed-precondition', error.message);
+    }
+    throw error;
+  }
+  if(current.exists && ['active','trialing'].includes(current.get('status')))
+    throw new HttpsError('already-exists','Membership is already active.');
   let customerId=current.exists ? current.get('stripeCustomerId') : null;
   if(!customerId){
     const customer=await stripe.customers.create(
@@ -192,7 +205,7 @@ exports.stripeVillagePlusWebhook=onRequest({region:'us-east1',secrets:[stripeSec
   }
 });
 
-const {requestUsernameReset, sendResetEmail} = require('./username-password-reset');
+const {selectResetApiKey, requestUsernameReset, sendResetEmail} = require('./username-password-reset');
 
 // Public web API key from this project's Firebase web configuration.
 const authWebApiKey = 'AIzaSyAjXDKTYTMssHLilY8lPIYEniRtVixtXJ0';
@@ -200,7 +213,8 @@ exports.requestUsernamePasswordReset = onCall({
   region: 'us-east1', maxInstances: 10,
 }, async request => {
   const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
-  if (project !== productionProject) {
+  const apiKey = selectResetApiKey(project, authWebApiKey, process.env.VILLAGE_SANDBOX_AUTH_WEB_API_KEY);
+  if (!apiKey) {
     throw new HttpsError('unavailable', 'Account recovery is unavailable.');
   }
   const started = Date.now();
@@ -208,7 +222,7 @@ exports.requestUsernamePasswordReset = onCall({
     await requestUsernameReset({
       username: request.data?.username,
       ip: request.rawRequest.ip,
-      db, auth: admin.auth(), apiKey: authWebApiKey, send: sendResetEmail,
+      db, auth: admin.auth(), apiKey, send: sendResetEmail,
     });
   } catch (error) {
     // Never log the username, email, reset link, or request body.
@@ -219,6 +233,8 @@ exports.requestUsernamePasswordReset = onCall({
   return {accepted: true};
 });
 
+const {assertRecentAuth} = require('./account-privacy');
+const {requestPilotDeletion,runProductionPilotTick}=require('./production-deletion-pilot');
 const {exportAccountData} = require('./account-export');
 
 exports.exportPrivateAccountData = onCall({region:'us-east1', timeoutSeconds:120, maxInstances:5}, async request => {
@@ -232,3 +248,66 @@ exports.exportPrivateAccountData = onCall({region:'us-east1', timeoutSeconds:120
   }
 });
 
+// Production pilot: ordinary members cannot submit a destructive request yet.
+exports.requestAccountDeletion = onCall({region:'us-east1',maxInstances:5},async request=>{
+  if(!request.auth)throw new HttpsError('unauthenticated','Sign in first.');
+  if(!assertRecentAuth(request.auth))throw new HttpsError('failed-precondition','Please reauthenticate before requesting deletion.',{reason:'requires-recent-login'});
+  try{
+    return await requestPilotDeletion({db,auth:admin.auth(),projectId:process.env.GCLOUD_PROJECT||process.env.GCP_PROJECT,requestAuth:request.auth});
+  }catch(error){
+    console.error('Deletion request pilot unavailable',error.code||error.name);
+    throw new HttpsError('failed-precondition','Automatic deletion is not available for this account. Contact support for assistance.');
+  }
+});
+exports.runAccountDeletionPilot=onSchedule({region:'us-east1',schedule:'* * * * *',timeZone:'Etc/UTC',timeoutSeconds:540,maxInstances:1,concurrency:1,retryCount:0},async()=>{
+  try {
+  const result=await runProductionPilotTick({db,auth:admin.auth(),bucket:admin.storage().bucket('the-village-d7af4.firebasestorage.app'),projectId:process.env.GCLOUD_PROJECT||process.env.GCP_PROJECT,documentIdField:admin.firestore.FieldPath.documentId()});
+  console.info('Deletion canary',result.status,result.phase||'');
+  } catch(error) {
+    console.error('Deletion canary requires review',error.code||error.name);
+    throw new Error('Deletion canary failed; review restricted request state');
+  }
+});
+
+// Ordinary-member release is separate from the verified, disabled pilot.
+// Both entry points remain inert until the server-only general control is enabled.
+const {requestGeneralDeletion,runGeneralTick}=require('./general-deletion-release');
+exports.requestMemberAccountDeletion=onCall({region:'us-east1',maxInstances:5},async request=>{
+ if(!request.auth)throw new HttpsError('unauthenticated','Sign in first.');
+ if(request.data?.confirm!==true)throw new HttpsError('invalid-argument','Confirm your deletion request first.');
+ try{
+  return await requestGeneralDeletion({db,auth:admin.auth(),projectId:process.env.GCLOUD_PROJECT||process.env.GCP_PROJECT,requestAuth:request.auth});
+ }catch(error){
+  if(error.code==='requires-recent-login')throw new HttpsError('failed-precondition','Please reauthenticate before requesting deletion.',{reason:'requires-recent-login'});
+  if(error.code==='account-review')throw new HttpsError('failed-precondition','Your account requires support review before deletion. If you have Village Plus, do not assume deletion cancels billing.');
+  if(error.code==='release-disabled')throw new HttpsError('unavailable','Account deletion is temporarily unavailable. Contact support for help.');
+  console.error('Member deletion request failed',error.code||error.name);
+  throw new HttpsError('unavailable','Could not request deletion. Contact support.');
+ }
+});
+exports.runMemberAccountDeletion=onSchedule({region:'us-east1',schedule:'* * * * *',timeZone:'Etc/UTC',timeoutSeconds:540,maxInstances:1,concurrency:1,retryCount:0},async()=>{
+ try {
+ const result=await runGeneralTick({db,auth:admin.auth(),bucket:admin.storage().bucket('the-village-d7af4.firebasestorage.app'),projectId:process.env.GCLOUD_PROJECT||process.env.GCP_PROJECT,documentIdField:admin.firestore.FieldPath.documentId()});
+ console.info('Member deletion worker',result.status,result.phase||'');
+ }catch(error){
+  console.error('Member deletion requires review',error.code||error.name);
+  throw Error('Member deletion failed; review restricted queue state');
+ }
+});
+
+// Separate hold-aware retention worker. No records are scanned until the
+// server-only moderation_retention_controls/worker document enables it.
+const {runRetentionTick}=require('./moderation-retention-worker');
+exports.runModerationRetention=onSchedule({
+ region:'us-east1',schedule:'0 * * * *',timeZone:'Etc/UTC',
+ timeoutSeconds:540,maxInstances:1,concurrency:1,retryCount:0
+},async()=>{
+ try{
+  const result=await runRetentionTick({db,projectId:process.env.GCLOUD_PROJECT||process.env.GCP_PROJECT,documentIdField:admin.firestore.FieldPath.documentId()});
+  console.info('Moderation retention worker',result.status,result.results||{});
+  if(Object.values(result.results||{}).some(r=>r.review>0))console.warn('Moderation retention records require review');
+ }catch(error){
+  console.error('Moderation retention worker failed',error.code||error.name);
+  throw Error('Moderation retention requires operator review');
+ }
+});
