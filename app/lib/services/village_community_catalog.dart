@@ -35,6 +35,32 @@ const villageCommunities = <VillageCommunity>[
   ];
 
 
+/// Short, community-specific messages for the featured carousel.
+const communityCarouselTaglines = <String, String>{
+  'men': 'BROTHERHOOD. REAL TALK.',
+  'women': 'SISTERHOOD IN EVERY SEASON',
+  'relationships': 'LOVE WITH INTENTION',
+  'moms': 'MOTHERHOOD, NOT ALONE',
+  'admin_RnOvgVEYgZCq6bp2PSds': 'FATHERHOOD WITH PURPOSE',
+  'friendship': 'BUILD LASTING FRIENDSHIPS',
+  'wellness': 'NOURISH MIND AND BODY',
+  'personal_growth': 'BECOMING YOUR BEST SELF',
+  'career': 'FIND WORK WITH PURPOSE',
+  'love': 'MAKE PEACE WITH MONEY',
+  'faith': 'WALK BY FAITH',
+  'grief': 'HEAL AT YOUR OWN PACE',
+  'new_beginnings': 'YOUR NEXT CHAPTER AWAITS',
+  'caregivers': 'CARE FOR THE CAREGIVER',
+};
+
+String communityCarouselTagline(VillageCommunity community) {
+  final curated = communityCarouselTaglines[community.id];
+  if (curated != null) return curated;
+  final summary = community.description.trim();
+  if (summary.isNotEmpty && summary.length <= 42) return summary.toUpperCase();
+  return 'CONNECT THROUGH ${community.name.toUpperCase()}';
+}
+
 /// Default Browse All order. Related communities sit next to one another.
 /// The Dads and Financial Wellness records retain their original IDs.
 const communityDirectoryOrder = <String>[

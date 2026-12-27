@@ -1001,8 +1001,10 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                 children: [
                   const Spacer(),
                   Text(
-                    _clubhouseLine(community),
+                    communityCarouselTagline(community),
                     textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Color(0xFFFFE4B4),
                       fontSize: 10,
@@ -1045,13 +1047,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     );
   }
 
-  String _clubhouseLine(VillageCommunity community) {
-    if (community.id == 'women') return 'A STRONGER YOU TOGETHER';
-    if (community.id == 'men') return 'HONEST TALK. REAL SUPPORT.';
-    if (community.id == 'relationships') return 'GROW TOGETHER';
-    if (community.id == 'faith') return 'GROW IN FAITH. TOGETHER.';
-    return 'A PLACE TO BELONG';
-  }
+
 
   Widget _carouselPosition(int count) {
     final position = (featuredIndex + 1).clamp(1, count);

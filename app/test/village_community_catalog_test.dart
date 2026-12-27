@@ -24,6 +24,18 @@ void main() {
     expect(currentCommunityName(null, 'Caregivers'), community.name);
     expect(currentCommunityName('custom', 'Caregivers'), 'Caregivers');
   });
+  test('all 14 directory communities have distinct carousel messages', () {
+    expect(communityCarouselTaglines.keys, unorderedEquals(communityDirectoryOrder));
+    expect(communityCarouselTaglines.values.toSet().length, 14);
+    for (final line in communityCarouselTaglines.values) {
+      expect(line.length, inInclusiveRange(1, 28));
+      expect(line, isNot('A PLACE TO BELONG'));
+    }
+    for (final community in villageCommunities) {
+      expect(communityCarouselTagline(community), communityCarouselTaglines[community.id]);
+    }
+    expect(communityCarouselTagline(const VillageCommunity('custom', 'Book Club', 'Share your favorite reads', '', '')), 'SHARE YOUR FAVORITE READS');
+  });
   test('Browse All pairs related communities and appends new member spaces', () {
     const extras = [
       VillageCommunity('love', 'Financial Wellness', '', '', ''),
