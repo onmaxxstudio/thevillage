@@ -10,6 +10,7 @@ import '../services/notification_service.dart';
 import '../services/private_message_service.dart';
 import '../widgets/village_avatar.dart';
 import '../widgets/village_board_layout.dart';
+import '../widgets/village_starter_carousel.dart';
 import '../widgets/village_conversation_page.dart';
 import '../navigation/village_navigation_scope.dart';
 import 'ask_village_screen.dart';
@@ -55,7 +56,6 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   late String filter;
   String selectedTopic = 'All Topics';
   String sort = 'Latest';
-  bool showAllStarters = false;
   bool postingStarter = false;
 
   static const filters = [
@@ -1214,7 +1214,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                   if (!loading && !loadFailed && filter == 'All' &&
                       searchController.text.trim().isEmpty) ...[
                     _starterSection(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
                   ],
                   ],
                 );
@@ -1234,55 +1234,28 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   }
 
   Widget _starterSection() {
-    final matching = villageStarters.where((s) =>
-      selectedTopic == 'All Topics' || s.category == selectedTopic).toList();
-    if (matching.isEmpty) return const SizedBox.shrink();
-    // Rotate a small selection each day without changing the underlying prompts.
-    final day = DateTime.now().toUtc().millisecondsSinceEpoch ~/
-        Duration.millisecondsPerDay;
-    final offset = day % matching.length;
-    final ordered = [...matching.skip(offset), ...matching.take(offset)];
-    final visible = showAllStarters ? ordered : ordered.take(3);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Village starter questions', style: GoogleFonts.playfairDisplay(
-        color: sage, fontSize: 25, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 4),
-      const Text('Prompts from the Village to get conversations going. Share a perspective to start a post.',
-        style: TextStyle(color: ink, height: 1.35)),
-      const SizedBox(height: 12),
-      for (final starter in visible) ...[
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: const Color(0xFFF1F1E7),
-            border: Border.all(color: line), borderRadius: BorderRadius.circular(18)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(starter.category, style: const TextStyle(color: sage,
-              fontSize: 13, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text(starter.question, style: GoogleFonts.playfairDisplay(
-              color: ink, fontSize: 20, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: postingStarter ? null : () {
-                final conversation = _starterConversation(starter);
-                if (conversation != null) {
-                  _openReplies(conversation);
-                } else {
-                  _respondToStarter(starter);
-                }
-              },
-              child: Text(_starterConversation(starter) == null
-                ? 'Share a perspective' : 'Join conversation'),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 9),
-      ],
-      if (ordered.length > 3)
-        TextButton(onPressed: () => setState(() => showAllStarters = !showAllStarters),
-          child: Text(showAllStarters ? 'Show fewer questions' : 'Browse all starter questions')),
-    ]);
+    final starters = villageStartersForTopic(selectedTopic, DateTime.now());
+    if (starters.isEmpty) return const SizedBox.shrink();
+    final selectedTab = VillageNavigationScope.maybeOf(context)?.selectedIndex;
+    return VillageStarterCarousel(
+      key: ValueKey('starter-carousel-$selectedTopic'),
+      starters: starters,
+      enabled: !postingStarter,
+      active: !widget.embedded || selectedTab == null || selectedTab == 3,
+      questionStyle: GoogleFonts.playfairDisplay(
+        color: ink, fontSize: 17.5, height: 1.25, fontWeight: FontWeight.w600,
+      ),
+      actionLabel: (starter) => _starterConversation(starter) == null
+          ? 'Share a perspective' : 'Join conversation',
+      onOpen: (starter) async {
+        final conversation = _starterConversation(starter);
+        if (conversation != null) {
+          await _openReplies(conversation);
+        } else {
+          await _respondToStarter(starter);
+        }
+      },
+    );
   }
 
   Future<void> _respondToStarter(VillageStarter starter) async {

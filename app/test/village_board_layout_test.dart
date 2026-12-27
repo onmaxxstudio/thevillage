@@ -1,5 +1,7 @@
 import 'package:ask_the_village/widgets/village_board_layout.dart';
 import 'package:ask_the_village/widgets/village_conversation_page.dart';
+import 'package:ask_the_village/widgets/village_starter_carousel.dart';
+import 'package:ask_the_village/data/village_starters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -263,5 +265,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 'Women');
     expect(tester.takeException(), isNull);
+  });
+
+  test('starter prompts match selected topics and All Topics mixes categories', () {
+    final today = DateTime.utc(2026, 12, 26);
+    for (final category in villageStarters.map((s) => s.category).toSet()) {
+      final selected = villageStartersForTopic(category, today);
+      expect(selected.length, 3);
+      expect(selected.every((s) => s.category == category), isTrue);
+    }
+    final all = villageStartersForTopic('All Topics', today);
+    expect(all.length, 3);
+    expect(all.map((s) => s.category).toSet().length, 3);
+    final next = villageStartersForTopic('All Topics', today.add(const Duration(days: 1)));
+    expect(next.map((s) => s.category).toSet(), isNot(all.map((s) => s.category).toSet()));
+  });
+
+  testWidgets('compact starter carousel rotates, pauses during touch, and supports swiping',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 740);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final starters = villageStartersForTopic('Men', DateTime.utc(2026, 12, 26));
+    VillageStarter? opened;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(
+      body: Column(children: [
+        VillageStarterCarousel(
+          starters: starters,
+          questionStyle: const TextStyle(fontSize: 17.5, height: 1.25),
+          actionLabel: (_) => 'Share a perspective',
+          onOpen: (starter) async { opened = starter; },
+        ),
+        const Text('Real conversations'),
+      ]),
+    )));
+    final pages = find.byKey(const ValueKey('village-starter-pages'));
+    double? page() => tester.widget<PageView>(pages).controller!.page;
+    expect(page(), 0);
+    expect(tester.getSize(pages).height, lessThan(170));
+    expect(tester.getTopLeft(find.text('Real conversations')).dy, lessThan(220));
+    final gesture = await tester.startGesture(tester.getCenter(pages));
+    await tester.pump(const Duration(seconds: 16));
+    expect(page(), 0);
+    await gesture.cancel();
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pumpAndSettle();
+    expect(page(), 1);
+    await tester.drag(pages, const Offset(-340, 0));
+    await tester.pumpAndSettle();
+    expect(page(), 2);
+    await tester.tap(find.byKey(const ValueKey('starter-dot-0')));
+    await tester.pumpAndSettle();
+    expect(page(), 0);
+    await tester.tap(find.text(starters.first.question));
+    await tester.pumpAndSettle();
+    expect(opened, same(starters.first));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
   });
 }

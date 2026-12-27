@@ -40,3 +40,31 @@ const villageStarters = <VillageStarter>[
   VillageStarter("Other", "What kind of support would make this week easier?"),
   VillageStarter("Other", "What is a small win you want to celebrate today?"),
 ];
+
+
+/// The selected topic gets its own prompts. All Topics gets three distinct
+/// categories and rotates through the full topic bank over successive days.
+List<VillageStarter> villageStartersForTopic(String topic, DateTime date) {
+  final day = date.toUtc().millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+  if (topic != 'All Topics') {
+    final matching = villageStarters.where((s) => s.category == topic).toList();
+    if (matching.isEmpty) return const [];
+    final offset = day % matching.length;
+    return [...matching.skip(offset), ...matching.take(offset)].take(3).toList();
+  }
+  final groups = <String, List<VillageStarter>>{};
+  for (final starter in villageStarters) {
+    groups.putIfAbsent(starter.category, () => []).add(starter);
+  }
+  if (groups.isEmpty) return const [];
+  final categories = groups.values.toList();
+  final offset = (day * 3) % categories.length;
+  return [
+    for (var i = 0; i < 3 && i < categories.length; i++)
+      categories[(offset + i) % categories.length][
+        (day ~/ categories.length) %
+            categories[(offset + i) % categories.length].length
+      ],
+  ];
+}
