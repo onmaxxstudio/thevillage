@@ -31,6 +31,7 @@ import 'village_navigation_scope.dart';
 import 'navigation_reload_stub.dart'
     if (dart.library.js_interop) 'navigation_reload_web.dart' as reload;
 import '../widgets/planner_viewport.dart';
+import '../widgets/village_responsive_layout.dart';
 
 class VillageAppShell extends StatefulWidget {
   const VillageAppShell({super.key});
@@ -358,6 +359,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
         },
       );
     }
+    final desktop = VillageResponsiveLayout.isDesktop(context);
     final compactAsk = selectedIndex == 2 &&
         MediaQuery.sizeOf(context).width < 600 &&
         MediaQuery.textScalerOf(context).scale(1) <= 1.3;
@@ -375,7 +377,23 @@ class _VillageAppShellState extends State<VillageAppShell> {
           key: _shellScaffoldKey,
           backgroundColor: cream,
           drawer: _buildDrawer(),
-          body: Stack(
+          body: Row(
+            children: [
+              if (desktop)
+                VillageDesktopNavigation(
+                  selectedIndex: selectedIndex,
+                  onSelect: selectTab,
+                  onOpenMenu: () => _shellScaffoldKey.currentState?.openDrawer(),
+                ),
+              Expanded(
+                key: const ValueKey('village-tab-content'),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => MediaQuery(
+                    data: desktop
+                        ? MediaQuery.of(context).copyWith(size: Size(
+                            constraints.maxWidth, MediaQuery.sizeOf(context).height))
+                        : MediaQuery.of(context),
+                    child: Stack(
             children: [
               Positioned.fill(
                 child: IndexedStack(
@@ -389,7 +407,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
                   }),
                 ),
               ),
-              if (selectedIndex != 0 &&
+              if (!desktop && selectedIndex != 0 &&
                   _tabRouteDepth[selectedIndex] == 0 &&
                   !(selectedIndex == 2 && firstCommunityId != null))
                 Positioned(
@@ -409,8 +427,13 @@ class _VillageAppShellState extends State<VillageAppShell> {
                   ),
                 ),
             ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          bottomNavigationBar: NavigationBarTheme(
+          bottomNavigationBar: desktop ? null : NavigationBarTheme(
             data: NavigationBarTheme.of(context).copyWith(
               iconTheme: compactAsk
                   ? const WidgetStatePropertyAll(IconThemeData(size: 20.4))
