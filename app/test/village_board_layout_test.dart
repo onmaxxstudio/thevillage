@@ -48,4 +48,65 @@ void main() {
     expect(tester.getTopLeft(find.byKey(headerKey)), origin);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Village feed back arrow returns to the same community in its tab',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Navigator(
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (directoryContext) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(directoryContext).push(
+                MaterialPageRoute<void>(builder: (communityContext) => Scaffold(
+                  appBar: AppBar(title: const Text('Moms community')),
+                  body: TextButton(
+                    onPressed: () => Navigator.of(communityContext).push(
+                      MaterialPageRoute<void>(builder: (_) => Scaffold(
+                        appBar: AppBar(
+                          leading: const VillageFeedLeading(color: Colors.black),
+                          title: const Text('The Village'),
+                        ),
+                        body: const Text('Moms discussion'),
+                      )),
+                    ),
+                    child: const Text('Open conversation'),
+                  ),
+                )),
+              ),
+              child: const Text('Open Moms'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Open Moms'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open conversation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Moms discussion'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Moms community'), findsOneWidget);
+    expect(find.text('Open conversation'), findsOneWidget);
+    expect(find.text('Moms discussion'), findsNothing);
+  });
+
+  testWidgets('root Village feed leaves room for the shell menu, not a back arrow',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Navigator(
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(
+              leading: const VillageFeedLeading(color: Colors.black),
+              title: const Text('The Village'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.byType(VillageFeedLeading), findsOneWidget);
+  });
 }

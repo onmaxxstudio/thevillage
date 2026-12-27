@@ -47,3 +47,19 @@ class VillageBoardLayout extends StatelessWidget {
     ),
   );
 }
+
+/// A pushed Village feed must return to its own tab's previous route.
+/// At the root of a tab the shell supplies the menu instead.
+class VillageFeedLeading extends StatelessWidget {
+  const VillageFeedLeading({super.key, required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!(ModalRoute.of(context)?.canPop ?? false)) {
+      return const SizedBox(width: 60);
+    }
+    return BackButton(color: color);
+  }
+}

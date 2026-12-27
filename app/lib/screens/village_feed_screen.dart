@@ -1082,7 +1082,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         backgroundColor: cream,
         toolbarHeight: 92,
         leadingWidth: 60,
-        leading: const SizedBox(width: 60),
+        leading: const VillageFeedLeading(color: ink),
         title: FittedBox(
           fit: BoxFit.scaleDown,
           child: Column(
