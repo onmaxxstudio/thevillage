@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'village_community_catalog.dart';
+
 class CommunityHubService {
   bool get _cloudReady =>
       Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser != null;
@@ -70,9 +72,59 @@ class CommunityHubService {
     });
   }
 
-  Future<Set<String>> joinedCommunities() async {
+  /// The membership documents are authoritative. Local data is only a
+  /// read-only fallback when the server cannot be reached.
+  Future<Set<String>> joinedCommunities({Iterable<String>? communityIds}) async {
     final preferences = await SharedPreferences.getInstance();
-    return preferences.getStringList(_key('joined'))?.toSet() ?? <String>{};
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final key = _key('joined');
+    final cached = preferences.getStringList(key)?.toSet() ?? <String>{};
+    if (!_cloudReady || uid == null) return cached;
+    final firestore = FirebaseFirestore.instance;
+    final ids = communityIds == null ? <String>{...cached} : communityIds.toSet();
+    if (communityIds == null) {
+      ids.addAll(villageCommunities.map((community) => community.id));
+      ids.addAll(communityDirectoryOrder);
+      try {
+        final results = await Future.wait([
+          firestore.collection('admin_communities')
+              .where('published', isEqualTo: true)
+              .get(const GetOptions(source: Source.server)),
+          firestore.collection('member_communities').limit(100)
+              .get(const GetOptions(source: Source.server)),
+        ]).timeout(const Duration(seconds: 8));
+        for (final item in results[0].docs) {
+          final data = item.data();
+          if (data['kind'] == 'hub_config') continue;
+          final builtin = (data['builtinId'] ?? '').toString();
+          ids.add(builtin.isEmpty ? 'admin_${item.id}' : builtin);
+        }
+        ids.addAll(results[1].docs.map((doc) => doc.id));
+      } on Object {
+        // Known IDs and previously seen communities are still checked.
+      }
+    }
+    final found = <String>{};
+    final pending = ids.toList();
+    try {
+      for (var offset = 0; offset < pending.length; offset += 12) {
+        final batch = await Future.wait(pending.skip(offset).take(12).map(
+          (id) async => MapEntry(id, (await firestore
+              .collection('community_members').doc(id).collection('members')
+              .doc(uid).get(const GetOptions(source: Source.server))).exists),
+        )).timeout(const Duration(seconds: 8));
+        found.addAll(batch.where((entry) => entry.value).map((entry) => entry.key));
+      }
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return <String>{};
+      final updated = preferences.getStringList(key)?.toSet() ?? <String>{};
+      updated.removeAll(ids);
+      updated.addAll(found);
+      await preferences.setStringList(key, updated.toList()..sort());
+      return found;
+    } on Object {
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return <String>{};
+      return cached;
+    }
   }
 
   Future<void> saveJoinedCommunities(Set<String> values) async {
@@ -105,40 +157,36 @@ class CommunityHubService {
     return counts;
   }
 
-  /// Join using the server before reporting success in onboarding.
-  Future<void> joinCommunity(String communityId) async {
-    if (!_cloudReady) throw StateError('Sign in before joining a community.');
-    final user = FirebaseAuth.instance.currentUser!;
-    await FirebaseFirestore.instance
-        .collection('community_members')
-        .doc(communityId)
-        .collection('members')
-        .doc(user.uid)
-        .set({'uid': user.uid, 'joinedAt': FieldValue.serverTimestamp()});
-    final saved = await joinedCommunities();
-    saved.add(communityId);
-    await saveJoinedCommunities(saved);
-  }
+  /// A join or leave is successful only after Firestore acknowledges it.
+  Future<void> joinCommunity(String communityId) =>
+      setCommunityMembership(communityId, true);
 
   Future<void> setCommunityMembership(String communityId, bool joined) async {
-    if (!_cloudReady) return;
+    if (!_cloudReady) throw StateError('Sign in to update a community membership.');
     final user = FirebaseAuth.instance.currentUser!;
+    final key = _key('joined');
     final reference = FirebaseFirestore.instance
         .collection('community_members')
         .doc(communityId)
         .collection('members')
         .doc(user.uid);
+    if (joined) {
+      await reference.set({
+        'uid': user.uid,
+        'joinedAt': FieldValue.serverTimestamp(),
+      });
+    } else {
+      await reference.delete();
+    }
+    // Local storage never determines success. It merely caches the confirmed
+    // result for the same account.
     try {
-      if (joined) {
-        await reference.set({
-          'uid': user.uid,
-          'joinedAt': FieldValue.serverTimestamp(),
-        });
-      } else {
-        await reference.delete();
-      }
-    } on FirebaseException {
-      // Local membership still works when cloud permissions are unavailable.
+      final preferences = await SharedPreferences.getInstance();
+      final saved = preferences.getStringList(key)?.toSet() ?? <String>{};
+      joined ? saved.add(communityId) : saved.remove(communityId);
+      await preferences.setStringList(key, saved.toList()..sort());
+    } on Object {
+      // A successful server write remains successful if the device cache fails.
     }
   }
 
