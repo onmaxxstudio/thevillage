@@ -109,4 +109,40 @@ void main() {
     expect(find.byType(BackButton), findsNothing);
     expect(find.byType(VillageFeedLeading), findsOneWidget);
   });
+
+  test('Village replies allow up to 2,000 characters', () {
+    expect(villageReplyMaxLength, 2000);
+  });
+
+  testWidgets('long replies expand and collapse without losing text',
+      (tester) async {
+    final message = List.filled(10, 'A thoughtful reply.').join('\n');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(width: 240, child: VillageReplyText(text: message)),
+      ),
+    ));
+    expect(tester.widget<Text>(find.text(message)).maxLines, 4);
+    expect(find.text('Read more'), findsOneWidget);
+    await tester.tap(find.text('Read more'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text(message)).maxLines, isNull);
+    expect(find.text('Read less'), findsOneWidget);
+    await tester.tap(find.text('Read less'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text(message)).maxLines, 4);
+    expect(find.text('Read more'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('short replies do not show an unnecessary expand button',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: SizedBox(width: 240, child: VillageReplyText(text: 'Thank you!')),
+      ),
+    ));
+    expect(find.text('Thank you!'), findsOneWidget);
+    expect(find.text('Read more'), findsNothing);
+  });
 }

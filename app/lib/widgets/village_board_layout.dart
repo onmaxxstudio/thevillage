@@ -63,3 +63,60 @@ class VillageFeedLeading extends StatelessWidget {
     return BackButton(color: color);
   }
 }
+
+/// The existing Firestore Village reply limit.
+const int villageReplyMaxLength = 2000;
+
+/// Keeps long replies readable without overwhelming the discussion.
+class VillageReplyText extends StatefulWidget {
+  const VillageReplyText({super.key, required this.text});
+
+  final String text;
+
+  @override
+  State<VillageReplyText> createState() => _VillageReplyTextState();
+}
+
+class _VillageReplyTextState extends State<VillageReplyText> {
+  static const _previewLines = 4;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: widget.text,
+          style: DefaultTextStyle.of(context).style,
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+        maxLines: _previewLines,
+        ellipsis: '…',
+      )..layout(maxWidth: constraints.maxWidth);
+      final canExpand = painter.didExceedMaxLines;
+      painter.dispose();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.text,
+            maxLines: _expanded ? null : _previewLines,
+            overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+          ),
+          if (canExpand)
+            TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 40),
+                alignment: Alignment.centerLeft,
+              ),
+              onPressed: () => setState(() => _expanded = !_expanded),
+              child: Text(_expanded ? 'Read less' : 'Read more'),
+            ),
+        ],
+      );
+    },
+  );
+}

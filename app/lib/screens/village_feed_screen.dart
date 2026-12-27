@@ -419,7 +419,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                     controller: controller,
                     minLines: 2,
                     maxLines: 5,
-                    maxLength: 500,
+                    maxLength: villageReplyMaxLength,
                     decoration: InputDecoration(
                       hintText: 'Reply with kindness…',
                       filled: true,
@@ -473,6 +473,14 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                           ScaffoldMessenger.of(sheetContext).showSnackBar(
                             const SnackBar(
                               content: Text('Write a reply first.'),
+                            ),
+                          );
+                          return;
+                        }
+                        if (text.runes.length > villageReplyMaxLength) {
+                          ScaffoldMessenger.of(sheetContext).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please keep your reply to 2,000 characters.'),
                             ),
                           );
                           return;
@@ -906,6 +914,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     final postIndex = posts.indexWhere((item) => item.id == postId);
     if (postIndex < 0) return;
     final post = posts[postIndex];
+    final excerpt = String.fromCharCodes(reply.text.trim().runes.take(500));
     try {
       final conversationId = await PrivateMessageService().openOrCreate(
         otherUid: recipientUid,
@@ -914,14 +923,14 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         communityName: post.communityName ?? '',
         sourcePostId: post.id,
         sourcePostExcerpt: post.question,
-        commentExcerpt: reply.text,
+        commentExcerpt: excerpt,
       );
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => PrivateChatScreen(
           conversationId: conversationId,
           otherUid: recipientUid,
-          contextExcerpt: reply.text,
+          contextExcerpt: excerpt,
           sourceLabel: post.communityName?.isNotEmpty == true
               ? post.communityName!
               : 'Village feed',
@@ -1492,7 +1501,10 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 ),
                 ),
                 const SizedBox(height: 2),
-                Text(reply.text),
+                VillageReplyText(
+                  key: ValueKey('$postId:${reply.id}'),
+                  text: reply.text,
+                ),
                 const SizedBox(height: 3),
                 Text(
                   _timeLabel(reply.createdAt),
