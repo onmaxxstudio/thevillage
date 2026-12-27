@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {normalizeUsername, requestUsernameReset} = require('./username-password-reset');
+const {selectResetApiKey, normalizeUsername, requestUsernameReset} = require('./username-password-reset');
 
 function fixture() {
   const records = new Map();
@@ -52,4 +52,15 @@ test('limits requests per IP', async () => {
   for (let i = 0; i < 8; i++) await request('missing');
   await request('ariel');
   assert.equal(sent.length, 0);
+});
+
+test('isolates sandbox and production recovery configuration', () => {
+  const production = 'AIza' + 'p'.repeat(35);
+  const sandbox = 'AIza' + 's'.repeat(35);
+  assert.equal(selectResetApiKey('the-village-d7af4', production, sandbox), production);
+  assert.equal(selectResetApiKey('village-plus-payments-test', production, sandbox), sandbox);
+  assert.equal(selectResetApiKey('village-plus-payments-test', production, production), null);
+  assert.equal(selectResetApiKey('village-plus-payments-test', production, undefined), null);
+  assert.equal(selectResetApiKey('village-plus-payments-test', production, 'bad'), null);
+  assert.equal(selectResetApiKey('unknown', production, sandbox), null);
 });

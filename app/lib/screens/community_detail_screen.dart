@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/admin_content_service.dart';
 import '../services/community_hub_service.dart';
 import '../services/village_post_service.dart';
+import '../services/village_community_catalog.dart';
 import '../services/private_message_service.dart';
 import 'private_messages_screen.dart';
 import '../widgets/village_avatar.dart';
@@ -47,6 +48,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
   bool loading = true;
   bool joined = false;
   bool membershipUpdating = false;
+  bool membershipLoading = true;
+  bool membershipReady = false;
   int memberCount = 0;
   int selectedTab = 0;
   String conversationFilter = 'New';
@@ -58,10 +61,27 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _loadMembership() async {
+    if (mounted) setState(() { membershipLoading = true; membershipReady = false; });
     try {
-      final joinedCommunities = await hubService.joinedCommunities(communityIds: [widget.id]);
+      final memberships = await hubService.joinedCommunities(
+        communityIds: [widget.id], requireServer: adminService.cloudReady);
       final counts = await hubService.memberCounts([widget.id]);
+      if (!mounted) return;
+      setState(() {
+        joined = memberships.contains(widget.id);
+        memberCount = counts[widget.id] ?? 0;
+        membershipReady = true;
+        membershipLoading = false;
+      });
+    } on Object {
+      if (mounted) setState(() { membershipReady = false; membershipLoading = false; });
+    }
+  }
+
+  Future<void> _load() async {
+    final membership = _loadMembership();
+    try {
       final allPosts = await postService.load();
       final name = widget.name.toLowerCase();
       final category = widget.category.toLowerCase();
@@ -74,20 +94,15 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         return exact || legacy;
       }).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      if (!mounted) return;
-      setState(() {
-        joined = joinedCommunities.contains(widget.id);
-        memberCount = counts[widget.id] ?? 0;
-        communityPosts = filtered;
-        loading = false;
-      });
+      if (mounted) setState(() { communityPosts = filtered; loading = false; });
     } on Object {
       if (mounted) setState(() => loading = false);
     }
+    await membership;
   }
 
   Future<void> _toggleJoin() async {
-    if (membershipUpdating) return;
+    if (membershipUpdating || !membershipReady) return;
     final next = !joined;
     setState(() => membershipUpdating = true);
     try {
@@ -288,6 +303,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                   : Image.network(
                       widget.imageUrl,
                       fit: BoxFit.cover,
+                      frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : _fallbackCover(),
                       errorBuilder: (_, __, ___) => _fallbackCover(),
                     ),
               const DecoratedBox(
@@ -348,7 +364,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                 const Icon(Icons.people_outline_rounded, size: 17, color: sage),
                 const SizedBox(width: 6),
                 Text(
-                  '$memberCount ${memberCount == 1 ? 'member' : 'members'}',
+                  membershipReady ? '$memberCount ${memberCount == 1 ? 'member' : 'members'}' : 'Members',
                   style: GoogleFonts.inter(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -359,7 +375,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             ),
           );
           final joinButton = FilledButton.icon(
-            onPressed: membershipUpdating ? null : _toggleJoin,
+            onPressed: membershipUpdating || membershipLoading ? null : (membershipReady ? _toggleJoin : _loadMembership),
             style: FilledButton.styleFrom(
               backgroundColor: joined ? softSage : sage,
               foregroundColor: joined ? sage : Colors.white,
@@ -368,7 +384,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               alignment: Alignment.center,
             ),
             icon: Icon(joined ? Icons.check_rounded : Icons.add_rounded, size: 17),
-            label: Text(membershipUpdating ? 'Updating…' : (joined ? 'Joined' : 'Join')),
+            label: Text(membershipUpdating ? 'Updating…' : (membershipLoading ? 'Loading…' : (!membershipReady ? 'Retry' : (joined ? 'Joined' : 'Join')))),
           );
 
           if (constraints.maxWidth < 480) {
@@ -829,6 +845,16 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
       );
 
   List<ManagedContentItem> _fallbackItems(String type) {
+    if (type == 'questions') {
+      final questions = availableCommunityStarters(
+        widget.id, communityPosts.map((post) => post.question));
+      return [
+        for (var i = 0; i < questions.length; i++)
+          ManagedContentItem(id: 'starter_${widget.id}_$i', data: {
+            'kind': 'question', 'question': questions[i], 'category': widget.category,
+          }),
+      ];
+    }
     if (widget.id != 'men') return const <ManagedContentItem>[];
     if (type == 'resources') {
       return const [
@@ -845,25 +871,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         ManagedContentItem(id: 'mens_relationships', data: {
           'title': 'Communicating before frustration becomes distance',
           'description': 'Simple ways to name what you need, listen without becoming defensive, and reconnect with your partner.',
-          'category': 'Men',
-        }),
-      ];
-    }
-    if (type == 'questions') {
-      return const [
-        ManagedContentItem(id: 'men_question_pressure', data: {
-          'kind': 'question',
-          'question': 'How do you handle the pressure to always appear strong?',
-          'category': 'Men',
-        }),
-        ManagedContentItem(id: 'men_question_friendship', data: {
-          'kind': 'question',
-          'question': 'How have you built honest friendships with other men as an adult?',
-          'category': 'Men',
-        }),
-        ManagedContentItem(id: 'men_question_fatherhood', data: {
-          'kind': 'question',
-          'question': 'What has helped you become a more present father or partner?',
           'category': 'Men',
         }),
       ];
@@ -901,7 +908,11 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             (post) => post.question.trim().toLowerCase() == question.trim().toLowerCase(),
           );
         }).toList();
-        final visible = items.isEmpty ? _fallbackItems('questions') : items;
+        final visible = [...items];
+        final seen = items.map((item) => item.text('question', item.text('title')).trim().toLowerCase()).toSet();
+        for (final item in _fallbackItems('questions')) {
+          if (seen.add(item.text('question').trim().toLowerCase())) visible.add(item);
+        }
         if (visible.isEmpty) {
           return _empty('No suggested questions right now. Ask what is on your mind.');
         }

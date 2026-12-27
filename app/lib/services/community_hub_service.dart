@@ -21,7 +21,7 @@ class CommunityHubService {
   Future<List<Map<String, dynamic>>> memberCommunities() async {
     if (!_cloudReady) return [];
     final snapshot = await FirebaseFirestore.instance
-        .collection('member_communities').limit(100).get();
+        .collection('member_communities').limit(100).get().timeout(const Duration(seconds: 8));
     return snapshot.docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
   }
 
@@ -74,12 +74,15 @@ class CommunityHubService {
 
   /// The membership documents are authoritative. Local data is only a
   /// read-only fallback when the server cannot be reached.
-  Future<Set<String>> joinedCommunities({Iterable<String>? communityIds}) async {
+  Future<Set<String>> joinedCommunities({Iterable<String>? communityIds, bool requireServer = false}) async {
     final preferences = await SharedPreferences.getInstance();
     final uid = FirebaseAuth.instance.currentUser?.uid;
     final key = _key('joined');
     final cached = preferences.getStringList(key)?.toSet() ?? <String>{};
-    if (!_cloudReady || uid == null) return cached;
+    if (!_cloudReady || uid == null) {
+      if (requireServer) throw StateError('Sign in to load memberships.');
+      return cached;
+    }
     final firestore = FirebaseFirestore.instance;
     final ids = communityIds == null ? <String>{...cached} : communityIds.toSet();
     if (communityIds == null) {
@@ -101,6 +104,7 @@ class CommunityHubService {
         }
         ids.addAll(results[1].docs.map((doc) => doc.id));
       } on Object {
+        if (requireServer) rethrow;
         // Known IDs and previously seen communities are still checked.
       }
     }
@@ -122,6 +126,7 @@ class CommunityHubService {
       await preferences.setStringList(key, updated.toList()..sort());
       return found;
     } on Object {
+      if (requireServer) rethrow;
       if (FirebaseAuth.instance.currentUser?.uid != uid) return <String>{};
       return cached;
     }

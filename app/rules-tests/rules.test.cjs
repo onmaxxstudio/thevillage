@@ -387,3 +387,30 @@ test('community membership is shared across devices and protected from other use
   const fromPhone = await assertSucceeds(getDoc(doc(phone, path)));
   if (fromPhone.exists()) throw new Error('Leave was not synchronized');
 });
+
+test('only active administrators can edit descriptive fields of adopted communities', async () => {
+  const adopted = {name:'QA Community',description:'QA original description',
+    purpose:'QA original community purpose',status:'active',createdAt:Timestamp.now(),
+    managedBy:'village_admin',managementTransferredAt:Timestamp.now()};
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db,'admins/moderator'),{active:true});
+    await setDoc(doc(db,'admins/inactive'),{active:false});
+    await setDoc(doc(db,'member_communities/adopted-community'),adopted);
+    await setDoc(doc(db,'member_communities/member-community'),{
+      name:adopted.name,description:adopted.description,purpose:adopted.purpose,
+      status:'active',createdAt:Timestamp.now(),creatorUid:'alice',slot:0});
+  });
+  const admin=env.authenticatedContext('moderator').firestore();
+  const member=env.authenticatedContext('alice').firestore();
+  const inactive=env.authenticatedContext('inactive').firestore();
+  const path='member_communities/adopted-community';
+  await assertSucceeds(getDoc(doc(member,path)));
+  await assertFails(setDoc(doc(member,path),{name:'New name'},{merge:true}));
+  await assertFails(setDoc(doc(inactive,path),{name:'New name'},{merge:true}));
+  await assertSucceeds(setDoc(doc(admin,path),{name:'New name'},{merge:true}));
+  await assertFails(setDoc(doc(admin,path),{creatorUid:'moderator'},{merge:true}));
+  await assertFails(setDoc(doc(admin,path),{status:'closed'},{merge:true}));
+  await assertFails(setDoc(doc(admin,'member_communities/member-community'),{name:'New name'},{merge:true}));
+  await assertFails(setDoc(doc(member,'member_communities/member-community'),{managedBy:'village_admin'},{merge:true}));
+});

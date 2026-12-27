@@ -41,6 +41,14 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   Set<String> joined = {};
   final Set<String> membershipUpdates = {};
   int membershipGeneration = 0;
+  bool membershipLoading = true;
+  bool membershipReady = false;
+  bool memberDirectoryReady = false;
+  bool memberDirectoryFailed = false;
+  late final Stream<CommunityHubFeatures> featuresStream;
+  late final Stream<List<ManagedContentItem>> resourcesStream;
+  late final Stream<List<ManagedContentItem>> eventsStream;
+  late final Stream<List<ManagedContentItem>> communitiesStream;
   List<VillageCommunity> memberCommunities = [];
   Map<String, int> memberCounts = {};
   List<VillagePost> pulsePosts = const [];
@@ -60,6 +68,10 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   void initState() {
     super.initState();
     featurePager = PageController(initialPage: 1, viewportFraction: .76);
+    featuresStream = featuresService.watch();
+    resourcesStream = admin.watchPublished('resources');
+    eventsStream = admin.watchPublished('events');
+    communitiesStream = admin.watchPublished('communities');
     _loadMemberships();
     _loadPosts();
     _loadMemberCommunities();
@@ -74,18 +86,23 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
 
   Future<void> _loadMemberships() async {
     final generation = ++membershipGeneration;
+    if (mounted) setState(() { membershipLoading = true; membershipReady = false; });
     try {
       final values = await Future.wait<Object>([
-        hub.joinedCommunities(),
+        hub.joinedCommunities(requireServer: admin.cloudReady),
         hub.memberCounts(builtIns.map((e) => e.id)),
       ]);
       if (!mounted || generation != membershipGeneration) return;
       setState(() {
         joined = values[0] as Set<String>;
-        memberCounts = values[1] as Map<String, int>;
+        memberCounts.addAll(values[1] as Map<String, int>);
+        membershipReady = true;
+        membershipLoading = false;
       });
     } on Object {
-      // Community discovery remains usable if membership data is unavailable.
+      if (mounted && generation == membershipGeneration) {
+        setState(() { membershipReady = false; membershipLoading = false; });
+      }
     }
   }
 
@@ -105,11 +122,11 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         );
       }).whereType<VillageCommunity>().toList();
       if (!mounted) return;
-      setState(() => memberCommunities = values);
+      setState(() { memberCommunities = values; memberDirectoryReady = true; memberDirectoryFailed = false; });
       final counts = await hub.memberCounts(values.map((community) => community.id));
       if (mounted) setState(() => memberCounts.addAll(counts));
     } on Object {
-      // Existing community discovery stays available if member spaces cannot load.
+      if (mounted) setState(() => memberDirectoryFailed = true);
     }
   }
 
@@ -196,15 +213,15 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
 
   Widget _communities() {
     return StreamBuilder<CommunityHubFeatures>(
-      stream: featuresService.watch(),
+      stream: featuresStream,
       builder: (context, configSnapshot) => StreamBuilder<List<ManagedContentItem>>(
-        stream: admin.watchPublished('resources'),
+        stream: resourcesStream,
         builder: (context, resourcesSnapshot) =>
             StreamBuilder<List<ManagedContentItem>>(
-          stream: admin.watchPublished('events'),
+          stream: eventsStream,
           builder: (context, eventsSnapshot) =>
               StreamBuilder<List<ManagedContentItem>>(
-            stream: admin.watchPublished('communities'),
+            stream: communitiesStream,
             builder: (context, communitiesSnapshot) => _communityHome(
               [
                 ..._merge(communitiesSnapshot.data ?? const []),
@@ -213,6 +230,8 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
               configSnapshot.data ?? const CommunityHubFeatures(),
               resourcesSnapshot.data ?? const [],
               eventsSnapshot.data ?? const [],
+               directoryReady: communitiesSnapshot.hasData && !communitiesSnapshot.hasError && memberDirectoryReady,
+               directoryFailed: communitiesSnapshot.hasError || memberDirectoryFailed,
             ),
           ),
         ),
@@ -224,8 +243,10 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     List<VillageCommunity> availableCommunities,
     CommunityHubFeatures features,
     List<ManagedContentItem> resources,
-    List<ManagedContentItem> events,
-  ) {
+    List<ManagedContentItem> events, {
+    required bool directoryReady,
+    required bool directoryFailed,
+  }) {
     final communities = orderCommunityDirectory(
       availableCommunities,
       extraOrder: features.communityOrder,
@@ -287,7 +308,8 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                 if (query.isEmpty && carouselItems.isNotEmpty) ...[
                   _clubhousePager(carouselItems),
                   const SizedBox(height: 10),
-                  _carouselPosition(carouselItems.length),
+                  if (directoryReady) _carouselPosition(carouselItems.length)
+                   else Text(directoryFailed ? 'Showing available communities' : 'Loading community directory…', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
                   const SizedBox(height: 16),
                   _quickSpaces(communities),
                   const SizedBox(height: 10),
@@ -316,8 +338,12 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
               if (communityTab == _CommunityTab.mine) ...[
                 _premiumSectionHeader('My Communities', null),
                 const SizedBox(height: 12),
-                if (joinedCommunities.isEmpty)
-                  const Text('Communities you join will appear here.')
+                if (membershipLoading)
+                   const Text('Loading your communities…')
+                 else if (!membershipReady)
+                   TextButton(onPressed: _loadMemberships, child: const Text('Could not load memberships. Try again.'))
+                 else if (joinedCommunities.isEmpty)
+                   const Text('Communities you join will appear here.')
                 else
                   SizedBox(height: 145, child: ListView.separated(
                     scrollDirection: Axis.horizontal,
@@ -368,7 +394,8 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     Widget photo(BoxFit fit) => community.imageUrl.isEmpty
         ? Image.asset('assets/images/my_space_growth.jpg', fit: fit)
         : Image.network(community.imageUrl, fit: fit,
-            errorBuilder: (_, __, ___) => Image.asset(
+             frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : _fallback(),
+             errorBuilder: (_, __, ___) => Image.asset(
               'assets/images/my_space_growth.jpg', fit: fit));
     return Container(
       decoration: BoxDecoration(
@@ -403,7 +430,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                     style: const TextStyle(color: sage, fontSize: 10))
                 : const SizedBox.shrink()),
               SizedBox(height: 32, child: FilledButton(
-                onPressed: isJoined ? () => _open(community) : () => _toggleJoin(community),
+                onPressed: membershipUpdates.contains(community.id) ? null : (!membershipReady || isJoined ? () => _open(community) : () => _toggleJoin(community)),
                 style: FilledButton.styleFrom(
                   backgroundColor: sage, foregroundColor: Colors.white,
                   minimumSize: const Size(62, 32),
@@ -411,7 +438,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                   tapTargetSize: MaterialTapTargetSize.padded,
                   textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
-                child: Text(isJoined ? 'Open →' : 'Join'),
+                child: Text(membershipUpdates.contains(community.id) ? 'Updating…' : (!membershipReady || isJoined ? 'Open →' : 'Join')),
               )),
             ]),
           ]),
@@ -981,8 +1008,9 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                 ? _fallback()
                 : Image.network(
                     community.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => _fallback(),
+                     fit: BoxFit.cover,
+                     frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : _fallback(),
+                     errorBuilder: (_, __, ___) => _fallback(),
                   ),
             const DecoratedBox(
               decoration: BoxDecoration(
@@ -1024,9 +1052,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                   ),
                   const SizedBox(height: 13),
                   FilledButton(
-                    onPressed: joinedAlready
-                        ? () => _open(community)
-                        : () => _toggleJoin(community),
+                    onPressed: membershipUpdates.contains(community.id) ? null : (!membershipReady || joinedAlready ? () => _open(community) : () => _toggleJoin(community)),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFFD0A456),
                       foregroundColor: Colors.white,
@@ -1036,7 +1062,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                       ),
                       shape: const StadiumBorder(),
                     ),
-                    child: Text(joinedAlready ? 'Open' : 'Join'),
+                    child: Text(membershipUpdates.contains(community.id) ? 'Updating…' : (!membershipReady || joinedAlready ? 'Open' : 'Join')),
                   ),
                 ],
               ),
@@ -1417,7 +1443,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   }
 
   Future<void> _toggleJoin(VillageCommunity community) async {
-    if (membershipUpdates.contains(community.id)) return;
+    if (!membershipReady || membershipUpdates.contains(community.id)) return;
     final joining = !joined.contains(community.id);
     setState(() => membershipUpdates.add(community.id));
     try {

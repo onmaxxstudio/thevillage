@@ -84,3 +84,32 @@ List<VillageCommunity> orderCommunityDirectory(
     ...communities.where((community) => !order.contains(community.id)),
   ];
 }
+
+/// Curated draft prompts for every directory community. They are suggestions,
+/// never automatic posts or messages attributed to members.
+const communityStarterQuestions = <String, List<String>>{
+  'men': ['How do you handle the pressure to always appear strong?', 'How have you built honest friendships with other men as an adult?', 'What has helped you become a more present father or partner?'],
+  'women': ['What is one expectation you are learning to let go of?', 'How do you make room for friendships in a busy season?', 'What kind of support makes you feel seen?'],
+  'moms': ['What is one thing you wish more people understood about motherhood?', 'How do you handle a day when everything feels overwhelming?', 'What small routine has made family life easier?'],
+  'admin_RnOvgVEYgZCq6bp2PSds': ['What is one lesson fatherhood has taught you about patience?', 'How do you stay connected with your children when life gets busy?', 'What support would make being a dad feel less lonely?'],
+  'relationships': ['What helps you feel heard during a disagreement?', 'How do you make time for connection when schedules are busy?', 'What does a useful apology sound like to you?'],
+  'friendship': ['What helps you maintain friendships when life changes?', 'How do you make a new friend as an adult?', 'What does a dependable friendship look like to you?'],
+  'wellness': ['What small habit helps you feel grounded?', 'What does rest look like when your schedule is full?', 'How do you find movement you actually enjoy?'],
+  'personal_growth': ['What is one belief about yourself you are ready to reconsider?', 'What would you try if you did not need to be perfect?', 'What small promise to yourself do you want to keep?'],
+  'career': ['What helped you speak up for yourself at work?', 'What skill would you like to build next?', 'How do you make sense of a career change?'],
+  'love': ['What budgeting habit has made your week less stressful?', 'What is one money lesson you wish you had learned earlier?', 'How do you talk about financial goals with loved ones?'],
+  'faith': ['What practice helps you reconnect with your faith?', 'What has helped you hold on to hope?', 'How do you make time for reflection in a busy week?'],
+  'grief': ['What kind of support feels comforting during grief?', 'What helps you give yourself permission to rest?', 'Is there a small ritual that brings you comfort?'],
+  'new_beginnings': ['What is one thing you are looking forward to in this new season?', 'How do you cope with uncertainty during a transition?', 'What helped you feel at home after a big change?'],
+  'caregivers': ['What kind of help would make caregiving easier this week?', 'How do you ask for a break when someone relies on you?', 'What is one thing you wish your support network understood?'],
+};
+
+List<String> availableCommunityStarters(String communityId, Iterable<String> postedQuestions) {
+  final posted = postedQuestions.map((q) => q.trim().toLowerCase()).toSet();
+  final suggestions = communityStarterQuestions[communityId] ?? const [
+    'What brought you to this community?',
+    'What is one thing you would like support with right now?',
+    'What have you learned that might help someone here?',
+  ];
+  return suggestions.where((q) => !posted.contains(q.trim().toLowerCase())).toList();
+}
