@@ -354,7 +354,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               backgroundColor: joined ? softSage : sage,
               foregroundColor: joined ? sage : Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              minimumSize: const Size.fromHeight(48),
+              minimumSize: const Size(88, 48),
               alignment: Alignment.center,
             ),
             icon: Icon(joined ? Icons.check_rounded : Icons.add_rounded, size: 17),
