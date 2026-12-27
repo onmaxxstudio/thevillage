@@ -12,7 +12,7 @@ import 'screens/village_promise_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/auth_service.dart';
 import 'widgets/browser_layout_width.dart';
-import 'widgets/centered_phone_frame.dart';
+import 'widgets/village_responsive_layout.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,8 +62,8 @@ class MyApp extends StatelessWidget {
         ),
       ),
       builder: kIsWeb
-          ? (context, child) => CenteredPhoneFrame(
-                preservePhoneWidth: phoneBrowserWidth() != null,
+          ? (context, child) => VillageResponsiveLayout(
+                isPhone: phoneBrowserWidth() != null,
                 child: child ?? const SizedBox.shrink(),
               )
           : null,
