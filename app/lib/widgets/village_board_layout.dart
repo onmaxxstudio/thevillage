@@ -120,3 +120,81 @@ class _VillageReplyTextState extends State<VillageReplyText> {
     },
   );
 }
+
+
+/// Topic buttons size to their entire label instead of using ChoiceChip's
+/// animated/fading label slot. The horizontal row has unbounded item width
+/// and can grow vertically for larger accessibility text.
+class VillageTopicBar extends StatelessWidget {
+  const VillageTopicBar({
+    super.key,
+    required this.topics,
+    required this.selectedTopic,
+    required this.onSelected,
+  });
+
+  final List<(String, IconData)> topics;
+  final String selectedTopic;
+  final ValueChanged<String> onSelected;
+
+  static const _sage = Color(0xFF355C3B);
+  static const _ink = Color(0xFF172019);
+  static const _line = Color(0xFFE3D8C9);
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    key: const ValueKey('village-topic-scroll'),
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var index = 0; index < topics.length; index++) ...[
+          if (index > 0) const SizedBox(width: 6),
+          _topic(topics[index].$1, topics[index].$2),
+        ],
+      ],
+    ),
+  );
+
+  Widget _topic(String label, IconData icon) {
+    final selected = selectedTopic == label;
+    final foreground = selected ? Colors.white : _ink;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(7),
+      side: BorderSide(color: selected ? _sage : _line),
+    );
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        key: ValueKey('village-topic-$label'),
+        color: selected ? _sage : Colors.white.withValues(alpha: .56),
+        shape: shape,
+        child: InkWell(
+          customBorder: shape,
+          onTap: () => onSelected(label),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 17, color: selected ? Colors.white : _sage),
+                const SizedBox(width: 7),
+                Text(
+                  label,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

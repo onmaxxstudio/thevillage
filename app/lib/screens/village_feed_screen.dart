@@ -967,25 +967,6 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     return '$selectedTopic Conversations';
   }
 
-  Widget _topicChip(String label, IconData icon) {
-    final selected = selectedTopic == label;
-    return ChoiceChip(
-      avatar: Icon(icon, size: 17, color: selected ? Colors.white : sage),
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => setState(() => selectedTopic = label),
-      selectedColor: sage,
-      backgroundColor: Colors.white.withValues(alpha: .56),
-      labelStyle: TextStyle(
-        color: selected ? Colors.white : ink,
-        fontWeight: FontWeight.w700,
-      ),
-      side: const BorderSide(color: line),
-      showCheckmark: false,
-      visualDensity: VisualDensity.compact,
-    );
-  }
-
   Widget _personalFilter(String label) {
     final selected = filter == label;
     return Expanded(
@@ -1121,18 +1102,10 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                     ),
                   ),
                   const SizedBox(height: 7),
-                  SizedBox(
-                    height: 40,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: browseTopics.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(width: 6),
-                      itemBuilder: (_, index) {
-                        final topic = browseTopics[index];
-                        return _topicChip(topic.$1, topic.$2);
-                      },
-                    ),
+                  VillageTopicBar(
+                    topics: browseTopics,
+                    selectedTopic: selectedTopic,
+                    onSelected: (label) => setState(() => selectedTopic = label),
                   ),
                   const SizedBox(height: 12),
                   Container(

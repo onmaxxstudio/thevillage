@@ -215,4 +215,53 @@ void main() {
     expect(find.text('Please try again.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Village topics have room for their entire label on narrow screens',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 740);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const topics = [
+      ('All Topics', Icons.grid_view),
+      ('Men', Icons.male),
+      ('Women', Icons.female),
+      ('Relationships & Dating', Icons.favorite_border),
+    ];
+    var selected = 'Men';
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(390, 740),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: StatefulBuilder(
+            builder: (_, setState) => VillageTopicBar(
+              topics: topics,
+              selectedTopic: selected,
+              onSelected: (value) => setState(() => selected = value),
+            ),
+          ),
+        ),
+      ),
+    ));
+    for (final topic in topics) {
+      final label = find.text(topic.$1);
+      final chip = find.byKey(ValueKey('village-topic-${topic.$1}'));
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      final labelBounds = tester.getRect(label);
+      final buttonBounds = tester.getRect(chip);
+      expect(buttonBounds.right - labelBounds.right, greaterThanOrEqualTo(11));
+      expect(labelBounds.left - buttonBounds.left, greaterThan(20));
+      expect(tester.widget<Text>(label).overflow, TextOverflow.visible);
+      expect(tester.widget<Text>(label).softWrap, isFalse);
+    }
+    await tester.ensureVisible(find.text('Women'));
+    await tester.tap(find.text('Women'));
+    await tester.pumpAndSettle();
+    expect(selected, 'Women');
+    expect(tester.takeException(), isNull);
+  });
 }
