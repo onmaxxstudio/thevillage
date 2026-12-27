@@ -10,6 +10,7 @@ import '../services/notification_service.dart';
 import '../services/private_message_service.dart';
 import '../widgets/village_avatar.dart';
 import '../widgets/village_board_layout.dart';
+import '../widgets/village_conversation_page.dart';
 import '../navigation/village_navigation_scope.dart';
 import 'ask_village_screen.dart';
 import 'anonymous_activity_screen.dart';
@@ -46,7 +47,6 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   final SafetyService safetyService = SafetyService();
   final TextEditingController searchController = TextEditingController();
   List<VillagePost> posts = [];
-  final Set<String> expandedReplyPosts = {};
   bool loading = true;
   bool loadFailed = false;
   int _loadGeneration = 0;
@@ -327,14 +327,6 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     await _persistMine();
   }
 
-  void _toggleReplies(VillagePost post) {
-    setState(() {
-      if (!expandedReplyPosts.add(post.id)) {
-        expandedReplyPosts.remove(post.id);
-      }
-    });
-  }
-
   bool openingAnonymousActivity = false;
 
   Future<void> _openMyAnonymousActivity() async {
@@ -353,203 +345,142 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     }
   }
 
-  void _openAnonymousActivity(String name) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AnonymousActivityScreen(name: anonymousLabels[name] ?? name)));
+  void _openAnonymousActivity(String name, {BuildContext? from}) {
+    Navigator.of(from ?? context).push(MaterialPageRoute<void>(builder: (_) => AnonymousActivityScreen(name: anonymousLabels[name] ?? name)));
   }
 
   Future<void> _openReplies(VillagePost post) async {
-    final controller = TextEditingController();
-    String? anonymousName;
-    try {
-      anonymousName = await AnonymousIdentityService.currentName();
-    } catch (_) {
-      // Named replies remain available if anonymous identity cannot be loaded.
-    }
-    if (!mounted) return;
-    var anonymous = false;
-    final reply = await showModalBottomSheet<VillageReply>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: cream,
-      showDragHandle: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          final activePost = posts.firstWhere(
-            (item) => item.id == post.id,
-            orElse: () => post,
-          );
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              2,
-              20,
-              MediaQuery.viewInsetsOf(sheetContext).bottom + 22,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
+      builder: (_) => VillageConversationPage(
+        currentHandle: currentHandle,
+        discussionBuilder: (pageContext, refresh) {
+          final index = posts.indexWhere((item) => item.id == post.id);
+          if (index < 0) {
+            return const Text('This conversation is no longer available.');
+          }
+          final activePost = posts[index];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (activePost.communityName?.trim().isNotEmpty ?? false) ...[
+                _communityOrigin(activePost),
+                const SizedBox(height: 14),
+              ],
+              Row(
                 children: [
-                  Text(
-                    'Replies to this post',
-                    style: GoogleFonts.playfairDisplay(
-                      color: sage,
-                      fontSize: 29,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  VillageAvatar(
+                    uid: activePost.authorUid,
+                    radius: 20,
+                    anonymous: activePost.author == 'Anonymous Neighbor' ||
+                        AnonymousIdentityService.isAlias(activePost.author),
                   ),
-                  const SizedBox(height: 8),
-                  Text(activePost.question, style: const TextStyle(color: ink, height: 1.4)),
-                  const SizedBox(height: 12),
-                  if (activePost.replies.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 14),
-                      child: Text('Be the first person to respond with care.'),
-                    )
-                  else
-                    for (final existing in activePost.replies) ...[
-                      _replyTile(
-                        activePost.id,
-                        existing,
-                        onChanged: () => setSheetState(() {}),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: controller,
-                    minLines: 2,
-                    maxLines: 5,
-                    maxLength: villageReplyMaxLength,
-                    decoration: InputDecoration(
-                      hintText: 'Reply with kindness…',
-                      filled: true,
-                      fillColor: Colors.white.withValues(alpha: .62),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: anonymous ? blush : paleSage,
-                      border: Border.all(color: line),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: SwitchListTile.adaptive(
-                      key: const ValueKey('anonymous-reply-toggle'),
-                      value: anonymous,
-                      onChanged: (value) =>
-                          setSheetState(() => anonymous = value),
-                      activeColor: sage,
-                      secondary: Icon(
-                        anonymous
-                            ? Icons.visibility_off_outlined
-                            : Icons.person_outline_rounded,
-                        color: sage,
-                      ),
-                      title: const Text(
-                        'Reply anonymously',
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      subtitle: Text(
-                        anonymous
-                            ? 'Your name and profile stay hidden on this reply.'
-                            : 'Your reply will appear as $currentHandle.',
-                        style: const TextStyle(fontSize: 11.5, height: 1.3),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        if (anonymous && anonymousName == null) {
-                          ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(content: Text('Could not load your anonymous name. Please try again.')));
-                          return;
-                        }
-                        final text = controller.text.trim();
-                        if (text.isEmpty) {
-                          ScaffoldMessenger.of(sheetContext).showSnackBar(
-                            const SnackBar(
-                              content: Text('Write a reply first.'),
-                            ),
-                          );
-                          return;
-                        }
-                        if (text.runes.length > villageReplyMaxLength) {
-                          ScaffoldMessenger.of(sheetContext).showSnackBar(
-                            const SnackBar(
-                              content: Text('Please keep your reply to 2,000 characters.'),
-                            ),
-                          );
-                          return;
-                        }
-                        final now = DateTime.now();
-                        Navigator.pop(
-                          sheetContext,
-                          VillageReply(
-                            id: now.microsecondsSinceEpoch.toString(),
-                            text: text,
-                            author:
-                                anonymous ? anonymousName! : currentHandle,
-                            authorUid: anonymous
-                                ? null
-                                : FirebaseAuth.instance.currentUser?.uid,
-                            createdAt: now,
-                          ),
-                        );
-                      },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: sage,
-                        padding: const EdgeInsets.all(15),
-                      ),
-                      icon: const Icon(Icons.chat_bubble_outline_rounded),
-                      label: Text(
-                        anonymous
-                            ? 'Post Anonymous Reply'
-                            : 'Post as $currentHandle',
-                      ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${_postAuthor(activePost)}  •  ${_timeLabel(activePost.createdAt)}',
+                      style: const TextStyle(color: sage, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _label(activePost.category, blush),
+              ),
+              const SizedBox(height: 12),
+              SelectableText(
+                activePost.question,
+                style: GoogleFonts.playfairDisplay(
+                  color: ink,
+                  fontSize: 25,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Divider(),
+              const SizedBox(height: 8),
+              Text(
+                'Replies (${activePost.replies.length})',
+                style: GoogleFonts.playfairDisplay(
+                  fontSize: 22,
+                  color: sage,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (activePost.replies.isEmpty)
+                const Text('Be the first person to respond with care.')
+              else
+                for (final existing in activePost.replies) ...[
+                  _replyTile(
+                    activePost.id,
+                    existing,
+                    onChanged: refresh,
+                    from: pageContext,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+            ],
           );
         },
+        onSubmit: (text, anonymous) => _submitConversationReply(
+          post.id, text, anonymous,
+        ),
       ),
-    );
-    controller.dispose();
-    if (reply == null || !mounted) return;
+    ));
+  }
 
+  Future<String?> _submitConversationReply(
+    String postId, String text, bool anonymous,
+  ) async {
     try {
       await service.guardReply();
     } on PostValidationException catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+      return error.message;
+    }
+    String author = currentHandle;
+    if (anonymous) {
+      try {
+        author = await AnonymousIdentityService.currentName();
+      } on Object {
+        return 'Could not load your anonymous name. Please try again.';
       }
-      return;
     }
-
-    final index = posts.indexWhere((item) => item.id == post.id);
-    if (index < 0) return;
-    setState(() {
-      final current = posts[index];
-      posts[index] = current.copyWith(replies: [...current.replies, reply]);
-      expandedReplyPosts.add(post.id);
-    });
-    await _persistMine();
-    await service.recordReply();
+    if (!mounted) return 'This conversation is no longer available.';
+    final index = posts.indexWhere((item) => item.id == postId);
+    if (index < 0) return 'This conversation is no longer available.';
+    final now = DateTime.now();
+    final reply = VillageReply(
+      id: now.microsecondsSinceEpoch.toString(),
+      text: text,
+      author: author,
+      authorUid: anonymous ? null : FirebaseAuth.instance.currentUser?.uid,
+      createdAt: now,
+    );
+    final updated = posts[index].copyWith(replies: [...posts[index].replies, reply]);
+    setState(() => posts[index] = updated);
     try {
-      await service.notifyPostOwner(
-        post: posts[index],
-        type: 'post_reply',
-      );
+      await _persistMine();
     } on Object {
-      // The reply remains posted if a notification cannot send.
+      if (mounted) {
+        final latest = posts.indexWhere((item) => item.id == postId);
+        if (latest >= 0) {
+          setState(() => posts[latest] = posts[latest].copyWith(
+            replies: posts[latest].replies.where((item) => item.id != reply.id).toList(),
+          ));
+        }
+      }
+      return 'Could not post your reply. Please try again.';
     }
+    try {
+      await service.recordReply();
+      await service.notifyPostOwner(post: updated, type: 'post_reply');
+    } on Object {
+      // The reply is already saved even if notification or rate-limit bookkeeping fails.
+    }
+    return null;
   }
 
   Future<void> _toggleReplySupport(String postId, String replyId) async {
@@ -836,9 +767,9 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     );
   }
 
-  Future<void> _reportReply(VillageReply reply) async {
+  Future<void> _reportReply(VillageReply reply, {BuildContext? from}) async {
     final reason = await showModalBottomSheet<String>(
-      context: context,
+      context: from ?? context,
       backgroundColor: cream,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
@@ -907,7 +838,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     );
   }
 
-  Future<void> _messageReplyAuthor(String postId, VillageReply reply) async {
+  Future<void> _messageReplyAuthor(String postId, VillageReply reply, {BuildContext? from}) async {
     final recipientUid = reply.authorUid;
     final currentUid = FirebaseAuth.instance.currentUser?.uid;
     if (recipientUid == null || recipientUid.isEmpty || recipientUid == currentUid) return;
@@ -925,8 +856,8 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         sourcePostExcerpt: post.question,
         commentExcerpt: excerpt,
       );
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute<void>(
+      if (!mounted || (from != null && !from.mounted)) return;
+      await Navigator.of(from ?? context).push(MaterialPageRoute<void>(
         builder: (_) => PrivateChatScreen(
           conversationId: conversationId,
           otherUid: recipientUid,
@@ -1470,6 +1401,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     String postId,
     VillageReply reply, {
     VoidCallback? onChanged,
+    BuildContext? from,
   }) {
     final anonymous = (reply.author == 'Anonymous Neighbor' || AnonymousIdentityService.isAlias(reply.author));
     return Container(
@@ -1490,7 +1422,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 InkWell(
-                  onTap: AnonymousIdentityService.isAlias(reply.author) ? () => _openAnonymousActivity(reply.author) : null,
+                  onTap: AnonymousIdentityService.isAlias(reply.author) ? () => _openAnonymousActivity(reply.author, from: from) : null,
                   child: Text(
                   _replyAuthor(reply),
                   style: const TextStyle(
@@ -1545,14 +1477,15 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 PopupMenuButton<String>(
                   tooltip: 'Reply options',
                   padding: EdgeInsets.zero,
-                  onSelected: (value) {
+                  onSelected: (value) async {
                     if (value == 'message') {
-                      _messageReplyAuthor(postId, reply);
+                      await _messageReplyAuthor(postId, reply, from: from);
                     } else if (value == 'block') {
-                      _blockReplyAuthor(reply);
+                      await _blockReplyAuthor(reply);
                     } else {
-                      _reportReply(reply);
+                      await _reportReply(reply, from: from);
                     }
+                    onChanged?.call();
                   },
                   itemBuilder: (_) => [
                     if (reply.authorUid != null && !anonymous)
@@ -1690,13 +1623,18 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
             ],
           ),
           const SizedBox(height: 7),
-          Text(
-            post.question,
-            style: GoogleFonts.playfairDisplay(
-              color: ink,
-              fontSize: 19,
-              height: 1.28,
-              fontWeight: FontWeight.w600,
+          InkWell(
+            key: ValueKey('open-conversation-${post.id}'),
+            onTap: () => _openReplies(post),
+            borderRadius: BorderRadius.circular(8),
+            child: Text(
+              post.question,
+              style: GoogleFonts.playfairDisplay(
+                color: ink,
+                fontSize: 19,
+                height: 1.28,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 9),
@@ -1716,19 +1654,11 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 label: Text('Support ${post.supportCount}'),
               ),
               TextButton.icon(
-                onPressed: () {
-                  if (post.replies.isEmpty) {
-                    _openReplies(post);
-                  } else {
-                    _toggleReplies(post);
-                  }
-                },
+                onPressed: () => _openReplies(post),
                 icon: Icon(_canRevive(post)
                     ? Icons.eco_outlined
                     : Icons.chat_bubble_outline_rounded, size: 18),
-                label: Text(expandedReplyPosts.contains(post.id)
-                    ? 'Hide replies'
-                    : _canRevive(post)
+                label: Text(_canRevive(post)
                     ? 'Revive'
                     : post.replies.isEmpty
                         ? 'Reply'
@@ -1749,23 +1679,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
               ),
             ],
           ),
-          if (post.replies.isNotEmpty) ...[
-            if (expandedReplyPosts.contains(post.id)) ...[
-              const SizedBox(height: 4),
-              for (final reply in post.replies) ...[
-                _replyTile(post.id, reply),
-                const SizedBox(height: 8),
-              ],
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () => _openReplies(post),
-                  icon: const Icon(Icons.add_comment_outlined, size: 18),
-                  label: const Text('Add your reply'),
-                ),
-              ),
-            ],
-          ],
+
         ],
       ),
     );

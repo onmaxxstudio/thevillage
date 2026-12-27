@@ -1,4 +1,5 @@
 import 'package:ask_the_village/widgets/village_board_layout.dart';
+import 'package:ask_the_village/widgets/village_conversation_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -144,5 +145,74 @@ void main() {
     ));
     expect(find.text('Thank you!'), findsOneWidget);
     expect(find.text('Read more'), findsNothing);
+  });
+
+  testWidgets('conversation opens as a page, keeps the reply composer, and returns',
+      (tester) async {
+    final replies = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Builder(builder: (context) => TextButton(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => VillageConversationPage(
+            currentHandle: '@Neighbor',
+            discussionBuilder: (_, refresh) => Column(children: [
+              const Text('A thoughtful question?'),
+              for (final reply in replies) Text(reply),
+            ]),
+            onSubmit: (text, anonymous) async {
+              replies.add(text);
+              return null;
+            },
+          ),
+        )),
+        child: const Text('Open question'),
+      ))),
+    ));
+    await tester.tap(find.text('Open question'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VillageConversationPage), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('A thoughtful question?'), findsOneWidget);
+    final field = find.byKey(const ValueKey('conversation-reply-field'));
+    expect(tester.widget<TextField>(field).maxLength, 2000);
+    await tester.enterText(field, 'A kind response');
+    await tester.tap(find.text('Post as @Neighbor'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VillageConversationPage), findsOneWidget);
+    expect(find.text('A kind response'), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Open question'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reply composer preserves a failed anonymous draft on a phone',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 740);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    bool? submittedAnonymously;
+    await tester.pumpWidget(MaterialApp(
+      home: VillageConversationPage(
+        currentHandle: '@Neighbor',
+        discussionBuilder: (_, refresh) => const Text('A question for the Village'),
+        onSubmit: (text, anonymous) async {
+          submittedAnonymously = anonymous;
+          return 'Please try again.';
+        },
+      ),
+    ));
+    final field = find.byKey(const ValueKey('conversation-reply-field'));
+    await tester.enterText(field, 'My private perspective');
+    await tester.tap(find.byKey(const ValueKey('anonymous-reply-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Post Anonymous Reply'));
+    await tester.pumpAndSettle();
+    expect(submittedAnonymously, isTrue);
+    expect(tester.widget<TextField>(field).controller!.text, 'My private perspective');
+    expect(find.text('Please try again.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
