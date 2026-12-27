@@ -1348,7 +1348,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
       ...builtIns.map((base) {
         final override = overrides[base.id];
         if (override == null) return base;
-        return VillageCommunity(base.id, base.id == 'caregivers' ? base.name : override.text('name', base.name), base.id == 'caregivers' ? base.description : override.text('description', base.description), override.text('category', base.category), override.text('imageUrl', base.imageUrl));
+        return VillageCommunity(base.id, base.id == 'caregivers' ? base.name : override.text('name', base.name), base.id == 'caregivers' ? base.description : override.text('description', base.description), override.text('category', base.category), base.id == 'caregivers' ? base.imageUrl : override.text('imageUrl', base.imageUrl));
       }),
       ...custom,
     ];
