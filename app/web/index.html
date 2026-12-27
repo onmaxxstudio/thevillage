@@ -96,7 +96,8 @@
       // Leave modified wheel / trackpad zoom to the browser on large screens.
       // No preventDefault: ordinary wheel scrolling and phone gestures are unchanged.
       window.addEventListener('wheel', (event) => {
-        if (Math.min(window.screen.width, window.screen.height) > 600 &&
+        if ((window.matchMedia('(pointer: fine)').matches ||
+             Math.min(window.screen.width, window.screen.height) > 600) &&
             (event.ctrlKey || event.metaKey)) {
           event.stopImmediatePropagation();
         }
