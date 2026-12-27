@@ -7,6 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'profile_service.dart';
+import 'village_community_catalog.dart';
 import 'anonymous_identity_service.dart';
 
 class VillageReply {
@@ -191,7 +192,7 @@ class VillagePost {
       author: json['author'] as String? ?? '@VillageMember',
       authorUid: json['authorUid'] as String?,
       communityId: json['communityId'] as String?,
-      communityName: json['communityName'] as String?,
+      communityName: currentCommunityName(json['communityId'] as String?, json['communityName'] as String?),
       createdAt: createdAt,
       needsSupport: json['needsSupport'] as bool? ?? false,
       supportIntent: json['supportIntent'] as String? ?? 'Advice',

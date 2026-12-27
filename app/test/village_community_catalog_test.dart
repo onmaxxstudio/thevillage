@@ -16,6 +16,14 @@ void main() {
     final ids = villageCommunities.map((community) => community.id).toSet();
     expect(ids, containsAll(['men', 'women', 'friendship', 'faith', 'caregivers', 'career', 'wellness', 'personal_growth']));
   });
+  test('renamed caregiver community keeps its existing ID and old post names', () {
+    final community = villageCommunities.singleWhere((c) => c.id == 'caregivers');
+    expect(community.name, 'Caring for Loved Ones');
+    expect(community.description, contains('aging parents'));
+    expect(currentCommunityName('caregivers', 'Caregivers'), community.name);
+    expect(currentCommunityName(null, 'Caregivers'), community.name);
+    expect(currentCommunityName('custom', 'Caregivers'), 'Caregivers');
+  });
   test('Browse All pairs related communities and appends new member spaces', () {
     const extras = [
       VillageCommunity('love', 'Financial Wellness', '', '', ''),
@@ -30,7 +38,7 @@ void main() {
     expect(sorted.map((community) => community.name), [
       'Women', 'Men', 'Moms', 'Dads', 'Relationships', 'Friendship',
       'Wellness', 'Personal Growth', 'Career & Purpose', 'Financial Wellness',
-      'Faith', 'Grief & Healing', 'New Beginnings', 'Caregivers',
+      'Faith', 'Grief & Healing', 'New Beginnings', 'Caring for Loved Ones',
       'Other space', 'New member space',
     ]);
   });

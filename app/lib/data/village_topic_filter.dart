@@ -40,7 +40,7 @@ bool matchesVillageTopic(
     'Men' => {'men'},
     'Women' => {'women'},
     'Relationships & Dating' => {'relationships'},
-    'Family & Parenting' => {'moms', 'dads', 'caregivers'},
+    'Family & Parenting' => {'moms', 'dads', 'caregivers', 'caring for loved ones'},
     'Mental Wellness' => {'wellness', 'grief & healing'},
     'Friendship' => {'friendship'},
     'Work & Money' => {'career & purpose', 'financial wellness'},

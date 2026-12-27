@@ -41,7 +41,7 @@ class _CommunityHubV2ScreenState extends State<CommunityHubV2Screen> {
     _Community('career', 'Career & Purpose', 'Support for work, goals, confidence, and your next move.', Icons.work_outline_rounded, Color(0xFFE6E2D5), 'Work & School', ['What professional goal are you working toward?', 'Where do you need more confidence at work?', 'What would a meaningful next step look like?']),
     _Community('grief', 'Grief & Healing', 'A gentle space for loss, remembrance, and healing.', Icons.eco_outlined, Color(0xFFDDE6DF), 'Grief', ['What do you wish people understood about your grief?', 'Is there a memory you want to share today?', 'What has brought even a small amount of comfort?']),
     _Community('new_beginnings', 'New Beginnings', 'Support through moves, transitions, endings, and fresh starts.', Icons.wb_sunny_outlined, Color(0xFFFFE9CB), 'Life & Growth', ['What new chapter are you stepping into?', 'What are you leaving behind?', 'What would make this transition feel less lonely?']),
-    _Community('caregivers', 'Caregivers', 'Care, resources, and understanding for people who give care.', Icons.health_and_safety_outlined, Color(0xFFE3EAD7), 'Practical help', ['What part of caregiving feels heaviest right now?', 'Where could you accept help this week?', 'What do you wish others understood about caregiving?']),
+    _Community('caregivers', 'Caring for Loved Ones', 'A supportive space for those caring for aging parents, ill family members or loved ones with additional needs. Because the people who care for others need care, too.', Icons.health_and_safety_outlined, Color(0xFFE3EAD7), 'Practical help', ['What part of caregiving feels heaviest right now?', 'Where could you accept help this week?', 'What do you wish others understood about caregiving?']),
   ];
 
   static const resources = <_Resource>[
@@ -239,7 +239,7 @@ class _HeroCard extends StatelessWidget {
 
 class _JoinedCard extends StatelessWidget {
   const _JoinedCard({required this.community, required this.count, required this.onTap}); final _Community community; final int count; final VoidCallback onTap;
-  @override Widget build(BuildContext context) => InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20), child: Container(width: 180, padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: community.color, borderRadius: BorderRadius.circular(20)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(community.icon, color: _CommunityHubV2ScreenState.sage), const Spacer(), Text(community.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text('$count members', style: GoogleFonts.inter(fontSize: 11, color: _CommunityHubV2ScreenState.muted))])));
+  @override Widget build(BuildContext context) => InkWell(onTap: onTap, borderRadius: BorderRadius.circular(20), child: Container(width: 180, padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: community.color, borderRadius: BorderRadius.circular(20)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(community.icon, color: _CommunityHubV2ScreenState.sage), const Spacer(), Text(community.name, maxLines: community.id == 'caregivers' ? 2 : 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text('$count members', style: GoogleFonts.inter(fontSize: 11, color: _CommunityHubV2ScreenState.muted))])));
 }
 
 class _ExploreCard extends StatelessWidget {

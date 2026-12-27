@@ -306,7 +306,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
                         mainAxisExtent: ((constraints.maxWidth - 12 * (columns - 1)) / columns) * .75 + 112 +
-                            (browseResults.any((community) => community.id == 'love') ? 24 : 0) +
+                            (browseResults.any((community) => community.id == 'love' || community.id == 'caregivers') ? 24 : 0) +
                             (MediaQuery.textScalerOf(context).scale(120) - 120).clamp(0.0, double.infinity).toDouble(),
                       ),
                       itemBuilder: (_, i) => _directoryCard(browseResults[i]),
@@ -356,7 +356,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     'career': 'Confidence for your next move.',
     'grief': 'A gentle place to heal.',
     'new_beginnings': 'Support for your fresh start.',
-    'caregivers': 'Care for the ones who care.',
+    'caregivers': 'Support for those caring for family.',
     'personal_growth': 'Discover yourself and build confidence.',
     'love': 'Budget, save, and build financial confidence.',
   };
@@ -388,8 +388,8 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         Expanded(child: Padding(
           padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(community.name, maxLines: community.id == 'love' ? 2 : 1, overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.playfairDisplay(fontSize: community.id == 'love' ? 14 : 16, height: 1.1,
+            Text(community.name, maxLines: (community.id == 'love' || community.id == 'caregivers') ? 2 : 1, overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.playfairDisplay(fontSize: (community.id == 'love' || community.id == 'caregivers') ? 14 : 16, height: 1.1,
                 fontWeight: FontWeight.w700, color: sage)),
             const SizedBox(height: 5),
             Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -526,7 +526,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                                 .map((community) =>
                                     CommunityHubService.communitySlug(
                                         community.name))
-                                .toSet(),
+                                .toSet()..add('caregivers'),
                           );
                           if (!dialogContext.mounted) return;
                           Navigator.pop(dialogContext);
@@ -1352,7 +1352,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
       ...builtIns.map((base) {
         final override = overrides[base.id];
         if (override == null) return base;
-        return VillageCommunity(base.id, override.text('name', base.name), override.text('description', base.description), override.text('category', base.category), override.text('imageUrl', base.imageUrl));
+        return VillageCommunity(base.id, base.id == 'caregivers' ? base.name : override.text('name', base.name), base.id == 'caregivers' ? base.description : override.text('description', base.description), override.text('category', base.category), override.text('imageUrl', base.imageUrl));
       }),
       ...custom,
     ];
@@ -1361,7 +1361,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   List<VillageCommunity> _filter(List<VillageCommunity> items) {
     final filtered = query.isEmpty
         ? [...items]
-        : items.where((c) => '${c.name} ${c.category} ${c.description}'.toLowerCase().contains(query)).toList();
+        : items.where((c) => '${c.name} ${c.category} ${c.description} ${c.id == 'caregivers' ? 'caregiver caregivers caregiving' : ''}'.toLowerCase().contains(query)).toList();
     return filtered;
   }
 
@@ -1406,7 +1406,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Align(alignment: Alignment.topRight, child: InkWell(onTap: () => _toggleJoin(community), child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)), child: Text(isJoined ? 'Joined' : 'Join', style: const TextStyle(color: sage, fontSize: 9, fontWeight: FontWeight.w800))))),
               const Spacer(),
-              Text(community.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.playfairDisplay(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(community.name, maxLines: community.id == 'caregivers' ? 2 : 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.playfairDisplay(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(community.description, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 9, height: 1.15)),
               const SizedBox(height: 4),

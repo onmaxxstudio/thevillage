@@ -34,7 +34,7 @@ class _CommunityHubFeatureAdminScreenState
     'career': 'Career & Purpose',
     'grief': 'Grief & Healing',
     'new_beginnings': 'New Beginnings',
-    'caregivers': 'Caregivers',
+    'caregivers': 'Caring for Loved Ones',
   };
 
   bool loading = true;

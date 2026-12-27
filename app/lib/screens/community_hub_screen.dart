@@ -183,8 +183,8 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
     ),
     _CommunityInfo(
       id: 'caregivers',
-      name: 'Caregivers',
-      description: 'Care, resources, and understanding for those who give care.',
+      name: 'Caring for Loved Ones',
+      description: 'A supportive space for those caring for aging parents, ill family members or loved ones with additional needs. Because the people who care for others need care, too.',
       icon: Icons.health_and_safety_outlined,
       color: Color(0xFFE3EAD7),
       memberLabel: 'Open community',
