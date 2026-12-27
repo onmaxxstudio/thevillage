@@ -306,10 +306,12 @@ void main() {
     expect(tester.getSize(pages).height, lessThan(170));
     expect(tester.getTopLeft(find.text('Real conversations')).dy, lessThan(220));
     final gesture = await tester.startGesture(tester.getCenter(pages));
-    await tester.pump(const Duration(seconds: 16));
+    await tester.pump(const Duration(seconds: 9));
     expect(page(), 0);
     await gesture.cancel();
-    await tester.pump(const Duration(seconds: 15));
+    await tester.pump(const Duration(seconds: 7));
+    expect(page(), 0);
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(page(), 1);
     await tester.drag(pages, const Offset(-340, 0));

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/village_starters.dart';
 
-/// A compact, swipeable row of prompts, with a fresh 15-second dwell after
+/// A compact, swipeable row of prompts, with a fresh 8-second dwell after
 /// each manual interaction. The rest of the Village feed remains scrollable.
 class VillageStarterCarousel extends StatefulWidget {
   const VillageStarterCarousel({
@@ -80,7 +80,7 @@ class _VillageStarterCarouselState extends State<VillageStarterCarousel>
     if (!mounted || !widget.active || !widget.enabled || !_foreground ||
         !_routeActive || widget.starters.length < 2 || _opening ||
         _hovered || _focused || _dragging || _pointers.isNotEmpty) return;
-    _timer = Timer(const Duration(seconds: 15), () {
+    _timer = Timer(const Duration(seconds: 8), () {
       if (!mounted || !_pages.hasClients) return;
       if (_index == widget.starters.length - 1) {
         _pages.jumpToPage(0);
