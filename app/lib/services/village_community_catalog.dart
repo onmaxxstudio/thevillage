@@ -37,7 +37,7 @@ const villageCommunities = <VillageCommunity>[
 
 /// Short, community-specific messages for the featured carousel.
 const communityCarouselTaglines = <String, String>{
-  'men': 'BROTHERHOOD. REAL TALK.',
+  'men': 'HONEST TALK. REAL SUPPORT.',
   'women': 'SISTERHOOD IN EVERY SEASON',
   'relationships': 'LOVE WITH INTENTION',
   'moms': 'MOTHERHOOD, NOT ALONE',
