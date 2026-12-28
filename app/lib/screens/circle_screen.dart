@@ -2696,12 +2696,19 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
             Positioned(
               left: 4,
               top: 4,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: gold),
-                child: _isTestCircle
-                    ? CircleAvatar(radius: 54, backgroundImage: NetworkImage(photoUrl))
-                    : VillageAvatar(uid: FirebaseAuth.instance.currentUser?.uid, radius: 54),
+              child: Material(
+                color: gold,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  onTap: _openAvatarBuilder,
+                  customBorder: const CircleBorder(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: _isTestCircle
+                        ? CircleAvatar(radius: 54, backgroundImage: NetworkImage(photoUrl))
+                        : VillageAvatar(uid: FirebaseAuth.instance.currentUser?.uid, radius: 54),
+                  ),
+                ),
               ),
             ),
             Positioned(
