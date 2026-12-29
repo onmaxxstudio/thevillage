@@ -94,28 +94,64 @@ void main() {
     });
   }
 
-  for (final width in [320.0, 390.0, 768.0]) {
-    testWidgets('Six Village tabs fit and navigate at $width', (tester) async {
+  for (final width in [320.0, 390.0, 430.0, 768.0]) {
+    testWidgets('Six expanding Village tabs fit and navigate at $width', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 800);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
       int selected = 3;
-      await tester.pumpWidget(MaterialApp(home: Scaffold(
-        bottomNavigationBar: VillageSocialNavigation(selectedIndex: 3, onSelect: (value) => selected = value),
+      await tester.pumpWidget(MaterialApp(home: StatefulBuilder(
+        builder: (context, setState) => Scaffold(
+          bottomNavigationBar: VillageSocialNavigation(
+            selectedIndex: selected,
+            onSelect: (value) => setState(() => selected = value),
+          ),
+        ),
       )));
       for (final destination in villageSocialDestinations) {
         final tab = find.byKey(ValueKey('social-tab-${destination.$1}'));
         expect(tab, findsOneWidget);
-        final rect = tester.getRect(tab);
-        expect(rect.left, greaterThanOrEqualTo(0));
-        expect(rect.right, lessThanOrEqualTo(width));
         await tester.tap(tab);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        expect(tester.takeException(), isNull);
+        await tester.pumpAndSettle();
         expect(selected, destination.$1);
+        expect(find.text(destination.$4), findsOneWidget);
+        expect(tester.getSize(find.byType(VillageSocialNavigation)).height, lessThanOrEqualTo(55));
+        for (final other in villageSocialDestinations) {
+          final otherTab = find.byKey(ValueKey('social-tab-${other.$1}'));
+          final bounds = tester.getRect(otherTab);
+          expect(bounds.left, greaterThanOrEqualTo(0));
+          expect(bounds.right, lessThanOrEqualTo(width + .01));
+          expect(bounds.width, greaterThanOrEqualTo(43.99));
+          expect(bounds.height, 54);
+          if (other.$1 != destination.$1) {
+            expect(find.text(other.$4), findsNothing);
+          }
+        }
+        expect(tester.takeException(), isNull);
       }
-      expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Expanding Village navigation fits larger accessibility text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 740);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(MaterialApp(home: MediaQuery(
+      data: const MediaQueryData(size: Size(320, 740), textScaler: TextScaler.linear(1.8)),
+      child: Scaffold(
+        bottomNavigationBar: VillageSocialNavigation(selectedIndex: 6, onSelect: (_) {}),
+      ),
+    )));
+    expect(find.text('Plan My Week'), findsOneWidget);
+    expect(find.byType(Tooltip), findsNWidgets(6));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Am I Wrong and anonymous sharing are available in the social composer', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
