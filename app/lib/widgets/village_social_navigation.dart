@@ -15,80 +15,147 @@ class VillageSocialNavigation extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelect;
 
+  static const _green = Color(0xFF23482D);
+  static const _mutedSage = Color(0xFF717C6C);
+  static const _cream = Color(0xFFFFFAF1);
+  static const _barHeight = 54.0;
+
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF174B28);
-    const ink = Color(0xFF172019);
-    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final activeIndex = selectedIndex == 2 ? 3 : selectedIndex;
+    final active = villageSocialDestinations.firstWhere(
+      (destination) => destination.$1 == activeIndex,
+      orElse: () => villageSocialDestinations.first,
+    );
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
     return Material(
-      color: const Color(0xFFFFFAF1),
+      color: _cream,
       child: DecoratedBox(
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE3D8C9)))),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Color(0xFFE3D8C9))),
+        ),
         child: SafeArea(
           top: false,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final destination in villageSocialDestinations)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: selectedIndex == destination.$1 || (selectedIndex == 2 && destination.$1 == 3),
-                    label: destination.$4,
-                    excludeSemantics: true,
-                    child: InkWell(
-                      key: ValueKey('social-tab-${destination.$1}'),
-                      onTap: () => onSelect(destination.$1),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(2, 8, 2, 4),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              selectedIndex == destination.$1 || (selectedIndex == 2 && destination.$1 == 3) ? destination.$3 : destination.$2,
-                              color: selectedIndex == destination.$1 || (selectedIndex == 2 && destination.$1 == 3) ? green : ink,
-                              size: 26,
-                            ),
-                            const SizedBox(height: 3),
-                            if (largeText)
-                              Text(destination.$4, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, height: 1.12))
-                            else
-                              SizedBox(
-                                height: 25,
-                                child: Align(
-                                  alignment: Alignment.topCenter,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      destination.$1 == 5 ? 'Growth\nStudio' : destination.$1 == 6 && MediaQuery.sizeOf(context).width < 385 ? 'Plan My\nWeek' : destination.$4,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        height: 1.1,
-                                        fontWeight: selectedIndex == destination.$1 || (selectedIndex == 2 && destination.$1 == 3) ? FontWeight.w700 : FontWeight.w500,
-                                        color: selectedIndex == destination.$1 || (selectedIndex == 2 && destination.$1 == 3) ? green : ink,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            const SizedBox(height: 2),
-                            Container(
-                              height: 3,
-                              width: double.infinity,
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              decoration: BoxDecoration(
-                                color: selectedIndex == destination.$1 || (selectedIndex == 2 && destination.$1 == 3) ? green : Colors.transparent,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
-                          ],
-                        ),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: LayoutBuilder(builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final compact = width < 350;
+                final labelStyle = TextStyle(
+                  color: Colors.white,
+                  fontSize: compact ? 11 : 12,
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
+                );
+                final painter = TextPainter(
+                  text: TextSpan(text: active.$4, style: labelStyle),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                  maxLines: 1,
+                )..layout();
+                // Preserve at least 44 logical pixels per inactive tab when
+                // possible, and fit the selected label into the remaining width.
+                final maxActiveWidth = (width - 5 * 44).clamp(width / 6, width).toDouble();
+                final activeWidth = (painter.width + (compact ? 36 : 48))
+                    .clamp(width / 6, maxActiveWidth).toDouble();
+                painter.dispose();
+                final inactiveWidth = (width - activeWidth) / 5;
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (final destination in villageSocialDestinations)
+                      _tab(
+                        destination: destination,
+                        selected: destination.$1 == active.$1,
+                        width: destination.$1 == active.$1 ? activeWidth : inactiveWidth,
+                        duration: duration,
+                        labelStyle: labelStyle,
+                        compact: compact,
                       ),
-                    ),
-                  ),
+                  ],
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tab({
+    required (int, IconData, IconData, String) destination,
+    required bool selected,
+    required double width,
+    required Duration duration,
+    required TextStyle labelStyle,
+    required bool compact,
+  }) {
+    void select() => onSelect(destination.$1);
+    return AnimatedContainer(
+      width: width,
+      height: _barHeight,
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: destination.$4,
+        onTap: select,
+        excludeSemantics: true,
+        child: Tooltip(
+          message: destination.$4,
+          excludeFromSemantics: true,
+          child: InkWell(
+            key: ValueKey('social-tab-${destination.$1}'),
+            onTap: select,
+            borderRadius: BorderRadius.circular(28),
+            child: Center(
+              child: AnimatedContainer(
+                key: ValueKey('social-pill-${destination.$1}'),
+                duration: duration,
+                decoration: BoxDecoration(
+                  color: selected ? _green : Colors.transparent,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-            ],
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                height: 40,
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 6),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final showLabel = selected && constraints.maxWidth >= 52;
+                  final icon = Icon(
+                    selected ? destination.$3 : destination.$2,
+                    color: selected ? Colors.white : _mutedSage,
+                    size: compact ? 20 : 22,
+                  );
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      icon,
+                      if (showLabel) ...[
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              destination.$4,
+                              style: labelStyle,
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                }),
+              ),
+            ),
           ),
         ),
       ),
