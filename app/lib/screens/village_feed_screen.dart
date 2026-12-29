@@ -1026,7 +1026,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: selected ? Colors.white : ink,
-              fontSize: 12.5,
+              fontSize: VillageFeedTypography.control,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1059,8 +1059,11 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                       const Icon(Icons.local_fire_department_rounded, color: Color(0xFFE87529), size: 16),
                       const SizedBox(width: 2),
                     ],
-                    Flexible(child: Text(tab, textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: compact ? 12 : 12.5, fontWeight: tab == sort ? FontWeight.w800 : FontWeight.w500, color: ink))),
+                    Flexible(child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(tab, textAlign: TextAlign.center, maxLines: 1, softWrap: false,
+                        style: TextStyle(fontSize: VillageFeedTypography.control, fontWeight: tab == sort ? FontWeight.w800 : FontWeight.w500, color: ink)),
+                    )),
                   ]),
                 ),
                 Container(height: compact ? 2.5 : 3, decoration: BoxDecoration(color: tab == sort ? const Color(0xFF124723) : line.withValues(alpha: .55), borderRadius: BorderRadius.circular(3))),
@@ -1094,8 +1097,8 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(label, softWrap: false, textAlign: TextAlign.center,
-                style: TextStyle(color: selected ? Colors.white : ink, fontSize: compact ? 11 : 12,
-                  height: 1.05, fontWeight: FontWeight.w600)),
+                style: TextStyle(color: selected ? Colors.white : ink, fontSize: compact ? VillageFeedTypography.metadata : VillageFeedTypography.control,
+                  height: 1.15, fontWeight: FontWeight.w600)),
             ),
           ),
         ),
@@ -1145,7 +1148,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text('Filters', style: TextStyle(fontSize: compact ? 11 : 13, fontWeight: FontWeight.w600)),
+          Text('Filters', style: TextStyle(fontSize: compact ? VillageFeedTypography.metadata : VillageFeedTypography.control, fontWeight: FontWeight.w600)),
           Icon(Icons.keyboard_arrow_down, size: compact ? 15 : 20),
         ]),
       ),
@@ -1235,7 +1238,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                   Text('The Village', textAlign: TextAlign.center,
                     style: GoogleFonts.playfairDisplay(color: const Color(0xFF124723), fontSize: 35, fontWeight: FontWeight.w700)),
                   const Text('Real people. Real life. Real conversations.', textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: ink)),
+                    style: TextStyle(fontSize: VillageFeedTypography.author, color: ink)),
                 ],
                 SizedBox(height: compact ? 8 : 12),
                 FilledButton(
@@ -1251,11 +1254,11 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(Icons.edit_note_rounded, size: compact ? 24 : 22), const SizedBox(width: 7),
                       Flexible(child: Text('Share with the Village', textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: compact ? 16 : 17))),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: VillageFeedTypography.headline))),
                     ]),
                     const SizedBox(height: 2),
                     Text('Ask, vent, share or get advice — anonymously or with your name.', textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: compact ? 10 : 10.5, height: 1.12)),
+                      style: TextStyle(fontSize: VillageFeedTypography.metadata, height: 1.2)),
                   ]),
                 ),
                 SizedBox(height: compact ? 7 : 9),
@@ -1455,7 +1458,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                   _replyAuthor(reply),
                   style: const TextStyle(
                     color: sage,
-                    fontSize: 11,
+                    fontSize: VillageFeedTypography.author,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1468,7 +1471,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 const SizedBox(height: 3),
                 Text(
                   _timeLabel(reply.createdAt),
-                  style: const TextStyle(fontSize: 10, color: Color(0xFF687067)),
+                  style: const TextStyle(fontSize: VillageFeedTypography.metadata, color: Color(0xFF687067)),
                 ),
               ],
             ),
@@ -1497,7 +1500,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 '${reply.supportCount}',
                 style: const TextStyle(
                   color: sage,
-                  fontSize: 10.5,
+                  fontSize: VillageFeedTypography.metadata,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -1552,7 +1555,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
       minimumSize: const Size(40, 38),
       padding: const EdgeInsets.symmetric(horizontal: 7),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+      textStyle: const TextStyle(fontSize: VillageFeedTypography.control, fontWeight: FontWeight.w500),
     );
     return Container(
       padding: EdgeInsets.fromLTRB(compact ? 10 : 13, 8, compact ? 8 : 13, 3),
@@ -1576,11 +1579,11 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                   onTap: AnonymousIdentityService.isAlias(post.author) ? () => _openAnonymousActivity(post.author) : null,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_postAuthor(post), maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: ink, fontSize: 12.5, height: 1.15, fontWeight: FontWeight.w800)),
+                      style: const TextStyle(color: ink, fontSize: VillageFeedTypography.author, height: 1.2, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text('${post.communityName ?? 'The Village'} • ${_timeLabel(post.createdAt)}',
                       maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Color(0xFF4C564D), fontSize: 10.5, height: 1.15)),
+                      style: const TextStyle(color: Color(0xFF4C564D), fontSize: VillageFeedTypography.metadata, height: 1.2)),
                   ]),
                 ),
               ),
@@ -1728,13 +1731,13 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                   post.communityName! + ' Community',
                   style: const TextStyle(
                     color: sage,
-                    fontSize: 12.5,
+                    fontSize: VillageFeedTypography.author,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const Text(
                   'Community conversation',
-                  style: TextStyle(fontSize: 10.5, color: Color(0xFF647166)),
+                  style: TextStyle(fontSize: VillageFeedTypography.metadata, color: Color(0xFF647166)),
                 ),
               ],
             ),
@@ -1755,7 +1758,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: compact ? 10 : 10.5, height: 1.1, fontWeight: FontWeight.w700),
+        style: TextStyle(fontSize: VillageFeedTypography.metadata, height: 1.15, fontWeight: FontWeight.w700),
       ),
     );
   }

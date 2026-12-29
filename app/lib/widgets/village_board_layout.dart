@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+/// Consistent readable sizes for Village feed content and controls.
+abstract final class VillageFeedTypography {
+  static const double headline = 17;
+  static const double body = 15;
+  static const double author = 14;
+  static const double control = 13;
+  static const double metadata = 12;
+}
+
 /// Keeps the Village search and filters outside the conversation scroll view.
 /// On very short viewports the header can scroll independently, leaving room
 /// for the board even with the keyboard open or larger accessibility text.
@@ -107,7 +116,9 @@ class _VillageReplyTextState extends State<VillageReplyText> {
       final painter = TextPainter(
         text: TextSpan(
           text: widget.text,
-          style: DefaultTextStyle.of(context).style,
+          style: DefaultTextStyle.of(context).style.merge(const TextStyle(
+            fontSize: VillageFeedTypography.body, height: 1.35,
+          )),
         ),
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
@@ -122,6 +133,7 @@ class _VillageReplyTextState extends State<VillageReplyText> {
         children: [
           Text(
             widget.text,
+            style: const TextStyle(fontSize: VillageFeedTypography.body, height: 1.35),
             maxLines: _expanded ? null : _previewLines,
             overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
           ),
@@ -321,7 +333,7 @@ class VillageConversationTypeBar extends StatelessWidget {
                             if (enlarged)
                               Text(type.$1, textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: compact ? 11 : 11.5,
+                                  fontSize: compact ? 12 : VillageFeedTypography.control,
                                   height: 1.1,
                                   fontWeight: FontWeight.w700,
                                   color: selectedType == type.$1 ? Colors.white : ink,
@@ -336,7 +348,7 @@ class VillageConversationTypeBar extends StatelessWidget {
                                     textAlign: TextAlign.center,
                                     softWrap: false,
                                     style: TextStyle(
-                                      fontSize: compact ? 11 : 11.5,
+                                      fontSize: compact ? 12 : VillageFeedTypography.control,
                                       height: 1.1,
                                       fontWeight: FontWeight.w700,
                                       color: selectedType == type.$1 ? Colors.white : ink,
@@ -481,11 +493,11 @@ class VillageFeedMasthead extends StatelessWidget {
           child: Transform.flip(flipX: true, child: SvgPicture.asset('assets/images/village_olive_sprig.svg', width: 49, height: 39)))),
       Column(mainAxisSize: MainAxisSize.min, children: [
         Text('The Village', textAlign: TextAlign.center,
-          style: TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: constraints.maxWidth < 350 ? 29 : 32,
+          style: TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: constraints.maxWidth < 350 ? 32 : 35,
             height: 1.07, color: const Color(0xFF124723), fontWeight: FontWeight.w700)),
         const SizedBox(height: 3),
         const Text('Real people. Real life. Real conversations.', textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, height: 1.12, color: Color(0xFF172019))),
+          style: TextStyle(fontSize: VillageFeedTypography.control, height: 1.2, color: Color(0xFF172019))),
       ]),
     ]);
   });
@@ -542,11 +554,11 @@ class VillagePostPreviewText extends StatelessWidget {
     final title = split ? pieces.first : text;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, maxLines: split ? 3 : 7, overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 14.5, height: 1.22, fontWeight: FontWeight.w700, letterSpacing: -.15, color: Color(0xFF172019))),
+        style: const TextStyle(fontSize: VillageFeedTypography.headline, height: 1.25, fontWeight: FontWeight.w700, letterSpacing: -.15, color: Color(0xFF172019))),
       if (split) ...[
         const SizedBox(height: 3),
         Text(pieces.skip(1).join('\n'), maxLines: 4, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12.5, height: 1.28, color: Color(0xFF172019))),
+          style: const TextStyle(fontSize: VillageFeedTypography.body, height: 1.35, color: Color(0xFF172019))),
       ],
     ]);
   }

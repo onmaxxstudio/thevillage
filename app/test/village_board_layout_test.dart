@@ -201,6 +201,7 @@ void main() {
       final first = find.byKey(const ValueKey('village-type-Am I Wrong?'));
       final second = find.byKey(const ValueKey('village-type-Dear Diary'));
       expect(tester.getSize(first).height, 62);
+      expect(tester.widget<Text>(find.text('Am I\nWrong?')).style?.fontSize, 12);
       expect(tester.getSize(second).height, 62);
       final fifth = find.byKey(const ValueKey('village-type-Celebrate with Me'));
       expect(tester.getRect(fifth).right, lessThanOrEqualTo(width + .01));
@@ -226,8 +227,38 @@ void main() {
     final body = tester.widget<Text>(find.text('A personal story and more detail.'));
     expect(headline.style?.fontWeight, FontWeight.w700);
     expect(body.style?.fontWeight, isNull);
+    expect(headline.style?.fontSize, 17);
+    expect(body.style?.fontSize, 15);
     expect(tester.takeException(), isNull);
   });
+
+  for (final width in [320.0, 390.0, 768.0]) {
+    testWidgets('Readable Village feed text fits at $width', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 740);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: const [
+              VillageFeedMasthead(),
+              VillagePostPreviewText(text: 'How do you make time for yourself?\n\nA real conversation about boundaries and taking care of yourself.'),
+              VillageReplyText(text: 'Remember that you deserve to rest too.'),
+            ],
+          ),
+        ),
+      )));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(find.text('Real people. Real life. Real conversations.')).style?.fontSize, 13);
+      expect(tester.widget<Text>(find.text('How do you make time for yourself?')).style?.fontSize, 17);
+      expect(tester.widget<Text>(find.text('A real conversation about boundaries and taking care of yourself.')).style?.fontSize, 15);
+      expect(tester.widget<Text>(find.text('Remember that you deserve to rest too.')).style?.fontSize, 15);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('compact board reserves more than half of its height for conversations', (tester) async {
     tester.view.devicePixelRatio = 1;
