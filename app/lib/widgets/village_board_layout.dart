@@ -259,6 +259,18 @@ class VillageConversationTypeBar extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final bool compact;
 
+  String _twoLineLabel(String label) => switch (label) {
+    'Am I Wrong?' => 'Am I\nWrong?',
+    'Dear Diary' => 'Dear\nDiary',
+    'Ask for Advice' => 'Ask for\nAdvice',
+    'Just Venting' => 'Just\nVenting',
+    'Celebrate with Me' => 'Celebrate\nwith Me',
+    'Everyday Life' => 'Everyday\nLife',
+    'I Need Support' => 'I Need\nSupport',
+    'Let’s Discuss' => 'Let’s\nDiscuss',
+    _ => label,
+  };
+
   @override
   Widget build(BuildContext context) {
     const green = Color(0xFF355C3B);
@@ -302,13 +314,32 @@ class VillageConversationTypeBar extends StatelessWidget {
                             Icon(type.$2, size: compact ? 20 : 27,
                               color: selectedType == type.$1 ? Colors.white : green),
                             SizedBox(height: compact ? 2 : 4),
-                            Text(type.$1, textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: compact ? 10.5 : 11.5,
-                                height: 1.1,
-                                fontWeight: FontWeight.w700,
-                                color: selectedType == type.$1 ? Colors.white : ink,
-                              )),
+                            if (enlarged)
+                              Text(type.$1, textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: compact ? 10.5 : 11.5,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w700,
+                                  color: selectedType == type.$1 ? Colors.white : ink,
+                                ))
+                            else
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    _twoLineLabel(type.$1),
+                                    semanticsLabel: type.$1,
+                                    textAlign: TextAlign.center,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontSize: compact ? 10.5 : 11.5,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w700,
+                                      color: selectedType == type.$1 ? Colors.white : ink,
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
