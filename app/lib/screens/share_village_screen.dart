@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/village_conversation_types.dart';
 import '../navigation/village_navigation_scope.dart';
 import '../services/village_post_service.dart';
+import '../widgets/village_board_layout.dart';
 
 /// A lightweight social composer. Existing public-post and anonymous-owner
 /// transactions remain the sole publishing path.
@@ -134,20 +135,24 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
           builder: (sheetContext) => SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(alignment: Alignment.centerRight, child: IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close))),
-                  const CircleAvatar(radius: 35, backgroundColor: beige, child: Icon(Icons.visibility_off_outlined, color: green, size: 36)),
-                  const SizedBox(height: 12),
-                  const Text('Post Anonymously?', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 24)),
-                  const SizedBox(height: 8),
-                  const Text('Share freely while keeping the community safe and respectful.', textAlign: TextAlign.center),
-                  const SizedBox(height: 16),
+                  Stack(alignment: Alignment.topCenter, children: [
+                    const VillageAnonymousMark(size: 65),
+                    Align(alignment: Alignment.topRight,
+                      child: IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close))),
+                  ]),
+                  const SizedBox(height: 7),
+                  const Text('Post Anonymously?', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 23)),
+                  const SizedBox(height: 4),
+                  const Text('Share freely while keeping the community safe and respectful.', textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, height: 1.25)),
+                  const SizedBox(height: 13),
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(color: beige, borderRadius: BorderRadius.circular(16)),
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,10 +163,10 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  FilledButton(onPressed: () => Navigator.pop(sheetContext, true), style: FilledButton.styleFrom(backgroundColor: green, padding: const EdgeInsets.all(15)), child: const Text('Yes, Post Anonymously')),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: () => Navigator.pop(sheetContext, true), style: FilledButton.styleFrom(backgroundColor: green, minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(vertical: 11), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17))), child: const Text('Yes, Post Anonymously')),
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(onPressed: () => Navigator.pop(sheetContext, false), icon: const Icon(Icons.person_outline), label: const Text('Post with My Name')),
+                  OutlinedButton.icon(onPressed: () => Navigator.pop(sheetContext, false), icon: const Icon(Icons.person_outline), label: const Text('Post with My Name'), style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42), foregroundColor: green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)))),
                 ],
               ),
             ),
@@ -197,9 +202,12 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
     backgroundColor: cream,
     appBar: AppBar(
       backgroundColor: cream,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      toolbarHeight: 50,
       centerTitle: true,
       leading: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: busy ? null : () => _back()),
-      title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Share with the Village', style: TextStyle(fontWeight: FontWeight.w800))),
+      title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Share with the Village', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
       actions: [
         PopupMenuButton<String>(
           tooltip: 'Draft options',
@@ -218,30 +226,34 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+            padding: const EdgeInsets.fromLTRB(13, 7, 13, 16),
             children: [
-              const Text('What’s happening in your life?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22)),
-              const Text('Share a story, ask a question, vent or get advice. Your village is here to listen.'),
-              const SizedBox(height: 12),
+              const Text('What’s happening in your life?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const Text('Share a story, ask a question, vent or get advice. Your village is here to listen.', style: TextStyle(fontSize: 13, height: 1.25)),
+              const SizedBox(height: 9),
               TextField(
                 enabled: !busy,
                 controller: controller,
-                minLines: 4,
-                maxLines: 9,
+                minLines: 3,
+                maxLines: 7,
+                style: const TextStyle(fontSize: 14, height: 1.25),
                 maxLength: 1500,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(hintText: 'Share what’s on your mind…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(17), borderSide: const BorderSide(color: line))),
+                decoration: InputDecoration(hintText: 'Share what’s on your mind…',
+                  isDense: true, contentPadding: const EdgeInsets.all(11),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: line)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: line))),
               ),
               const SizedBox(height: 8),
-              const Text('Choose a conversation type', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              const SizedBox(height: 10),
+              const Text('Choose a conversation type', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 7),
               LayoutBuilder(builder: (context, constraints) => Wrap(
-                spacing: 8,
-                runSpacing: 7,
+                spacing: 6,
+                runSpacing: 5,
                 children: [
-                  for (final type in villageConversationTypes)
+                  for (final type in [for (final index in [0, 1, 2, 6, 5, 3, 4, 7]) villageConversationTypes[index]])
                     SizedBox(
-                      width: (constraints.maxWidth - 8) / 2,
+                      width: (constraints.maxWidth - 6) / 2,
                       child: Semantics(
                         selected: selectedType == type.$1,
                         child: Material(
@@ -251,11 +263,11 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
                             borderRadius: BorderRadius.circular(23),
                             onTap: busy ? null : () => setState(() => selectedType = type.$1),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                               child: Row(children: [
-                                Icon(type.$2, color: selectedType == type.$1 ? Colors.white : green, size: 22),
-                                const SizedBox(width: 7),
-                                Expanded(child: Text(type.$1, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: selectedType == type.$1 ? Colors.white : Colors.black87))),
+                                Icon(type.$2, color: selectedType == type.$1 ? Colors.white : green, size: 20),
+                                const SizedBox(width: 5),
+                                Expanded(child: Text(type.$1, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: selectedType == type.$1 ? Colors.white : Colors.black87))),
                               ]),
                             ),
                           ),
@@ -264,30 +276,38 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
                     ),
                 ],
               )),
-              const SizedBox(height: 18),
-              const Text('Share in', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              DropdownButtonFormField<String>(
-                initialValue: communityId ?? '',
-                isExpanded: true,
-                decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.circular(14))),
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('The Village')),
-                  for (final community in villagePublicDestinations.entries)
-                    DropdownMenuItem(value: community.key, child: Text(community.value)),
-                ],
-                onChanged: busy ? null : (value) => setState(() => communityId = value == '' ? null : value),
-              ),
-              const Text('Visible to signed-in Village members.', style: TextStyle(fontSize: 12)),
-              const SizedBox(height: 18),
-              const Text('What do you need from your village today?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              const Text('Select all that apply (optional).'),
+              const SizedBox(height: 11),
+              Row(children: [
+                const Text('Share in', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                const SizedBox(width: 12),
+                Expanded(child: DropdownButtonFormField<String>(
+                  key: ValueKey(communityId),
+                  initialValue: communityId ?? '',
+                  isExpanded: true,
+                  style: const TextStyle(fontSize: 12, color: Colors.black87),
+                  decoration: InputDecoration(isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: line))),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('The Village')),
+                    for (final community in villagePublicDestinations.entries)
+                      DropdownMenuItem(value: community.key, child: Text(community.value)),
+                  ],
+                  onChanged: busy ? null : (value) => setState(() => communityId = value == '' ? null : value),
+                )),
+              ]),
+              const SizedBox(height: 3),
+              const Text('Visible to signed-in Village members.', style: TextStyle(fontSize: 10.5)),
+              const SizedBox(height: 10),
+              const Text('What do you need from your village today?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+              const Text('Select all that apply (optional).', style: TextStyle(fontSize: 12)),
               for (final response in villageResponsePreferences)
                 CheckboxListTile(
                   dense: true,
+                  visualDensity: const VisualDensity(horizontal: -3, vertical: -4),
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: EdgeInsets.zero,
                   activeColor: green,
-                  title: Text(response.$1),
+                  title: Text(response.$1, style: const TextStyle(fontSize: 12.5)),
                   value: responses.contains(response.$2),
                   onChanged: busy ? null : (value) => setState(() {
                     if (value == true) {
@@ -305,16 +325,16 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
               const Divider(color: line),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
-                secondary: const CircleAvatar(backgroundColor: beige, child: Icon(Icons.visibility_off_outlined, color: green)),
-                title: const Text('Post anonymously', style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('Your username won’t be shown.'),
+                secondary: const VillageAnonymousMark(size: 38),
+                title: const Text('Post anonymously', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                subtitle: const Text('Your username won’t be shown.', style: TextStyle(fontSize: 12)),
                 value: anonymous,
                 onChanged: busy ? null : (value) => setState(() => anonymous = value),
               ),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: busy ? null : _share,
-                style: FilledButton.styleFrom(backgroundColor: green, padding: const EdgeInsets.symmetric(vertical: 17), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                style: FilledButton.styleFrom(backgroundColor: green, padding: const EdgeInsets.symmetric(vertical: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
                 child: Text(busy ? 'Sharing…' : 'Share with the Village', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
               ),
             ],
@@ -334,7 +354,7 @@ class _PrivacyPoint extends StatelessWidget {
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Icon(Icons.check_rounded, color: _ShareVillageScreenState.green, size: 20),
       const SizedBox(width: 8),
-      Expanded(child: Text(text)),
+      Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, height: 1.2))),
     ]),
   );
 }

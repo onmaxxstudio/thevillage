@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// Keeps the Village search and filters outside the conversation scroll view.
 /// On very short viewports the header can scroll independently, leaving room
@@ -46,7 +47,7 @@ class VillageBoardLayout extends StatelessWidget {
           child: SingleChildScrollView(
             key: const ValueKey('village-board-header'),
             primary: false,
-            padding: compact ? const EdgeInsets.fromLTRB(12, 2, 12, 0) : const EdgeInsets.fromLTRB(18, 8, 18, 0),
+            padding: compact ? const EdgeInsets.fromLTRB(10, 1, 10, 0) : const EdgeInsets.fromLTRB(18, 8, 18, 0),
             child: header,
           ),
         ),
@@ -56,7 +57,7 @@ class VillageBoardLayout extends StatelessWidget {
             child: ListView.builder(
               key: const ValueKey('village-board-conversations'),
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: compact ? const EdgeInsets.fromLTRB(12, 0, 12, 24) : const EdgeInsets.fromLTRB(18, 0, 18, 30),
+              padding: compact ? const EdgeInsets.fromLTRB(10, 4, 10, 24) : const EdgeInsets.fromLTRB(18, 0, 18, 30),
               itemCount: itemCount,
               itemBuilder: itemBuilder,
             ),
@@ -277,16 +278,19 @@ class VillageConversationTypeBar extends StatelessWidget {
     const ink = Color(0xFF172019);
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final enlarged = scale > 1.1;
-    final width = (compact ? 64.0 : 78.0) * (enlarged ? scale : 1);
-    final height = (compact ? 57.0 : 79.0) + (scale > 1 ? (scale - 1) * 32 : 0);
-    return SingleChildScrollView(
+    final regularWidth = 78.0 * (enlarged ? scale : 1);
+    final height = (compact ? 62.0 : 79.0) + (scale > 1 ? (scale - 1) * 32 : 0);
+    return LayoutBuilder(builder: (context, constraints) {
+      final gap = compact ? 4.0 : 6.0;
+      final width = compact && !enlarged ? (constraints.maxWidth - gap * 4) / 5 : regularWidth;
+      return SingleChildScrollView(
       key: const ValueKey('village-conversation-types'),
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
           for (final type in types)
             Padding(
-              padding: EdgeInsets.only(right: compact ? 5 : 6),
+              padding: EdgeInsets.only(right: gap),
               child: SizedBox(
                 key: ValueKey('village-type-${type.$1}'),
                 width: width,
@@ -296,7 +300,7 @@ class VillageConversationTypeBar extends StatelessWidget {
                   button: true,
                   child: Material(
                     color: selectedType == type.$1
-                        ? green
+                        ? const Color(0xFF124723)
                         : const Color(0xFFF2E9D8),
                     borderRadius: BorderRadius.circular(compact ? 10 : 14),
                     child: InkWell(
@@ -311,13 +315,13 @@ class VillageConversationTypeBar extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(type.$2, size: compact ? 20 : 27,
+                            Icon(type.$2, size: compact ? 23 : 27,
                               color: selectedType == type.$1 ? Colors.white : green),
                             SizedBox(height: compact ? 2 : 4),
                             if (enlarged)
                               Text(type.$1, textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: compact ? 10.5 : 11.5,
+                                  fontSize: compact ? 11 : 11.5,
                                   height: 1.1,
                                   fontWeight: FontWeight.w700,
                                   color: selectedType == type.$1 ? Colors.white : ink,
@@ -332,7 +336,7 @@ class VillageConversationTypeBar extends StatelessWidget {
                                     textAlign: TextAlign.center,
                                     softWrap: false,
                                     style: TextStyle(
-                                      fontSize: compact ? 10.5 : 11.5,
+                                      fontSize: compact ? 11 : 11.5,
                                       height: 1.1,
                                       fontWeight: FontWeight.w700,
                                       color: selectedType == type.$1 ? Colors.white : ink,
@@ -351,5 +355,157 @@ class VillageConversationTypeBar extends StatelessWidget {
         ],
       ),
     );
+    });
+  }
+}
+
+
+/// Compact branded lockup, with a leafy tree drawn at icon size.
+class VillageWordmark extends StatelessWidget {
+  const VillageWordmark({super.key});
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Semantics(
+      label: 'Ask the Village',
+      excludeSemantics: true,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const SizedBox(width: 43, height: 43, child: CustomPaint(painter: _VillageTreePainter())),
+        const SizedBox(width: 3),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text('Ask the', style: _wordStyle(13)),
+          Text('Village', style: _wordStyle(23)),
+        ]),
+      ]),
+    ),
+  );
+
+  static TextStyle _wordStyle(double size) => TextStyle(
+    color: const Color(0xFF124723), fontFamily: 'VillagePlusDisplay',
+    fontStyle: FontStyle.italic, fontWeight: FontWeight.w700, fontSize: size, height: 1,
+  );
+}
+
+class _VillageTreePainter extends CustomPainter {
+  const _VillageTreePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 48, size.height / 48);
+    final branch = Paint()..color = const Color(0xFF124723)
+      ..strokeCap = StrokeCap.round..style = PaintingStyle.stroke..strokeWidth = 1.7;
+    canvas.drawPath(Path()..moveTo(24, 45)..quadraticBezierTo(21, 31, 24, 17)
+      ..moveTo(24, 35)..quadraticBezierTo(16, 26, 10, 20)
+      ..moveTo(23, 29)..quadraticBezierTo(30, 22, 37, 15)
+      ..moveTo(24, 24)..lineTo(20, 10)..moveTo(24, 25)..lineTo(30, 9), branch);
+    final trunk = Paint()..color = const Color(0xFF124723);
+    canvas.drawPath(Path()..moveTo(19, 45)..quadraticBezierTo(23, 38, 22, 30)
+      ..lineTo(26, 30)..quadraticBezierTo(24, 39, 29, 45)..close(), trunk);
+    final leaf = Paint()..color = const Color(0xFF124723);
+    for (var row = 0; row < 6; row++) {
+      final y = 5.0 + row * 5.0;
+      final count = [3, 5, 7, 7, 6, 3][row];
+      for (var i = 0; i < count; i++) {
+        final x = 24.0 + (i - (count - 1) / 2) * 5.4;
+        canvas.save();
+        canvas.translate(x, y + (i.isEven ? 0 : 1.5));
+        canvas.rotate((x - 24) / 25 + (i.isEven ? -.25 : .25));
+        canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 3.6, height: 5.4), leaf);
+        canvas.restore();
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _VillageTreePainter oldDelegate) => false;
+}
+
+/// Keeps the page title separate from the brand, like the approved mockup.
+class VillageFeedMasthead extends StatelessWidget {
+  const VillageFeedMasthead({super.key});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final showLeaves = constraints.maxWidth >= 300 && scale <= 1.15;
+    return Stack(alignment: Alignment.center, children: [
+      if (showLeaves)
+        Positioned(left: -4, top: 0, child: Transform.rotate(angle: -.35,
+          child: SvgPicture.asset('assets/images/village_olive_sprig.svg', width: 49, height: 39))),
+      if (showLeaves)
+        Positioned(right: -4, top: 0, child: Transform.rotate(angle: .35,
+          child: Transform.flip(flipX: true, child: SvgPicture.asset('assets/images/village_olive_sprig.svg', width: 49, height: 39)))),
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('The Village', textAlign: TextAlign.center,
+          style: TextStyle(fontFamily: 'VillagePlusDisplay', fontSize: constraints.maxWidth < 350 ? 29 : 32,
+            height: 1.07, color: const Color(0xFF124723), fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        const Text('Real people. Real life. Real conversations.', textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, height: 1.12, color: Color(0xFF172019))),
+      ]),
+    ]);
+  });
+}
+
+/// Anonymous avatar mark used only for posts already identified as anonymous.
+class VillageAnonymousMark extends StatelessWidget {
+  const VillageAnonymousMark({super.key, this.size = 36});
+
+  final double size;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      height: size, width: size,
+      decoration: const BoxDecoration(color: Color(0xFFE8EBDD), shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: SizedBox(width: size * .72, height: size * .72,
+        child: const CustomPaint(painter: _AnonymousMarkPainter())),
+    ),
+  );
+}
+
+class _AnonymousMarkPainter extends CustomPainter {
+  const _AnonymousMarkPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 36, size.height / 36);
+    final green = Paint()..color = const Color(0xFF124723);
+    canvas.drawPath(Path()..moveTo(8, 17)..lineTo(11, 6)
+      ..quadraticBezierTo(12, 2, 18, 6)..quadraticBezierTo(24, 2, 25, 6)
+      ..lineTo(28, 17)..close(), green);
+    canvas.drawOval(const Rect.fromLTWH(2, 14, 32, 8), green);
+    final glasses = Paint()..color = const Color(0xFF124723)..style = PaintingStyle.stroke..strokeWidth = 2.8;
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(6, 23, 10, 8), const Radius.circular(4)), glasses);
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(20, 23, 10, 8), const Radius.circular(4)), glasses);
+    canvas.drawLine(const Offset(16, 26), const Offset(20, 26), glasses);
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _AnonymousMarkPainter oldDelegate) => false;
+}
+
+/// Preserve original post text; display a separately written body at normal
+/// weight rather than styling the entire conversation as a headline.
+class VillagePostPreviewText extends StatelessWidget {
+  const VillagePostPreviewText({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final pieces = text.trim().split(RegExp(r'\n+'));
+    final split = pieces.length > 1 && pieces.first.length <= 180;
+    final title = split ? pieces.first : text;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, maxLines: split ? 3 : 7, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 14.5, height: 1.22, fontWeight: FontWeight.w700, letterSpacing: -.15, color: Color(0xFF172019))),
+      if (split) ...[
+        const SizedBox(height: 3),
+        Text(pieces.skip(1).join('\n'), maxLines: 4, overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12.5, height: 1.28, color: Color(0xFF172019))),
+      ],
+    ]);
   }
 }
