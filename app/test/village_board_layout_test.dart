@@ -9,6 +9,55 @@ import 'package:ask_the_village/screens/share_village_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final width in [320.0, 390.0, 768.0]) {
+    for (final scale in [1.0, 1.8]) {
+      testWidgets('Sort tabs share a baseline at $width and text scale $scale', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 800);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        const labels = ['For You', 'Latest', 'Trending', 'My Villages'];
+        final compact = width < 600;
+        var selected = labels.first;
+        await tester.pumpWidget(MaterialApp(home: MediaQuery(
+          data: MediaQueryData(size: Size(width, 800), textScaler: TextScaler.linear(scale)),
+          child: Scaffold(body: Column(children: [
+            StatefulBuilder(builder: (context, setState) => VillageFeedSortTabs(
+              compact: compact,
+              selected: selected,
+              onSelected: (value) => setState(() => selected = value),
+            )),
+          ])),
+        )));
+        expect(find.byIcon(Icons.local_fire_department_rounded),
+          compact ? findsOneWidget : findsNothing);
+
+        for (final active in labels) {
+          await tester.tap(find.text(active));
+          await tester.pumpAndSettle();
+          expect(selected, active);
+          final first = tester.getRect(find.byKey(const ValueKey('village-sort-indicator-For You')));
+          var right = first.left;
+          for (final label in labels) {
+            final indicator = find.byKey(ValueKey('village-sort-indicator-$label'));
+            final rect = tester.getRect(indicator);
+            expect(rect.top, closeTo(first.top, .01));
+            expect(rect.bottom, closeTo(first.bottom, .01));
+            expect(rect.left, closeTo(right, .01));
+            expect(rect.height, closeTo(compact ? 2.5 : 3, .01));
+            final decoration = tester.widget<Container>(indicator).decoration! as BoxDecoration;
+            expect(decoration.color, label == active
+              ? const Color(0xFF124723)
+              : const Color(0xFFE3D8C9).withValues(alpha: .55));
+            right = rect.right;
+          }
+          expect(right, closeTo(width, .01));
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
+
   testWidgets('Ask feed title is upright and has no illustrated wordmark', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(body: VillageAskTitle()),

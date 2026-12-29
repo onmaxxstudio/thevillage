@@ -10,6 +10,83 @@ abstract final class VillageFeedTypography {
   static const double metadata = 12;
 }
 
+/// Keeps the four sort indicators on a common baseline even when a label
+/// has an icon or needs a different amount of vertical space.
+class VillageFeedSortTabs extends StatelessWidget {
+  const VillageFeedSortTabs({
+    super.key,
+    required this.compact,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final bool compact;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final tab in ['For You', 'Latest', 'Trending', 'My Villages'])
+          Expanded(
+            child: InkWell(
+              onTap: () => onSelected(tab),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: compact ? 5 : 8,
+                        horizontal: 2,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (tab == 'Trending' && compact) ...[
+                            const Icon(Icons.local_fire_department_rounded,
+                              color: Color(0xFFE87529), size: 16),
+                            const SizedBox(width: 2),
+                          ],
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(tab,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: VillageFeedTypography.control,
+                                  fontWeight: tab == selected ? FontWeight.w800 : FontWeight.w500,
+                                  color: const Color(0xFF172019),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Container(
+                    key: ValueKey('village-sort-indicator-$tab'),
+                    height: compact ? 2.5 : 3,
+                    decoration: BoxDecoration(
+                      color: tab == selected
+                        ? const Color(0xFF124723)
+                        : const Color(0xFFE3D8C9).withValues(alpha: .55),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 /// Keeps the Village search and filters outside the conversation scroll view.
 /// On very short viewports the header can scroll independently, leaving room
 /// for the board even with the keyboard open or larger accessibility text.

@@ -1046,34 +1046,10 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     }),
   );
 
-  Widget _sortTabs(bool compact) => Row(
-    children: [
-      for (final tab in ['For You', 'Latest', 'Trending', 'My Villages'])
-        Expanded(
-          child: InkWell(
-            onTap: () => setState(() { sort = tab; filter = 'All'; }),
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: compact ? 5 : 8, horizontal: 2),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    if (tab == 'Trending' && compact) ...[
-                      const Icon(Icons.local_fire_department_rounded, color: Color(0xFFE87529), size: 16),
-                      const SizedBox(width: 2),
-                    ],
-                    Flexible(child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(tab, textAlign: TextAlign.center, maxLines: 1, softWrap: false,
-                        style: TextStyle(fontSize: VillageFeedTypography.control, fontWeight: tab == sort ? FontWeight.w800 : FontWeight.w500, color: ink)),
-                    )),
-                  ]),
-                ),
-                Container(height: compact ? 2.5 : 3, decoration: BoxDecoration(color: tab == sort ? const Color(0xFF124723) : line.withValues(alpha: .55), borderRadius: BorderRadius.circular(3))),
-              ],
-            ),
-          ),
-        ),
-    ],
+  Widget _sortTabs(bool compact) => VillageFeedSortTabs(
+    compact: compact,
+    selected: sort,
+    onSelected: (tab) => setState(() { sort = tab; filter = 'All'; }),
   );
 
   void _chooseCommunity(String? id) => setState(() {
