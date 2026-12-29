@@ -148,4 +148,80 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('Home and Circle use the same visible heading size on mobile', (tester) async {
+    tester.view.physicalSize = const Size(393, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Future<double> visibleHeight(int index, double multiplier) async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+        body: HomeTabTypography(
+          tabIndex: index,
+          child: HomeOverviewLayout(
+            textScaleMultiplier: multiplier,
+            header: const SizedBox(height: 30),
+            sections: const [
+              Text('Reference heading', key: ValueKey('scale-heading'), style: TextStyle(fontSize: 19)),
+            ],
+          ),
+        ),
+      )));
+      final paragraph = tester.renderObject(find.byKey(const ValueKey('scale-heading')));
+      return paragraph.paintBounds.height * paragraph.getTransformTo(null).storage[5];
+    }
+    final home = await visibleHeight(0, 1);
+    final circle = await visibleHeight(1, 1.45);
+    expect(circle, closeTo(home, .1));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 393.0, 430.0]) {
+    testWidgets('All five non-home tabs reduce mobile text without changing viewport at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final tab in [0, 1, 2, 3, 4, 5, 6]) {
+        double? scale;
+        Size? viewport;
+        await tester.pumpWidget(MaterialApp(home: Scaffold(
+          body: HomeTabTypography(tabIndex: tab, child: Builder(builder: (context) {
+            scale = MediaQuery.textScalerOf(context).scale(16);
+            viewport = MediaQuery.sizeOf(context);
+            return const Text('Same tab layout', style: TextStyle(fontSize: 16));
+          })),
+        )));
+        final reference = HomeTabTypography.referenceFactor(width);
+        expect(scale, closeTo(16 * HomeTabTypography.tabFactor(tab, reference), .01));
+        expect(viewport?.width, width);
+        if (tab != 0 && tab != 2) expect(scale, lessThan(16));
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
+  testWidgets('Tab normalization preserves larger accessibility text and desktop width', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    double? fontSize;
+    Widget probe() => HomeTabTypography(tabIndex: 3, child: Builder(builder: (context) {
+      fontSize = MediaQuery.textScalerOf(context).scale(16);
+      return const Text('Accessible text');
+    }));
+    await tester.pumpWidget(MaterialApp(home: MediaQuery(
+      data: const MediaQueryData(size: Size(390, 800), textScaler: TextScaler.linear(1.8)),
+      child: Scaffold(body: probe()),
+    )));
+    expect(fontSize, closeTo(28.8, .01));
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => VillageResponsiveLayout(isPhone: false, child: child!),
+      home: Scaffold(body: probe()),
+    ));
+    expect(fontSize, 16);
+    expect(tester.takeException(), isNull);
+  });
+
 }
