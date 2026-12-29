@@ -47,6 +47,19 @@ const {doc, setDoc, getDocFromServer, collection, getDocs, writeBatch, serverTim
     const history = await assertSucceeds(getDocs(collection(bobAgain,path+'/messages')));
     if(history.size !== 2) throw Error('History lost or duplicate persisted');
     if(!(await getDocFromServer(doc(bobAgain,path+'/messages/first'))).data().readAt) throw Error('Read receipt lost');
+    // Sharing to a chosen member creates a private recipient-owned activity.
+    const activityPath = 'circles/chat-bob/activity/shared-goal';
+    const goal = {authorUid:'chat-alice',authorName:'alice',kind:'moment',
+      groupId:'goal',text:'Walk together on Saturday',createdAt:serverTimestamp()};
+    await assertSucceeds(setDoc(doc(alice,activityPath),goal));
+    await assertSucceeds(getDocFromServer(doc(bob,activityPath)));
+    await assertFails(getDocFromServer(doc(alice,activityPath)));
+    await assertFails(getDocFromServer(doc(outsider,activityPath)));
+    await assertFails(getDocs(collection(guest,'circles/chat-bob/activity')));
+    await assertFails(setDoc(doc(outsider,'circles/chat-bob/activity/intrusion'),
+      {...goal,authorUid:'chat-outsider'}));
+    await assertFails(setDoc(doc(bob,'circles/chat-bob/activity/spoof'),goal));
     console.log('Circle chat: atomic first send, two-member realtime exchange, history, read receipts, duplicate rejection and access isolation passed.');
   } finally {await env.cleanup();}
 })().catch(e => {console.error(e);process.exit(1);});
+
