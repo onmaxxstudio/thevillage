@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/village_tab_header.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
@@ -890,7 +891,9 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       },
       child: PlannerViewport(child: Scaffold(
         backgroundColor: cream,
-        appBar: section == 'Overview' ? _plannerHeader() : AppBar(backgroundColor: cream, foregroundColor: ink, elevation: 0,
+        appBar: section == 'Overview'
+             ? (VillageRootTabLayout.hasHeader(context) ? null : _plannerHeader())
+             : AppBar(backgroundColor: cream, foregroundColor: ink, elevation: 0,
           leading: section == 'Overview' ? null : IconButton(
             tooltip: 'Back to Plan My Week',
             onPressed: () => setState(() => section = 'Overview'),

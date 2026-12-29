@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/village_tab_header.dart';
 import '../widgets/home_overview_layout.dart';
 import '../widgets/village_responsive_layout.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -149,6 +150,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
               child: Column(
                 children: [
+                  if (!VillageRootTabLayout.hasHeader(context)) ...[
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -181,6 +183,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
+                  ],
                   _tabs(),
                 ],
               ),

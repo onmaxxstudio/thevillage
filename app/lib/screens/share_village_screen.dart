@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../widgets/village_tab_header.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -197,10 +198,21 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
     }
   }
 
+  Widget _draftMenu() => PopupMenuButton<String>(
+    tooltip: 'Draft options',
+    enabled: !busy,
+    onSelected: _draftAction,
+    itemBuilder: (_) => const [
+      PopupMenuItem(value: 'save', child: Text('Save draft')),
+      PopupMenuItem(value: 'restore', child: Text('Restore draft')),
+    ],
+    icon: const Icon(Icons.note_alt_outlined),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: cream,
-    appBar: AppBar(
+    appBar: VillageRootTabLayout.hasHeader(context) ? null : AppBar(
       backgroundColor: cream,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
@@ -208,18 +220,7 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
       centerTitle: true,
       leading: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: busy ? null : () => _back()),
       title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Share with the Village', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
-      actions: [
-        PopupMenuButton<String>(
-          tooltip: 'Draft options',
-          enabled: !busy,
-          onSelected: _draftAction,
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'save', child: Text('Save draft')),
-            PopupMenuItem(value: 'restore', child: Text('Restore draft')),
-          ],
-          icon: const Icon(Icons.note_alt_outlined),
-        ),
-      ],
+      actions: [_draftMenu()],
     ),
     body: SafeArea(
       child: Center(
@@ -228,6 +229,11 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(13, 7, 13, 16),
             children: [
+              if (VillageRootTabLayout.hasHeader(context))
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  TextButton.icon(onPressed: busy ? null : () => _back(), icon: const Icon(Icons.arrow_back_rounded), label: const Text('The Village')),
+                  _draftMenu(),
+                ]),
               const Text('What’s happening in your life?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
               const Text('Share a story, ask a question, vent or get advice. Your village is here to listen.', style: TextStyle(fontSize: 13, height: 1.25)),
               const SizedBox(height: 9),

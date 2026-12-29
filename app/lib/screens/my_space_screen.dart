@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/village_tab_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'ask_village_screen.dart';
@@ -852,6 +853,7 @@ class _MySpaceScreenState extends State<MySpaceScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
                                 GrowthStudioExperience(
+                                  showHeader: !VillageRootTabLayout.hasHeader(context),
                                   entries: docs.map((doc) => doc.data()).toList(),
                                   onOpenTool: _openTool,
                                   onWrite: () => openWriteFreely(),

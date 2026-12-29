@@ -13,7 +13,9 @@ class GrowthStudioExperience extends StatelessWidget {
     required this.onMembership,
     required this.onBack,
     required this.onSettings,
+    this.showHeader = true,
   });
+  final bool showHeader;
   final List<Map<String, dynamic>> entries;
   final void Function(String) onOpenTool;
   final VoidCallback onWrite, onMembership, onBack, onSettings;
@@ -29,7 +31,7 @@ class GrowthStudioExperience extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Stack(
+              if (showHeader) Stack(
                 children: [
                   SizedBox(
                     height: large ? null : 100,

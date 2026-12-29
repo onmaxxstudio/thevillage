@@ -1,8 +1,75 @@
 import 'package:ask_the_village/widgets/growth_studio_experience.dart';
+import 'package:ask_the_village/widgets/village_tab_header.dart';
+import 'package:ask_the_village/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const tabTitles = [
+    'My Circle', 'Share with the Village', 'The Village',
+    'Community Hub', 'Growth Studio', 'Plan My Week',
+  ];
+  for (final width in [320.0, 390.0, 768.0]) {
+    for (final scale in [1.0, 1.5]) {
+      testWidgets('All root mastheads match at $width / $scale', (tester) async {
+        tester.view.physicalSize = Size(width, 850);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(() => NotificationService.unreadCount.value = 0);
+        NotificationService.unreadCount.value = 12;
+        var menuTaps = 0;
+        var bellTaps = 0;
+        double? titleSize;
+        for (final title in tabTitles) {
+          await tester.pumpWidget(MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(size: Size(width, 850),
+                padding: const EdgeInsets.only(top: 20),
+                textScaler: TextScaler.linear(scale)),
+              child: Scaffold(body: VillageRootTabLayout(
+                title: title,
+                onMenu: () => menuTaps++,
+                onNotifications: () => bellTaps++,
+                child: Builder(builder: (context) {
+                  expect(VillageRootTabLayout.hasHeader(context), isTrue);
+                  expect(MediaQuery.paddingOf(context).top, 0);
+                  return const SizedBox.expand();
+                }),
+              )),
+            ),
+          ));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('Ask the Village'), findsOneWidget);
+          expect(find.text(title), findsOneWidget);
+          expect(find.text('9+'), findsOneWidget);
+          expect(find.byTooltip('Menu'), findsOneWidget);
+          expect(find.byTooltip('Notifications'), findsOneWidget);
+          final currentSize = tester.widget<Text>(find.text(title)).style!.fontSize;
+          titleSize ??= currentSize;
+          expect(currentSize, titleSize);
+          final expected = VillageTabHeader.homeIconScale(
+            width, nonPhoneWeb: false, textScale: scale);
+          expect(tester.widget<Icon>(find.byIcon(Icons.menu_rounded)).size, closeTo(30 * expected, .01));
+          expect(tester.widget<Icon>(find.byIcon(Icons.notifications_none_rounded)).size, closeTo(29 * expected, .01));
+          final menuRect = tester.getRect(find.byTooltip('Menu'));
+          final bellRect = tester.getRect(find.byTooltip('Notifications'));
+          final titleRect = tester.getRect(find.text(title));
+          expect(menuRect.width, closeTo(48, .01));
+          expect(bellRect.width, closeTo(48, .01));
+          expect(menuRect.right, lessThanOrEqualTo(titleRect.left));
+          expect(bellRect.left, greaterThanOrEqualTo(titleRect.right));
+          expect(menuRect.center.dy, closeTo(bellRect.center.dy, .01));
+          await tester.tap(find.byTooltip('Menu'));
+          await tester.tap(find.byTooltip('Notifications'));
+        }
+        expect(menuTaps, tabTitles.length);
+        expect(bellTaps, tabTitles.length);
+      });
+    }
+  }
+
   for (final width in [320.0, 390.0, 768.0]) {
     for (final scale in [1.0, 1.5]) {
       testWidgets(

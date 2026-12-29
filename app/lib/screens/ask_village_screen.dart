@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import '../widgets/village_tab_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -538,7 +539,7 @@ class _AskVillageScreenState extends State<AskVillageScreen> {
 
   Widget _firstQuestionScreen() => Scaffold(
     backgroundColor: cream,
-    appBar: AppBar(
+    appBar: VillageRootTabLayout.hasHeader(context) ? null : AppBar(
       backgroundColor: cream,
       leading: IconButton(
         onPressed: () => VillageNavigationScope.of(context).onSelect(4),
@@ -560,6 +561,11 @@ class _AskVillageScreenState extends State<AskVillageScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
             children: [
+              if (VillageRootTabLayout.hasHeader(context))
+                Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                  onPressed: () => VillageNavigationScope.of(context).onSelect(4),
+                  icon: const Icon(Icons.arrow_back_rounded), label: const Text('Communities'),
+                )),
               _communityDestinationBanner(),
               const SizedBox(height: 10),
               SwitchListTile.adaptive(

@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 /// The one menu control used throughout the signed-in app.
 /// Its fixed 48px touch target keeps the icon from drifting between headers.
 class VillageMenuButton extends StatelessWidget {
-  const VillageMenuButton({super.key, required this.onPressed});
+  const VillageMenuButton({super.key, required this.onPressed, this.iconSize = 30, this.color});
 
   final VoidCallback onPressed;
+  final double iconSize;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +19,7 @@ class VillageMenuButton extends StatelessWidget {
         tooltip: 'Menu',
         padding: EdgeInsets.zero,
         onPressed: onPressed,
-        icon: const Icon(Icons.menu_rounded, size: 30),
+        icon: Icon(Icons.menu_rounded, size: iconSize, color: color),
       ),
     );
   }

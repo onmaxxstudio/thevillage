@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/village_tab_header.dart';
 import '../widgets/village_responsive_layout.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -1198,13 +1199,14 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final shown = visiblePosts;
+    final sharedHeader = VillageRootTabLayout.hasHeader(context) && !widget.embedded;
     final desktop = VillageResponsiveLayout.isDesktop(context) && !widget.embedded;
     final wide = VillageResponsiveLayout.isWide(context);
     final compact = MediaQuery.sizeOf(context).width < 600 &&
         MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     return Scaffold(
       backgroundColor: cream,
-      appBar: widget.embedded ? null : AppBar(
+      appBar: widget.embedded || sharedHeader ? null : AppBar(
         backgroundColor: cream,
         toolbarHeight: compact ? 49 : 58,
         surfaceTintColor: Colors.transparent,
@@ -1233,6 +1235,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
               onRefresh: _load,
               compact: compact,
               header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (!sharedHeader) ...[
                 if (compact)
                   const VillageFeedMasthead()
                 else ...[
@@ -1242,6 +1245,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                     style: TextStyle(fontSize: VillageFeedTypography.author, color: ink)),
                 ],
                 SizedBox(height: compact ? 8 : 12),
+                ],
                 FilledButton(
                   onPressed: _createVillagePost,
                   style: FilledButton.styleFrom(
@@ -1265,7 +1269,20 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 SizedBox(height: compact ? 7 : 9),
                 _conversationTypes(compact),
                 SizedBox(height: compact ? 2 : 5),
-                _sortTabs(compact),
+                if (sharedHeader)
+                  Row(children: [
+                    Expanded(child: _sortTabs(compact)),
+                    IconButton(
+                      tooltip: 'Search conversations',
+                      icon: Icon(showSearch ? Icons.close : Icons.search, color: sage, size: 20),
+                      onPressed: () => setState(() {
+                        showSearch = !showSearch;
+                        if (!showSearch) searchController.clear();
+                      }),
+                    ),
+                  ])
+                else
+                  _sortTabs(compact),
                 const SizedBox(height: 5),
                 _communityFilters(compact),
                 const SizedBox(height: 4),

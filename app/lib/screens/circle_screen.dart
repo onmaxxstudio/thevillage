@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../widgets/village_tab_header.dart';
 import '../widgets/village_reply_field.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -1440,7 +1441,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
         child: HomeOverviewLayout(
           distributeSections: false,
           textScaleMultiplier: 1.45,
-          header: Padding(
+          header: VillageRootTabLayout.hasHeader(context)
+              ? const SizedBox.shrink()
+              : Padding(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Image.asset('assets/images/welcome_branch.png', height: 18),

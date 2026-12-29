@@ -34,6 +34,8 @@ import '../widgets/village_responsive_layout.dart';
 import '../widgets/village_social_navigation.dart';
 import '../widgets/home_overview_layout.dart';
 import '../screens/share_village_screen.dart';
+import '../screens/notifications_screen.dart';
+import '../widgets/village_tab_header.dart';
 
 class VillageAppShell extends StatefulWidget {
   const VillageAppShell({super.key});
@@ -197,9 +199,30 @@ class _VillageAppShellState extends State<VillageAppShell> {
   }
 
   MaterialPageRoute<void> _rootRoute(int index) => MaterialPageRoute<void>(
-        builder: (_) => index == 3
-            ? rootPages[index] // Village scales its body separately to preserve Ask branding.
-            : HomeTabTypography(tabIndex: index, child: rootPages[index]),
+        builder: (context) {
+          final page = rootPages[index];
+          final content = index == 3
+              ? page // Village scales its feed body separately.
+              : HomeTabTypography(tabIndex: index, child: page);
+          if (index == 0) return content;
+          final title = switch (index) {
+            1 => 'My Circle',
+            2 => firstCommunityId != null ? 'Ask your community' : 'Share with the Village',
+            3 => 'The Village',
+            4 => 'Community Hub',
+            5 => 'Growth Studio',
+            6 => 'Plan My Week',
+            _ => '',
+          };
+          return VillageRootTabLayout(
+            title: title,
+            onMenu: () => _shellScaffoldKey.currentState?.openDrawer(),
+            onNotifications: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+            ),
+            child: content,
+          );
+        },
         settings: RouteSettings(name: 'village-tab-$index'),
       );
 
@@ -414,22 +437,6 @@ class _VillageAppShellState extends State<VillageAppShell> {
                   }),
                 ),
               ),
-              if (!desktop && selectedIndex != 0 &&
-                  _tabRouteDepth[selectedIndex] == 0 &&
-                  selectedIndex != 2 && selectedIndex != 5 && selectedIndex != 6)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  child: SafeArea(
-                    child: Padding(
-                      padding: EdgeInsets.only(left: selectedIndex == 3 ? 3 : 8, top: selectedIndex == 3 ? 0 : 5),
-                      child: VillageMenuButton(
-                        onPressed: () => _shellScaffoldKey.currentState
-                            ?.openDrawer(),
-                      ),
-                    ),
-                  ),
-                ),
             ],
                     ),
                   ),
