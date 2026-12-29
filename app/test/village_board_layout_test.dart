@@ -40,10 +40,15 @@ void main() {
     await tester.tap(find.text('Am I Wrong?'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byType(SwitchListTile), 180, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue);
     final submit = find.widgetWithText(FilledButton, 'Share with the Village');
     await tester.scrollUntilVisible(submit, 180, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.text('Post Anonymously?'), findsOneWidget);
