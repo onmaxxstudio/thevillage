@@ -130,6 +130,15 @@ void main() {
         }
         await batch.commit();
         expect((await service.messages(bobUid).first).length, 105);
+        await db.collection('circles').doc(aliceUid).collection('activity').add({
+          'authorUid': aliceUid, 'authorName': 'ChatAlice', 'kind': 'win',
+          'text': 'My private circle win', 'groupId': '',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        await peerDb.collection('circles').doc(bobUid).collection('settings').doc('profile').set({
+          'statusText': 'Doing better this week',
+          'statusUpdatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
       });
 
       const legacyKey = r'ask_the_village_circle_messages_$uid';
@@ -229,7 +238,12 @@ void main() {
         await visible(find.text('Circle Pulse'));
         await visible(find.text('I Need My Circle'));
         await visible(find.text('Do Life Together'));
-        await visible(find.text('Your Circle Activity'));
+        await visible(find.text('Circle Activity'));
+        await visible(find.text('Check In'));
+        await visible(find.text('Manage your circle'));
+        await visible(find.text('My private circle win'));
+        await visible(find.text('Doing better this week'));
+        expect(tester.takeException(), isNull);
         expect(find.text('From your people'), findsNothing);
         await tapText('Messages');
         await tapText('Circle chats');

@@ -120,7 +120,8 @@ class CircleService {
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> supportProfile(String uid) =>
       _profileStreams.putIfAbsent(uid, () => _firestore.collection('circles')
-          .doc(uid).collection('settings').doc('profile').snapshots());
+          .doc(uid).collection('settings').doc('profile')
+          .snapshots(includeMetadataChanges: true));
 
   Future<DocumentSnapshot<Map<String, dynamic>>> fetchSupportProfile(String uid) =>
       _firestore.collection('circles').doc(uid).collection('settings')

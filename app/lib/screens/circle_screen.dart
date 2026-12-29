@@ -14,7 +14,6 @@ import '../services/profile_service.dart';
 import '../services/circle_service.dart';
 import '../navigation/village_navigation_scope.dart';
 import '../widgets/village_avatar.dart';
-import '../widgets/home_overview_layout.dart';
 import '../widgets/browser_layout_width.dart';
 import 'avatar_builder_screen.dart';
 import 'private_messages_screen.dart';
@@ -97,8 +96,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   DateTime? statusPostedAt;
   DateTime? statusExpiresAt;
   Timer? _statusClock;
-  Timer? _pulseClock;
-  int _pulseIndex = 0;
+  final Map<String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>> _checkInSubscriptions = {};
+  final ValueNotifier<Map<String, Map<String, dynamic>>> _checkIns =
+      ValueNotifier({});
   bool _membersLoaded = false;
   bool _membersFailed = false;
   final Map<String, StreamSubscription<int>> _unreadSubscriptions = {};
@@ -167,10 +167,11 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   void initState() {
     super.initState();
     _statusClock = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() {});
-    });
-    _pulseClock = Timer.periodic(const Duration(seconds: 8), (_) {
-      if (mounted) setState(() => _pulseIndex++);
+      if (mounted) {
+        setState(() {});
+        // Expired status updates must disappear from both the preview and history.
+        _checkIns.value = Map.of(_checkIns.value);
+      }
     });
     _orbitController = AnimationController(
       vsync: this,
@@ -178,6 +179,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     )..repeat();
     _loadStatus();
     _connectCircleData();
+    _watchCircleCheckIns();
     _loadMyProfile();
     _loadSupportProfile();
   }
@@ -283,9 +285,13 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
           }).toList();
         });
         _watchCircleUnread();
+        _watchCircleCheckIns();
       },
       onError: (_) {
-        if (mounted) setState(() => _membersFailed = true);
+        if (mounted) {
+          setState(() => _membersFailed = true);
+          _watchCircleCheckIns();
+        }
       },
     );
   }
@@ -308,6 +314,42 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
           }
         }, onError: (_) {
           if (mounted) setState(() => _unreadByMember.remove(uid));
+        }));
+    }
+  }
+
+  void _watchCircleCheckIns() {
+    final self = FirebaseAuth.instance.currentUser?.uid;
+    if (self == null) return;
+    final active = <String>{
+      self,
+      if (!_membersFailed)
+        ..._visibleCircleMembers.where((member) => !_isTestMember(member))
+            .map((member) => member.uid).whereType<String>(),
+    };
+    final retained = Map<String, Map<String, dynamic>>.of(_checkIns.value);
+    for (final uid in _checkInSubscriptions.keys.toList()) {
+      if (!active.contains(uid)) {
+        _checkInSubscriptions.remove(uid)?.cancel();
+        retained.remove(uid);
+      }
+    }
+    _checkIns.value = retained;
+    for (final uid in active) {
+      _checkInSubscriptions.putIfAbsent(uid, () =>
+        circleService.supportProfile(uid).listen((snapshot) {
+          if (!mounted || !_checkInSubscriptions.containsKey(uid)) return;
+          final updated = Map<String, Map<String, dynamic>>.of(_checkIns.value);
+          final data = snapshot.data();
+          if (data == null || (uid != self && snapshot.metadata.isFromCache)) {
+            updated.remove(uid);
+          } else {
+            updated[uid] = data;
+          }
+          _checkIns.value = updated;
+        }, onError: (_) {
+          if (!mounted || !_checkInSubscriptions.containsKey(uid)) return;
+          _checkIns.value = Map.of(_checkIns.value)..remove(uid);
         }));
     }
   }
@@ -433,7 +475,11 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     requestSubscription?.cancel();
     memberSubscription?.cancel();
     _statusClock?.cancel();
-    _pulseClock?.cancel();
+    for (final subscription in _checkInSubscriptions.values) {
+      subscription.cancel();
+    }
+    _checkInSubscriptions.clear();
+    _checkIns.dispose();
     for (final subscription in _unreadSubscriptions.values) {
       subscription.cancel();
     }
@@ -1479,25 +1525,28 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     return Scaffold(
       backgroundColor: cream,
       body: SafeArea(
-        child: HomeOverviewLayout(
-          distributeSections: false,
-          textScaleMultiplier: _compactPhone ? 1.45 : 1,
-          header: VillageRootTabLayout.hasHeader(context)
-              ? const SizedBox.shrink()
-              : Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Image.asset('assets/images/welcome_branch.png', height: 18),
-              const SizedBox(height: 5),
-              Text('My Circle', textAlign: TextAlign.center,
-                style: GoogleFonts.playfairDisplay(color: sage,
-                  fontSize: 27, height: .95, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Text('Your people. Your space. Your support.', textAlign: TextAlign.center,
-                style: GoogleFonts.inter(color: sage, fontSize: 11.5, height: 1.18)),
-            ]),
+        top: !VillageRootTabLayout.hasHeader(context),
+        child: SingleChildScrollView(
+          key: const PageStorageKey('my-circle-overview-scroll'),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 740),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!VillageRootTabLayout.hasHeader(context))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, bottom: 4),
+                      child: Text('My Circle', textAlign: TextAlign.center,
+                        style: GoogleFonts.playfairDisplay(color: sage,
+                          fontSize: 27, fontWeight: FontWeight.w700)),
+                    ),
+                  _activeCircleLayout(),
+                ],
+              ),
+            ),
           ),
-          sections: [_activeCircleLayout()],
         ),
       ),
     );
@@ -1561,64 +1610,60 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     );
   }
 
-  // The overview intentionally has only four sections. Detailed tools open
-  // separately so that the orbit remains useful without becoming a dashboard.
+  // Keep the private orbit at the center of the page. All four shortcuts
+  // lead to the existing tools and the overview only shows two recent moments.
   Widget _activeCircleLayout() {
     final signedIn = FirebaseAuth.instance.currentUser != null;
-    return Center(child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 740),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (VillageRootTabLayout.hasHeader(context))
-          Text('Your people. Your space. Your support.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(color: sage, fontSize: 17)),
-        _circleOrbit(),
-        Center(child: TextButton(
-          onPressed: _openMyPeople,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(_membersLoaded || _isTestCircle
-                ? 'My People (${_visibleCircleMembers.length})' : 'My People',
-              style: GoogleFonts.playfairDisplay(color: ink,
-                fontSize: 23, fontWeight: FontWeight.w700)),
-            const Icon(Icons.chevron_right_rounded, color: sage),
-          ]),
-        )),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Your people. Your space. Your support.',
+        textAlign: TextAlign.center,
+        style: GoogleFonts.inter(color: sage, fontSize: 13, height: 1.25)),
+      const SizedBox(height: 8),
+      _circleOrbit(),
+      Center(child: TextButton(
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          minimumSize: const Size(44, 40),
+        ),
+        onPressed: _openMyPeople,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(_membersLoaded || _isTestCircle
+              ? 'My People (${_visibleCircleMembers.length})' : 'My People',
+            style: GoogleFonts.playfairDisplay(color: ink,
+              fontSize: 19, fontWeight: FontWeight.w700)),
+          const Icon(Icons.chevron_right_rounded, color: sage, size: 18),
+        ]),
+      )),
+      const SizedBox(height: 8),
+      _circlePulse(),
+      const SizedBox(height: 10),
+      _circleActions(),
+      if (incomingRequests.isNotEmpty || _requestLoadFailed || _membersFailed)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: TextButton.icon(
+            onPressed: _membersFailed ? _openMyPeople : _openCircleRequests,
+            icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+            label: Text(_membersFailed ? 'Your people could not load'
+              : _requestLoadFailed ? 'Circle requests could not load'
+              : 'Circle requests (${incomingRequests.length})'),
+          ),
+        ),
+      if (signedIn) ...[
         const SizedBox(height: 12),
-        if (signedIn)
-          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: circleService.activity(),
-            builder: (context, snapshot) {
-              final activity = _actionableActivity(snapshot.data?.docs ?? []);
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _circlePulse(activity),
-                const SizedBox(height: 18),
-                _circleActions(),
-                const SizedBox(height: 20),
-                Row(children: [
-                  Expanded(child: Text('Your Circle Activity',
-                    style: GoogleFonts.playfairDisplay(color: ink,
-                      fontSize: 23, fontWeight: FontWeight.w700))),
-                  TextButton(onPressed: _openCircleActivity,
-                    child: const Text('See all')),
-                ]),
-                if (snapshot.hasError)
-                  _activityEmpty('Activity is unavailable. Try again shortly.')
-                else if (!snapshot.hasData)
-                  _activityEmpty('Loading your Circle activity…')
-                else if (activity.isEmpty)
-                  _activityEmpty('Meaningful moments and shared plans will appear here.')
-                else
-                  _circleActivityTile(activity.first),
-              ]);
-            },
-          )
-        else ...[
-          _circlePulse(const []),
-          const SizedBox(height: 18),
-          _circleActions(),
-        ],
-      ]),
-    ));
+        Row(children: [
+          Expanded(child: Text('Circle Activity',
+            style: GoogleFonts.playfairDisplay(color: ink,
+              fontSize: 21, fontWeight: FontWeight.w700))),
+          TextButton(onPressed: _openCircleActivity,
+            style: TextButton.styleFrom(foregroundColor: sage),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Text('See all'), Icon(Icons.chevron_right_rounded, size: 16),
+            ])),
+        ]),
+        _circleActivityList(preview: true),
+      ],
+    ]);
   }
 
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _actionableActivity(
@@ -1629,105 +1674,125 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       final author = data['authorUid'];
       return data['kind'] != 'group' && data['text'] is String &&
         (data['deletedAuthor'] == true || author == currentUid ||
-          _visibleCircleMembers.any((member) => member.uid == author));
+          (!_membersFailed && _visibleCircleMembers.any((member) => member.uid == author)));
     }).toList();
   }
 
-  Widget _circlePulse(List<QueryDocumentSnapshot<Map<String, dynamic>>> activity) {
-    final cards = <(IconData, String, VoidCallback)>[
-      if (incomingRequests.isNotEmpty)
-        (Icons.person_add_alt_1_rounded, 'You have a new Circle request.', _openCircleRequests),
-      if (_requestLoadFailed)
-        (Icons.person_add_alt_1_rounded, 'Circle requests could not load.', _openCircleRequests),
-      if (_membersFailed)
-        (Icons.people_outline_rounded, 'Your people could not load.', _openMyPeople),
-      if (_circleUnread > 0)
-        (Icons.chat_bubble_outline_rounded, 'You have unread messages from your people.', _openMessages),
-      if (activity.isNotEmpty)
-        (Icons.volunteer_activism_outlined, 'A meaningful moment in your Circle.', _openCircleActivity),
-      if (_membersLoaded && _visibleCircleMembers.isEmpty)
-        (Icons.person_add_alt_1_rounded, 'Start with someone you trust.', _findPeople),
-      if (_visibleCircleMembers.isNotEmpty)
-        (Icons.favorite_outline_rounded, 'Take a moment to check on your people.', _openCircleCheckIn),
-      if (_visibleCircleMembers.isNotEmpty)
-        (Icons.calendar_today_outlined, 'Make time to do life together.', _openDoLifeTogether),
-    ];
-    if (cards.isEmpty) {
-      cards.add((Icons.people_outline_rounded, 'Your people and support, in one place.', _openMyPeople));
-    }
-    final card = cards[_pulseIndex % cards.length];
-    return Material(
-      color: const Color(0xFF21462C),
-      borderRadius: BorderRadius.circular(22),
+  Widget _circlePulse() => Material(
+    color: const Color(0xFF294830),
+    borderRadius: BorderRadius.circular(16),
+    clipBehavior: Clip.antiAlias,
+    child: Ink(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF52694A), Color(0xFF1C3926)],
+          begin: Alignment.centerLeft, end: Alignment.centerRight),
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: InkWell(
-        onTap: card.$3,
-        borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-          child: Row(children: [
-            Icon(card.$1, color: Colors.white, size: 38),
-            const SizedBox(width: 16),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Circle Pulse', style: GoogleFonts.playfairDisplay(
-                color: Colors.white, fontSize: 23, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 3),
-              Text(card.$2, style: const TextStyle(color: Colors.white, fontSize: 17)),
-            ])),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white),
-          ]),
+        onTap: _editWrittenStatus,
+        child: Stack(
+          children: [
+            Positioned(right: 34, top: 0, bottom: 0,
+              child: IgnorePointer(child: Image.asset(
+                'assets/images/welcome_branch.png',
+                width: 110, fit: BoxFit.contain,
+                color: Colors.white.withValues(alpha: .08),
+              ))),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+              child: LayoutBuilder(builder: (context, constraints) {
+                final narrow = constraints.maxWidth < 270 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.35;
+                final callToAction = Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: cream, borderRadius: BorderRadius.circular(12)),
+                  child: const Text('Check In',
+                    style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 12)),
+                );
+                final copy = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Circle Pulse', style: GoogleFonts.playfairDisplay(
+                    color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700, height: 1.1)),
+                  const SizedBox(height: 4),
+                  const Text('Quickly check in and share how you’re doing with your circle.',
+                    style: TextStyle(color: Colors.white, fontSize: 12, height: 1.3)),
+                ]);
+                return Row(children: [
+                  const Icon(Icons.monitor_heart_outlined, color: Colors.white, size: 31),
+                  Container(width: 1, height: 42, margin: const EdgeInsets.symmetric(horizontal: 10),
+                    color: Colors.white.withValues(alpha: .35)),
+                  Expanded(child: narrow
+                    ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        copy, const SizedBox(height: 9), callToAction,
+                      ])
+                    : copy),
+                  if (!narrow) ...[const SizedBox(width: 8), callToAction],
+                ]);
+              }),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 
   Widget _circleActions() => LayoutBuilder(builder: (context, constraints) {
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
+    final twoColumns = constraints.maxWidth < 330 || largeText;
+    final wide = constraints.maxWidth >= 520;
     final actions = [
-      _circleAction(Icons.volunteer_activism_outlined, 'I Need My Circle',
-        _startAskMyCircle, primary: true),
-      _circleAction(Icons.chat_bubble_outline_rounded, 'Messages', _openMessages,
-        unread: _circleUnread),
-      _circleAction(Icons.calendar_today_outlined, 'Do Life Together', _openDoLifeTogether),
+      _circleAction(Icons.people_outline_rounded, 'My People', 'Manage your circle',
+        _openMyPeople, unread: incomingRequests.length, wide: wide, compact: !twoColumns && !wide),
+      _circleAction(Icons.chat_bubble_outline_rounded, 'Messages', 'Private chats',
+        _openMessages, unread: _circleUnread, wide: wide, compact: !twoColumns && !wide),
+      _circleAction(Icons.calendar_today_outlined, 'Do Life Together', 'Plan, share & support',
+        _openDoLifeTogether, wide: wide, compact: !twoColumns && !wide),
+      _circleAction(Icons.volunteer_activism_outlined, 'I Need My Circle', 'Ask for support',
+        _startAskMyCircle, wide: wide, compact: !twoColumns && !wide),
     ];
-    if (constraints.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(17) > 29) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final action in actions) Padding(
-          padding: const EdgeInsets.only(bottom: 8), child: action),
-      ]);
-    }
-    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < actions.length; i++) ...[
-        if (i != 0) const SizedBox(width: 12),
-        Expanded(child: actions[i]),
-      ],
-    ]));
+    Widget row(List<Widget> items) =>
+      IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i != 0) const SizedBox(width: 6),
+          Expanded(child: items[i]),
+        ],
+      ]));
+    return twoColumns
+      ? Column(children: [row(actions.sublist(0, 2)), const SizedBox(height: 6),
+          row(actions.sublist(2))])
+      : row(actions);
   });
 
-  Widget _circleAction(IconData icon, String title, VoidCallback action,
-      {bool primary = false, int unread = 0}) {
-    final foreground = primary ? Colors.white : ink;
+  Widget _circleAction(IconData icon, String title, String subtitle, VoidCallback action,
+      {int unread = 0, bool wide = false, bool compact = false}) {
     return Material(
-      color: primary ? const Color(0xFF21462C) : Colors.white.withValues(alpha: .66),
+      color: const Color(0xFFFFFCF6),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: primary ? sage : line),
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: line),
       ),
+      elevation: 1,
+      shadowColor: const Color(0x15000000),
       child: InkWell(
-        onTap: action, borderRadius: BorderRadius.circular(18),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 108),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 7),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Badge(isLabelVisible: unread > 0,
-                label: Text(unread > 99 ? '99+' : '$unread'),
-                child: Icon(icon, color: primary ? Colors.white : sage, size: 32)),
-              const SizedBox(height: 6),
-              Text(title, textAlign: TextAlign.center, maxLines: 3,
-                style: GoogleFonts.playfairDisplay(color: foreground,
-                  height: 1.12, fontSize: 17, fontWeight: FontWeight.w700)),
-            ]),
-          ),
+        onTap: action, borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: wide ? 18 : 11, horizontal: 4),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Badge(isLabelVisible: unread > 0,
+              label: Text(unread > 99 ? '99+' : '$unread'),
+              child: Icon(icon, color: sage, size: wide ? 32 : 23)),
+            const SizedBox(height: 6),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: compact ? 28 : 0),
+              child: Align(alignment: Alignment.center,
+                child: Text(title, textAlign: TextAlign.center,
+                  style: GoogleFonts.playfairDisplay(color: ink,
+                    height: 1.12, fontSize: wide ? 16 : 12.5, fontWeight: FontWeight.w700)))),
+            const SizedBox(height: 3),
+            Text(subtitle, textAlign: TextAlign.center,
+              style: TextStyle(color: sage, fontSize: wide ? 12 : 10.5, height: 1.2)),
+          ]),
         ),
       ),
     );
@@ -1738,7 +1803,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     decoration: BoxDecoration(border: Border.all(color: line),
       borderRadius: BorderRadius.circular(17)),
     child: Text(message, textAlign: TextAlign.center,
-      style: GoogleFonts.inter(color: sage, fontSize: 15)),
+      style: GoogleFonts.inter(color: sage, fontSize: 12)),
   );
 
   String _activityLabel(Map<String, dynamic> data) {
@@ -1752,70 +1817,190 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     }
   }
 
+  Widget _circleActivityList({required bool preview}) =>
+    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: circleService.activity(),
+      builder: (context, snapshot) =>
+        ValueListenableBuilder<Map<String, Map<String, dynamic>>>(
+          valueListenable: _checkIns,
+          builder: (context, checkIns, _) {
+            final now = DateTime.now();
+            final self = FirebaseAuth.instance.currentUser?.uid;
+            final entries = <({DateTime? at, Widget tile})>[];
+            for (final doc in _actionableActivity(snapshot.data?.docs ?? [])) {
+              final timestamp = doc.data()['createdAt'];
+              entries.add((at: timestamp is Timestamp ? timestamp.toDate() : null,
+                tile: _circleActivityTile(doc)));
+            }
+            for (final entry in checkIns.entries) {
+              final data = entry.value;
+              final peers = _visibleCircleMembers.where((person) => person.uid == entry.key);
+              final peer = peers.isEmpty ? null : peers.first;
+              // Never display a removed or deleted person's status. Firestore
+              // rules independently restrict profile reads to accepted members.
+              if (entry.key != self && (peer == null || _membersFailed)) continue;
+              final expiry = data['statusExpiresAt'];
+              if (expiry is Timestamp && !expiry.toDate().isAfter(now)) continue;
+              final timestamp = data['statusUpdatedAt'];
+              if (timestamp is! Timestamp) continue;
+              final raw = data['statusText'];
+              final status = CircleService.readWrittenStatus(raw is String ? raw : '');
+              final body = status.text.trim().isNotEmpty
+                  ? status.text.trim() : (status.need ?? '').trim();
+              if (body.isEmpty) continue;
+              entries.add((at: timestamp.toDate(),
+                tile: _circleCheckInTile(entry.key, peer, body, timestamp.toDate())));
+            }
+            entries.sort((a, b) => (b.at?.millisecondsSinceEpoch ?? 0)
+                .compareTo(a.at?.millisecondsSinceEpoch ?? 0));
+            final visible = preview ? entries.take(2).toList() : entries;
+            if (visible.isEmpty) {
+              return _activityEmpty(snapshot.hasError
+                ? 'Activity is unavailable. Try again shortly.'
+                : !snapshot.hasData ? 'Loading your Circle activity…'
+                : 'Your shared check-ins, wins and plans will appear here.');
+            }
+            return Material(
+              color: const Color(0xFFFFFCF6),
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15),
+                side: const BorderSide(color: line)),
+              child: Column(children: [
+                for (var i = 0; i < visible.length; i++) ...[
+                  if (i != 0) const Divider(height: 1, thickness: 1, indent: 12, endIndent: 12, color: line),
+                  visible[i].tile,
+                ],
+                if (snapshot.hasError)
+                  const Padding(padding: EdgeInsets.all(8),
+                    child: Text('Some shared activity is unavailable.', style: TextStyle(fontSize: 12))),
+              ]),
+            );
+          },
+        ),
+    );
+
+  Widget _circleActivityRow({
+    required String? uid, required String title, required String body,
+    required DateTime? timestamp, required VoidCallback onTap,
+  }) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      child: Row(children: [
+        VillageAvatar(uid: uid, radius: 18),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 13, height: 1.2)),
+          const SizedBox(height: 3),
+          Text(body, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: sage, fontSize: 12, height: 1.25)),
+        ])),
+        if (timestamp != null && MediaQuery.textScalerOf(context).scale(1) <= 1.5) ...[
+          const SizedBox(width: 5),
+          Text(_statusAge(timestamp).replaceFirst('Posted ', ''),
+            style: const TextStyle(color: sage, fontSize: 10)),
+        ],
+        const SizedBox(width: 4),
+        const Icon(Icons.chevron_right_rounded, color: sage, size: 17),
+      ]),
+    ),
+  );
+
   Widget _circleActivityTile(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data();
-    final uid = data['deletedAuthor'] == true ? null : data['authorUid'];
-    final members = _visibleCircleMembers.where((person) => person.uid == uid);
-    final peer = members.isEmpty ? null : members.first;
+    final author = data['authorUid'];
+    final uid = data['deletedAuthor'] == true || author is! String ? null : author;
+    final peers = _visibleCircleMembers.where((person) => person.uid == uid);
+    final peer = peers.isEmpty ? null : peers.first;
+    final isMine = uid != null && uid == FirebaseAuth.instance.currentUser?.uid;
+    final timestamp = data['createdAt'];
+    final label = _activityLabel(data);
+    return _circleActivityRow(
+      uid: uid,
+      title: data['kind'] == 'win'
+          ? '${isMine ? 'You' : _sharedAuthorName(data)} shared a win'
+          : '${isMine ? 'You' : _sharedAuthorName(data)} · $label',
+      body: data['text'] as String,
+      timestamp: timestamp is Timestamp ? timestamp.toDate() : null,
+      onTap: () => showModalBottomSheet<void>(
+        context: context, backgroundColor: cream, showDragHandle: true,
+        isScrollControlled: true,
+        builder: (sheetContext) => SafeArea(child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(label, style: GoogleFonts.playfairDisplay(
+                color: sage, fontSize: 24, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Text(data['text'] as String),
+              if (timestamp is Timestamp) Text(_statusAge(timestamp.toDate())),
+              if (peer != null) ...[
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    if (_visibleCircleMembers.any((member) => member.uid == peer.uid)) {
+                      _openMemberProfile(peer);
+                    }
+                  },
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  label: const Text('Reply privately')),
+              ],
+            ]),
+        )),
+      ),
+    );
+  }
+
+  Widget _circleCheckInTile(String uid, _CircleMember? peer, String body, DateTime timestamp) {
     final isMine = uid == FirebaseAuth.instance.currentUser?.uid;
-    return Card(
-      color: Colors.white.withValues(alpha: .7), elevation: 0,
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17),
-        side: const BorderSide(color: line)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        leading: VillageAvatar(uid: uid is String ? uid : null, radius: 23),
-        title: Text('${isMine ? 'You' : _sharedAuthorName(data)} · ${_activityLabel(data)}',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-        subtitle: Text(data['text'] as String, maxLines: 2, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 15)),
-        trailing: const Icon(Icons.chevron_right_rounded, color: sage),
-        onTap: () => showModalBottomSheet<void>(
+    return _circleActivityRow(
+      uid: uid,
+      title: '${isMine ? 'You' : peer?.name ?? 'Circle member'} · Circle check-in',
+      body: body, timestamp: timestamp,
+      onTap: () async {
+        if (isMine) { await _editWrittenStatus(); return; }
+        if (peer == null || !_visibleCircleMembers.any((person) => person.uid == uid)) return;
+        await showModalBottomSheet<void>(
           context: context, backgroundColor: cream, showDragHandle: true,
           isScrollControlled: true,
           builder: (sheetContext) => SafeArea(child: SingleChildScrollView(
             padding: const EdgeInsets.all(22),
             child: Column(mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(_activityLabel(data), style: GoogleFonts.playfairDisplay(
-                  color: sage, fontSize: 24, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                Text(data['text'] as String),
-                if (data['createdAt'] is Timestamp)
-                  Text(_statusAge((data['createdAt'] as Timestamp).toDate())),
-                if (peer != null) ...[
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: () {
-                      Navigator.pop(sheetContext);
+                Text('${peer.name} · Circle check-in',
+                  style: GoogleFonts.playfairDisplay(color: sage, fontSize: 22, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                Text(body),
+                Text(_statusAge(timestamp), style: const TextStyle(color: sage, fontSize: 12)),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    if (_visibleCircleMembers.any((member) => member.uid == uid)) {
                       _openMemberProfile(peer);
-                    },
-                    icon: const Icon(Icons.chat_bubble_outline_rounded),
-                    label: const Text('Reply privately')),
-                ],
+                    }
+                  },
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  label: const Text('Reply privately')),
               ]),
           )),
-        ),
-      ),
+        );
+      },
     );
   }
 
   Future<void> _openCircleActivity() => Navigator.of(context).push<void>(
     MaterialPageRoute<void>(builder: (_) => Scaffold(
       backgroundColor: cream,
-      appBar: AppBar(backgroundColor: cream, title: const Text('Your Circle Activity')),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: circleService.activity(),
-        builder: (context, snapshot) {
-          final items = _actionableActivity(snapshot.data?.docs ?? []);
-          return ListView(padding: const EdgeInsets.all(18), children: [
-            if (snapshot.hasError) _activityEmpty('Activity is unavailable.')
-            else if (!snapshot.hasData) _activityEmpty('Loading activity…')
-            else if (items.isEmpty) _activityEmpty('No activity yet. Connect with your people to get started.')
-            else for (final item in items) _circleActivityTile(item),
-          ]);
-        },
+      appBar: AppBar(backgroundColor: cream, title: const Text('Circle Activity')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(18),
+        child: Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 740),
+          child: _circleActivityList(preview: false),
+        )),
       ),
     )),
   );
@@ -2889,18 +3074,15 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     final people = _visibleCircleMembers.take(count > 5 ? 4 : 5).toList();
     final moreCount = math.max(0, count - people.length);
 
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(
-        MediaQuery.textScalerOf(context).scale(1) * 1.22)),
-      child: AnimatedBuilder(
+    return AnimatedBuilder(
       animation: _orbitController,
       builder: (context, _) {
         final turn = _orbitController.value * 2 * math.pi;
         return LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth.clamp(310.0, 390.0);
-            final centerX = width / 2;
-            const centerY = 180.0;
+            const width = 390.0;
+            const centerX = width / 2;
+            const centerY = 176.0;
             // Keep the original animation speed with a more compact ring.
             const ringRadius = 137.0;
             const outerDiameter = 64.0;
@@ -2921,14 +3103,12 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
             return SizedBox(
               width: double.infinity,
-              height: _compactPhone
-                  ? 218 / (MediaQuery.sizeOf(this.context).width / 768)
-                  : 280,
+              height: (constraints.maxWidth * .57).clamp(170.0, 320.0).toDouble(),
               child: FittedBox(
                 fit: BoxFit.contain,
                 child: SizedBox(
                 width: width,
-                height: 366,
+                height: 352,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -2976,8 +3156,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                         },
                       ),
                     Positioned(
-                      left: centerX - 62,
-                      top: centerY - 62,
+                      left: centerX - 70,
+                      top: centerY - 70,
                       child: _orbitYou(),
                     ),
                   ],
@@ -2988,7 +3168,6 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
           },
         );
       },
-      ),
     );
   }
 
@@ -3051,8 +3230,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       button: true,
       label: 'Build your avatar',
       child: SizedBox(
-        width: 124,
-        height: 124,
+        width: 140,
+        height: 140,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -3068,8 +3247,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child: _isTestCircle
-                        ? CircleAvatar(radius: 54, backgroundImage: NetworkImage(photoUrl))
-                        : VillageAvatar(uid: FirebaseAuth.instance.currentUser?.uid, radius: 54),
+                        ? CircleAvatar(radius: 62, backgroundImage: NetworkImage(photoUrl))
+                        : VillageAvatar(uid: FirebaseAuth.instance.currentUser?.uid, radius: 62),
                   ),
                 ),
               ),
@@ -3144,7 +3323,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               BoxShadow(color: Color(0x12000000), blurRadius: 7, offset: Offset(0, 3)),
             ],
           ),
-          child: const Icon(Icons.add_rounded, color: Color(0xFF667769), size: 28),
+          child: const Icon(Icons.add_rounded, color: sage, size: 28),
         ),
       ),
     );
@@ -4672,6 +4851,12 @@ class _OrbitRingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.25;
     canvas.drawCircle(center, radius, ring);
+    final dot = Paint()..color = const Color(0xFFD8C7AE);
+    final inner = radius * .82;
+    for (var i = 0; i < 82; i++) {
+      final angle = i * math.pi * 2 / 82;
+      canvas.drawCircle(center + Offset(math.cos(angle), math.sin(angle)) * inner, 1.25, dot);
+    }
 
   }
 
