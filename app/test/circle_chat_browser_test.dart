@@ -226,6 +226,12 @@ void main() {
         tester.view.devicePixelRatio = 1;
         await tester.pumpWidget(const MaterialApp(home: CircleScreen()));
         await tester.pump(const Duration(milliseconds: 400));
+        await visible(find.text('Circle Pulse'));
+        await visible(find.text('I Need My Circle'));
+        await visible(find.text('Do Life Together'));
+        await visible(find.text('Your Circle Activity'));
+        expect(find.text('From your people'), findsNothing);
+        await tapText('Messages');
         await tapText('Circle chats');
         await peerSend('Unread ${size.width}');
         await visible(find.byIcon(Icons.mark_chat_unread_rounded));
@@ -343,3 +349,4 @@ void main() {
     timeout: const Timeout(Duration(minutes: 4)),
   );
 }
+
