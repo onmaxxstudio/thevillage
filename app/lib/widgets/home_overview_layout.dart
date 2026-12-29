@@ -90,3 +90,70 @@ class HomeOverviewLayout extends StatelessWidget {
     );
   }
 }
+
+
+/// Home uses a 768-wide mobile canvas with a 1.22 text multiplier.
+/// Normalize the other root tabs' visible typography against that reference
+/// without fitting or resizing their layouts, controls, or navigation.
+class HomeTabTypography extends StatelessWidget {
+  const HomeTabTypography({super.key, required this.tabIndex, required this.child});
+
+  final int tabIndex;
+  final Widget child;
+
+  static bool isApplied(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_HomeTabTypographyScope>() != null;
+
+  /// The lower bound keeps the smallest compact text readable rather than
+  /// literally shrinking the entire feed to Home's tiny caption sizes.
+  static double referenceFactor(double viewportWidth, {double? browserWidth}) {
+    final zoom = browserWidth == null ? 1.0 : browserWidth / viewportWidth;
+    final canvas = (768.0 / zoom).clamp(viewportWidth, 1100.0);
+    return (1.22 * viewportWidth / canvas).clamp(.68, 1.0).toDouble();
+  }
+
+  static double tabFactor(int tabIndex, double reference) => switch (tabIndex) {
+    // Circle uses HomeOverviewLayout with its own 1.45 text multiplier.
+    1 => 1 / 1.45,
+    // Village has no canvas transform; match Home's visible type directly.
+    3 => reference,
+    // Community and planner already use .75 and .85 fitted viewports.
+    4 => (reference / .75).clamp(0.0, 1.0).toDouble(),
+    // Growth already uses a 768 canvas; modestly reduce oversized type.
+    5 => .92,
+    6 => (reference / .85).clamp(0.0, 1.0).toDouble(),
+    _ => 1.0,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final width = media.size.width;
+    final browserWidth = phoneBrowserWidth();
+    if (VillageResponsiveLayout.isNonPhoneWeb(context) ||
+        (browserWidth ?? width) >= 600 ||
+        width >= 600 ||
+        media.textScaler.scale(1) > 1.3 ||
+        width <= 0 ||
+        tabIndex == 0 ||
+        tabIndex == 2) {
+      return child;
+    }
+    final factor = tabFactor(tabIndex, referenceFactor(width, browserWidth: browserWidth));
+    return _HomeTabTypographyScope(
+      child: MediaQuery(
+        data: media.copyWith(
+          textScaler: TextScaler.linear(media.textScaler.scale(1) * factor),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _HomeTabTypographyScope extends InheritedWidget {
+  const _HomeTabTypographyScope({required super.child});
+
+  @override
+  bool updateShouldNotify(_HomeTabTypographyScope oldWidget) => false;
+}
