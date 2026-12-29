@@ -46,6 +46,13 @@
   <style>
     html, body { min-height: 100%; margin: 0; background: #fffaf1; }
     body { touch-action: pinch-zoom !important; }
+    /* Keep page zoom outside editing, but don't restrict the browser's
+       default touch actions while an editable control has focus on phones.
+       This also matches focus inside Flutter's shadow DOM. */
+    @media (pointer: coarse) and (max-device-width: 600px),
+           (pointer: coarse) and (max-device-height: 600px) {
+      body:focus-within { touch-action: auto !important; }
+    }
     @media (min-device-width: 601px) and (min-device-height: 601px) {
       flutter-view, flt-glass-pane { touch-action: pinch-zoom !important; }
     }

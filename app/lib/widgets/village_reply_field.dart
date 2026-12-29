@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'village_reply_field_stub.dart'
-    if (dart.library.js_interop) 'village_reply_field_web.dart' as platform;
-
-/// A normal Flutter field everywhere except iOS browsers, where a real web
-/// textarea lets WebKit own the caret, selection handles and keyboard IME.
+/// Keep one Flutter text-input client on every platform. A separate DOM
+/// textarea can compete with Flutter's keyboard handling on iOS.
 class VillageReplyField extends StatelessWidget {
   const VillageReplyField({
     super.key,
@@ -28,18 +25,7 @@ class VillageReplyField extends StatelessWidget {
   final InputDecoration decoration;
 
   @override
-  Widget build(BuildContext context) =>
-      platform.nativeReplyField(
-        key: fieldKey,
-        controller: controller,
-        maxLength: maxLength,
-        minLines: minLines ?? maxLines,
-        maxLines: maxLines,
-        enabled: enabled,
-        onChanged: onChanged,
-        decoration: decoration,
-      ) ??
-      TextField(
+  Widget build(BuildContext context) => TextField(
         key: fieldKey,
         controller: controller,
         enabled: enabled,
