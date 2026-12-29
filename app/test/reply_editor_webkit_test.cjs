@@ -68,8 +68,12 @@ async function wordPosition(area, prefix, word) {
     assert.equal(await area.evaluate(el =>
       el.value.slice(el.selectionStart, el.selectionEnd)), 'delta');
     await page.keyboard.press('Backspace');
-    assert.equal(await area.inputValue(), 'alpha  charlie');
-    await waitForDraft(page, 'alpha  charlie');
+    const afterDeletion = await area.inputValue();
+    // WebKit smart-delete may remove one of the two adjacent separator
+    // spaces. The important regression check is that both surrounding
+    // words remain exactly intact and only the selected word disappears.
+    assert.match(afterDeletion, /^alpha {1,2}charlie$/);
+    await waitForDraft(page, afterDeletion);
 
     // Neither adjacent word was removed; the native selection matched
     // the visible word and the existing Flutter controller retained edits.
