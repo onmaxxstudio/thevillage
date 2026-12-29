@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/daily_village_question_service.dart';
+import 'village_reply_field.dart';
 
 /// Member-only response actions; helpful marks are one-time and saves are private.
 class VillagePerspectiveCard extends StatefulWidget {
@@ -15,6 +16,9 @@ class VillagePerspectiveCard extends StatefulWidget {
 class _VillagePerspectiveCardState extends State<VillagePerspectiveCard> {
   final service = DailyVillageQuestionService();
   final replyController = TextEditingController();
+  late final helpfulStream = service.watchHelpful(widget.date, widget.responseId);
+  late final savedStream = service.watchSaved(widget.date, widget.responseId);
+  late final repliesStream = service.watchReplies(widget.date, widget.responseId);
   bool expanded = false;
   bool busy = false;
   String? error;
@@ -26,11 +30,11 @@ class _VillagePerspectiveCardState extends State<VillagePerspectiveCard> {
   }
 
   Future<void> _sendReply() async {
-    if (busy) return;
+    if (busy || replyController.text.trim().isEmpty) return;
     setState(() { busy = true; error = null; });
     try {
       await service.postReply(widget.date, widget.responseId, replyController.text);
-      replyController.clear();
+      if (mounted) replyController.clear();
     } catch (e) {
       if (mounted) setState(() => error = 'Could not post reply. Please try again.');
     } finally {
@@ -49,7 +53,7 @@ class _VillagePerspectiveCardState extends State<VillagePerspectiveCard> {
         Text(widget.body),
         Wrap(spacing: 8, children: [
           StreamBuilder(
-            stream: service.watchHelpful(widget.date, widget.responseId),
+            stream: helpfulStream,
             builder: (context, snap) => TextButton.icon(
               onPressed: snap.hasData && snap.data!.exists ? null : () async {
                 try { await service.markHelpful(widget.date, widget.responseId); }
@@ -60,7 +64,7 @@ class _VillagePerspectiveCardState extends State<VillagePerspectiveCard> {
             ),
           ),
           StreamBuilder(
-            stream: service.watchSaved(widget.date, widget.responseId),
+            stream: savedStream,
             builder: (context, snap) => TextButton.icon(
               onPressed: () async {
                 try { await service.toggleSaved(widget.date, widget.responseId, widget.body); }
@@ -75,7 +79,7 @@ class _VillagePerspectiveCardState extends State<VillagePerspectiveCard> {
         ]),
         if (expanded) ...[
           StreamBuilder(
-            stream: service.watchReplies(widget.date, widget.responseId),
+            stream: repliesStream,
             builder: (context, snap) {
               if (snap.hasError) return const Text('Replies are unavailable.');
               if (!snap.hasData) return const LinearProgressIndicator();
@@ -90,8 +94,9 @@ class _VillagePerspectiveCardState extends State<VillagePerspectiveCard> {
               ]);
             },
           ),
-          TextField(controller: replyController, maxLength: 1000, maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Add a thoughtful reply')),
+          VillageReplyField(controller: replyController, maxLength: 1000, maxLines: 2,
+            enabled: !busy,
+            decoration: const InputDecoration(hintText: 'Add a thoughtful reply')),
           if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
           Align(alignment: Alignment.centerRight,
             child: TextButton(onPressed: busy ? null : _sendReply, child: const Text('Post reply'))),

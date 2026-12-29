@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/village_reply_field.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/private_message_service.dart';
@@ -309,7 +310,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     setState(() => sending = true);
     try {
       await service.send(widget.conversationId, text);
-      controller.clear();
+      if (mounted) controller.clear();
     } on Object {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your message could not be sent. Please try again.')));
     } finally {
@@ -392,7 +393,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
               child: Row(children: [
-                Expanded(child: TextField(controller: controller, minLines: 1, maxLines: 4, maxLength: 2000, decoration: InputDecoration(counterText: '', hintText: 'Write a private message…', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)))),
+                Expanded(child: VillageReplyField(controller: controller, minLines: 1, maxLines: 4, maxLength: 2000, enabled: !sending, decoration: InputDecoration(counterText: '', hintText: 'Write a private message…', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)))),
                 const SizedBox(width: 8),
                 IconButton.filled(onPressed: sending ? null : _send, style: IconButton.styleFrom(backgroundColor: sage), icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send_rounded)),
               ]),

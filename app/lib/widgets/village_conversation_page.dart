@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'village_board_layout.dart';
+import 'village_reply_field.dart';
 
 /// A dedicated route for reading and replying to a Village conversation.
 class VillageConversationPage extends StatefulWidget {
@@ -119,8 +120,8 @@ class _VillageConversationPageState extends State<VillageConversationPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          TextField(
-                            key: const ValueKey('conversation-reply-field'),
+                          VillageReplyField(
+                            fieldKey: const ValueKey('conversation-reply-field'),
                             controller: _controller,
                             enabled: !_posting,
                             minLines: 2,

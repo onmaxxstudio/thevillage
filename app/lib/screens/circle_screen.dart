@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../widgets/village_reply_field.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -1929,15 +1930,18 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
   Future<void> _showPostComments(String authorUid, String postId) async {
     final controller = TextEditingController();
+    final commentsStream = circleService.postComments(authorUid, postId);
+    bool posting = false;
+    bool sheetOpen = true;
     await showModalBottomSheet<void>(context: context, isScrollControlled: true,
       backgroundColor: cream, showDragHandle: true,
-      builder: (sheetContext) => Padding(
+      builder: (sheetContext) => StatefulBuilder(builder: (sheetContext, update) => Padding(
         padding: EdgeInsets.fromLTRB(18, 0, 18,
           MediaQuery.viewInsetsOf(sheetContext).bottom + 18),
         child: SafeArea(child: SizedBox(height: 420, child: Column(children: [
           Text('Comments', style: GoogleFonts.playfairDisplay(fontSize: 24, color: ink)),
           Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: circleService.postComments(authorUid, postId),
+            stream: commentsStream,
             builder: (context, snapshot) {
               if (snapshot.hasError) return const Center(child: Text('Could not load comments.'));
               final comments = snapshot.data?.docs ?? [];
@@ -1947,22 +1951,27 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                   subtitle: Text(comment.data()['text'] as String? ?? ''))]);
             })),
           Row(children: [
-            Expanded(child: TextField(controller: controller, maxLength: 500,
+            Expanded(child: VillageReplyField(controller: controller, maxLength: 500,
+              minLines: 1, maxLines: 2, enabled: !posting,
               decoration: const InputDecoration(hintText: 'Write a comment…'))),
             IconButton(icon: const Icon(Icons.send_rounded, color: sage),
-              tooltip: 'Post comment', onPressed: () async {
+              tooltip: 'Post comment', onPressed: posting ? null : () async {
                 if (controller.text.trim().isEmpty) return;
+                update(() => posting = true);
                 try {
                   await circleService.commentOnPost(authorUid, postId, controller.text);
-                  controller.clear();
+                  if (sheetOpen && sheetContext.mounted) controller.clear();
                 } on Object {
                   if (sheetContext.mounted) ScaffoldMessenger.of(sheetContext).showSnackBar(
                     const SnackBar(content: Text('Could not post your comment.')));
+                } finally {
+                  if (sheetOpen && sheetContext.mounted) update(() => posting = false);
                 }
               }),
           ]),
-        ])))),
+        ]))))),
     );
+    sheetOpen = false;
     controller.dispose();
   }
 

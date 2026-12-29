@@ -14,6 +14,7 @@ import '../widgets/village_avatar.dart';
 import '../widgets/village_board_layout.dart';
 import '../widgets/village_starter_carousel.dart';
 import '../widgets/village_conversation_page.dart';
+import '../widgets/village_reply_field.dart';
 import '../navigation/village_navigation_scope.dart';
 import 'ask_village_screen.dart';
 import 'anonymous_activity_screen.dart';
@@ -1268,7 +1269,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
               children: [
                 const Text('Your response will be published to the Village under your username.'),
                 const SizedBox(height: 12),
-                TextField(controller: controller, maxLength: 1200, minLines: 3, maxLines: 6,
+                VillageReplyField(controller: controller, maxLength: 1200, minLines: 3, maxLines: 6,
                   onChanged: (_) => refresh(() {}),
                   decoration: const InputDecoration(hintText: 'Share your perspective…',
                     border: OutlineInputBorder())),

@@ -99,7 +99,11 @@ jobs:
 
       - name: Test Village Question publication calendar and feed safety
         working-directory: app
-        run: flutter test test/daily_village_question_service_test.dart test/village_feed_loading_test.dart test/village_board_layout_test.dart
+        run: flutter test test/daily_village_question_service_test.dart test/village_feed_loading_test.dart test/village_board_layout_test.dart test/village_reply_field_test.dart
+
+      - name: Test native browser reply selection and editing
+        working-directory: app
+        run: flutter test --platform chrome test/native_reply_editing_browser_test.dart
 
       - name: Analyze Flutter app
         working-directory: app

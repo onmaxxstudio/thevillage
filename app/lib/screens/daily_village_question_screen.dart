@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/daily_village_question_service.dart';
 import '../widgets/village_perspective_card.dart';
+import '../widgets/village_reply_field.dart';
 import 'village_question_history_screen.dart';
 
 /// Select the latest published document, irrespective of its original date ID.
@@ -63,6 +64,8 @@ class _DailyVillageQuestionScreenState
   static const sage = Color(0xFF355C3B);
   final service = DailyVillageQuestionService();
   final composer = TextEditingController();
+  late final questionStream = service.watchQuestion(widget.dateKey);
+  late final responsesStream = service.watchResponses(widget.dateKey);
   bool sending = false;
   String? error;
 
@@ -85,7 +88,7 @@ class _DailyVillageQuestionScreenState
     setState(() { sending = true; error = null; });
     try {
       await service.postResponse(widget.dateKey, composer.text);
-      composer.clear();
+      if (mounted) composer.clear();
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -131,7 +134,7 @@ class _DailyVillageQuestionScreenState
           ),
         )
       : StreamBuilder(
-      stream: service.watchQuestion(widget.dateKey),
+      stream: questionStream,
       builder: (context, question) {
         if (question.hasError) {
           return const Center(child: Text('This question is unavailable. Please try again later.'));
@@ -186,7 +189,8 @@ class _DailyVillageQuestionScreenState
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: const [BoxShadow(color: Color(0x140D2B20), blurRadius: 18, offset: Offset(0, 8))]),
               child: Column(children: [
-                TextField(controller: composer, maxLines: 3, minLines: 2, maxLength: 2000,
+                VillageReplyField(controller: composer, maxLines: 3, minLines: 2, maxLength: 2000,
+                  enabled: !sending,
                   decoration: const InputDecoration(
                     hintText: 'Share your perspective with the Village...',
                     border: InputBorder.none)),
@@ -201,7 +205,7 @@ class _DailyVillageQuestionScreenState
             ),
             const SizedBox(height: 32),
             StreamBuilder(
-              stream: service.watchResponses(widget.dateKey),
+              stream: responsesStream,
               builder: (context, responses) {
                 if (responses.hasError) {
                   return const Text('Unable to load conversations.');
@@ -226,6 +230,7 @@ class _DailyVillageQuestionScreenState
                       child: Text('Be the first to share your perspective.')),
                     for (final doc in docs)
                       VillagePerspectiveCard(
+                        key: ValueKey(doc.id),
                         date: widget.dateKey,
                         responseId: doc.id,
                         body: doc.data()['body'] as String? ?? '',
