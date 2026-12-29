@@ -135,15 +135,19 @@ jobs:
         run: flutter build web --release --target=test/fixtures/reply_editor_web_fixture.dart --output="$RUNNER_TEMP/reply-editor-fixture" --base-href / --pwa-strategy=none
 
       - name: Verify actual space and word selection in WebKit
+        timeout-minutes: 10
         working-directory: app
         run: |
           browser_dir="$RUNNER_TEMP/reply-browser"
-          npm install --prefix "$browser_dir" --no-save playwright@1.58.2
+          echo "Installing Playwright for the WebKit regression"
+          npm install --prefix "$browser_dir" --no-save --fetch-retries=2 --fetch-timeout=60000 playwright@1.58.2
+          echo "Installing WebKit and its dependencies"
           "$browser_dir/node_modules/.bin/playwright" install --with-deps webkit
           python3 -m http.server 8768 --bind 127.0.0.1 --directory "$RUNNER_TEMP/reply-editor-fixture" &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
           curl --fail --silent --retry 10 --retry-connrefused --output /dev/null http://127.0.0.1:8768/
+          echo "Running the Safari native editor regression"
           NODE_PATH="$browser_dir/node_modules" node test/reply_editor_webkit_test.cjs
 
       - name: Configure GitHub Pages
