@@ -419,7 +419,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
                   left: 0,
                   child: SafeArea(
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 8, top: 5),
+                      padding: EdgeInsets.only(left: selectedIndex == 3 ? 3 : 8, top: selectedIndex == 3 ? 0 : 5),
                       child: VillageMenuButton(
                         onPressed: () => _shellScaffoldKey.currentState
                             ?.openDrawer(),
@@ -487,4 +487,5 @@ class _VillageTabRouteObserver extends NavigatorObserver {
     onRouteChanged(newRoute);
   }
 }
+
 

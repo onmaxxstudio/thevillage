@@ -2,6 +2,7 @@ import 'package:ask_the_village/widgets/village_board_layout.dart';
 import 'package:ask_the_village/widgets/village_conversation_page.dart';
 import 'package:ask_the_village/widgets/village_starter_carousel.dart';
 import 'package:ask_the_village/data/village_starters.dart';
+import 'package:ask_the_village/data/village_conversation_types.dart';
 import 'package:flutter/material.dart';
 import 'package:ask_the_village/widgets/village_social_navigation.dart';
 import 'package:ask_the_village/screens/share_village_screen.dart';
@@ -58,6 +59,57 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byType(TextField), -180, scrollable: find.byType(Scrollable).first);
     expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, 'I want to share a real moment from my day.');
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 393.0]) {
+    testWidgets('compact conversation type cards save height at $width', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 700);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      String? selected;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+        body: VillageConversationTypeBar(
+          types: villageConversationTypes,
+          selectedType: 'Dear Diary',
+          compact: true,
+          onSelected: (type) => selected = type,
+        ),
+      )));
+      final first = find.byKey(const ValueKey('village-type-Am I Wrong?'));
+      final second = find.byKey(const ValueKey('village-type-Dear Diary'));
+      expect(tester.getSize(first).height, 57);
+      expect(tester.getSize(second).height, 57);
+      await tester.tap(first);
+      expect(selected, 'Am I Wrong?');
+      await tester.drag(find.byKey(const ValueKey('village-conversation-types')), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      final last = find.byKey(const ValueKey('village-type-Let’s Discuss'));
+      await tester.ensureVisible(last);
+      await tester.pumpAndSettle();
+      await tester.tap(last);
+      expect(selected, 'Let’s Discuss');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('compact board reserves more than half of its height for conversations', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 600);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(
+      body: VillageBoardLayout(
+        compact: true,
+        header: const SizedBox(height: 500, child: Text('Feed filters')),
+        itemCount: 10,
+        itemBuilder: (_, i) => SizedBox(height: 70, child: Text('Conversation $i')),
+        onRefresh: () async {},
+      ),
+    )));
+    expect(tester.getSize(find.byKey(const ValueKey('village-board-conversations'))).height, greaterThan(300));
+    expect(find.text('Conversation 0'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -413,4 +465,5 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 }
+
 

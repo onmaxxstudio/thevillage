@@ -1035,45 +1035,16 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     );
   }
 
-  Widget _conversationTypes() => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      children: [
-        for (final type in villageConversationTypes)
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: SizedBox(
-              width: 78,
-              child: Material(
-                color: conversationType == type.$1 ? sage : const Color(0xFFF2E9D8),
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => setState(() {
-                    conversationType = conversationType == type.$1 ? null : type.$1;
-                  }),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(type.$2, size: 27, color: conversationType == type.$1 ? Colors.white : sage),
-                        const SizedBox(height: 4),
-                        Text(type.$1, textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700,
-                            color: conversationType == type.$1 ? Colors.white : ink)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
+  Widget _conversationTypes(bool compact) => VillageConversationTypeBar(
+    types: villageConversationTypes,
+    selectedType: conversationType,
+    compact: compact,
+    onSelected: (type) => setState(() {
+      conversationType = conversationType == type ? null : type;
+    }),
   );
 
-  Widget _sortTabs() => Row(
+  Widget _sortTabs(bool compact) => Row(
     children: [
       for (final tab in ['For You', 'Latest', 'Trending', 'My Villages'])
         Expanded(
@@ -1082,11 +1053,11 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                  padding: EdgeInsets.symmetric(vertical: compact ? 5 : 8, horizontal: 2),
                   child: Text(tab, textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5, fontWeight: tab == sort ? FontWeight.w800 : FontWeight.w500, color: ink)),
+                    style: TextStyle(fontSize: compact ? 12 : 12.5, fontWeight: tab == sort ? FontWeight.w800 : FontWeight.w500, color: ink)),
                 ),
-                Container(height: 3, decoration: BoxDecoration(color: tab == sort ? sage : line, borderRadius: BorderRadius.circular(3))),
+                Container(height: compact ? 2 : 3, decoration: BoxDecoration(color: tab == sort ? sage : line, borderRadius: BorderRadius.circular(3))),
               ],
             ),
           ),
@@ -1094,7 +1065,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     ],
   );
 
-  Widget _communityChip(String? id, String label) {
+  Widget _communityChip(String? id, String label, bool compact) {
     final selected = communityFilter == id && filter == 'All' && selectedTopic == 'All Topics';
     return Padding(
       padding: const EdgeInsets.only(right: 5),
@@ -1104,14 +1075,18 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         showCheckmark: false,
         selectedColor: const Color(0xFF124723),
         backgroundColor: const Color(0xFFF2E9D8),
-        labelStyle: TextStyle(color: selected ? Colors.white : ink, fontSize: 12, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(color: selected ? Colors.white : ink, fontSize: compact ? 11.5 : 12, fontWeight: FontWeight.w600),
+        visualDensity: compact ? VisualDensity.compact : null,
+        materialTapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
+        padding: compact ? const EdgeInsets.symmetric(horizontal: 4, vertical: 0) : null,
+        labelPadding: compact ? const EdgeInsets.symmetric(horizontal: 5) : null,
         side: BorderSide(color: selected ? sage : line),
         onSelected: (_) => setState(() { communityFilter = id; filter = 'All'; selectedTopic = 'All Topics'; }),
       ),
     );
   }
 
-  Widget _moreFilters() => PopupMenuButton<String>(
+  Widget _moreFilters(bool compact) => PopupMenuButton<String>(
     tooltip: 'More feed filters',
     onSelected: (value) => setState(() {
       if (value.startsWith('topic:')) {
@@ -1131,9 +1106,12 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
       for (final topic in browseTopics)
         PopupMenuItem(value: 'topic:${topic.$1}', child: Text(topic.$1)),
     ],
-    child: const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [Text('Filters'), Icon(Icons.keyboard_arrow_down)]),
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8, vertical: compact ? 6 : 10),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text('Filters', style: TextStyle(fontSize: compact ? 12 : 14)),
+        Icon(Icons.keyboard_arrow_down, size: compact ? 18 : 24),
+      ]),
     ),
   );
 
@@ -1142,16 +1120,18 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     final shown = visiblePosts;
     final desktop = VillageResponsiveLayout.isDesktop(context) && !widget.embedded;
     final wide = VillageResponsiveLayout.isWide(context);
+    final compact = MediaQuery.sizeOf(context).width < 600 &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     return Scaffold(
       backgroundColor: cream,
       appBar: widget.embedded ? null : AppBar(
         backgroundColor: cream,
-        toolbarHeight: 58,
-        leadingWidth: 60,
+        toolbarHeight: compact ? 48 : 58,
+        leadingWidth: compact ? 52 : 60,
         leading: const VillageFeedLeading(color: ink),
         centerTitle: true,
-        title: FittedBox(fit: BoxFit.scaleDown, child: Text('Ask the Village',
-          style: GoogleFonts.playfairDisplay(color: sage, fontSize: 24, fontWeight: FontWeight.w700))),
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(compact ? 'The Village' : 'Ask the Village',
+          style: GoogleFonts.playfairDisplay(color: sage, fontSize: compact ? 23 : 24, fontWeight: FontWeight.w700))),
         actions: [
           ValueListenableBuilder<int>(
             valueListenable: NotificationService.unreadCount,
@@ -1170,34 +1150,46 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
             constraints: BoxConstraints(maxWidth: desktop ? 1120 : wide ? 820 : 620),
             child: VillageBoardLayout(
               onRefresh: _load,
+              compact: compact,
               header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('The Village', textAlign: TextAlign.center,
-                  style: GoogleFonts.playfairDisplay(color: const Color(0xFF124723), fontSize: 35, fontWeight: FontWeight.w700)),
-                const Text('Real people. Real life. Real conversations.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: ink)),
-                const SizedBox(height: 12),
+                if (!compact || widget.embedded)
+                  Text('The Village', textAlign: TextAlign.center,
+                    style: GoogleFonts.playfairDisplay(color: const Color(0xFF124723), fontSize: compact ? 23 : 35, fontWeight: FontWeight.w700)),
+                Text('Real people. Real life. Real conversations.', textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: compact ? 11 : 13, color: ink)),
+                SizedBox(height: compact ? 5 : 12),
                 FilledButton(
                   onPressed: _createVillagePost,
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF124723), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12)),
-                  child: const Column(children: [
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF124723),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(compact ? 11 : 16)),
+                    minimumSize: Size(0, compact ? 40 : 48),
+                    tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 8 : 12),
+                  ),
+                  child: Column(children: [
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(Icons.edit_square, size: 22), SizedBox(width: 8),
-                      Flexible(child: Text('Share with the Village', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+                      Icon(Icons.edit_square, size: compact ? 18 : 22), const SizedBox(width: 7),
+                      Flexible(child: Text('Share with the Village', textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: compact ? 15 : 17))),
                     ]),
-                    SizedBox(height: 4),
-                    Text('Ask, vent, share or get advice — anonymously or with your name.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5)),
+                    if (!compact) ...[
+                      const SizedBox(height: 4),
+                      const Text('Ask, vent, share or get advice — anonymously or with your name.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5)),
+                    ],
                   ]),
                 ),
-                const SizedBox(height: 9),
-                _conversationTypes(),
-                const SizedBox(height: 5),
-                _sortTabs(),
+                SizedBox(height: compact ? 5 : 9),
+                _conversationTypes(compact),
+                SizedBox(height: compact ? 2 : 5),
+                _sortTabs(compact),
                 Row(children: [
                   Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-                    _communityChip(null, 'All'),
+                    _communityChip(null, 'All', compact),
                     for (final community in villagePublicDestinations.entries)
-                      _communityChip(community.key, community.value),
+                      _communityChip(community.key, community.value, compact),
                   ]))),
-                  _moreFilters(),
+                  _moreFilters(compact),
                 ]),
                 if (showSearch || widget.embedded)
                   Padding(
@@ -1229,7 +1221,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                   const Text('Unable to load conversations. Please try again.'),
                   TextButton(onPressed: _load, child: const Text('Retry')),
                 ]);
-                if (shown.isEmpty) return _emptyState();
+                if (shown.isEmpty) return _emptyState(compact: compact);
                 final post = shown[index];
                 return Padding(key: ValueKey(post.id), padding: const EdgeInsets.only(bottom: 8), child: _postCard(post));
               },
@@ -1327,9 +1319,9 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     }
   }
 
-  Widget _emptyState() {
+  Widget _emptyState({bool compact = false}) {
     return Container(
-      padding: const EdgeInsets.all(28),
+      padding: EdgeInsets.all(compact ? 16 : 28),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: .55),
         border: Border.all(color: line),
@@ -1337,8 +1329,8 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
       ),
       child: Column(
         children: [
-          const Icon(Icons.forum_outlined, color: sage, size: 38),
-          const SizedBox(height: 10),
+          Icon(Icons.forum_outlined, color: sage, size: compact ? 27 : 38),
+          SizedBox(height: compact ? 5 : 10),
           Text(
             sort == 'My Villages' && joinedVillages.isEmpty
                 ? 'Join a community to see its conversations here.'
@@ -1347,7 +1339,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 : 'No posts match this view yet.',
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: compact ? 8 : 14),
           FilledButton.icon(
             onPressed: _createVillagePost,
             style: FilledButton.styleFrom(backgroundColor: sage),
@@ -1714,4 +1706,5 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     return '${date.month}/${date.day}/${date.year}';
   }
 }
+
 

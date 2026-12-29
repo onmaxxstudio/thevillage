@@ -11,6 +11,7 @@ class VillageBoardLayout extends StatelessWidget {
     required this.itemBuilder,
     required this.onRefresh,
     this.topicSidebar,
+    this.compact = false,
   });
 
   final Widget header;
@@ -18,6 +19,7 @@ class VillageBoardLayout extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final Future<void> Function() onRefresh;
   final Widget? topicSidebar;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => topicSidebar == null ? _board(context) : Row(
@@ -40,11 +42,11 @@ class VillageBoardLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: constraints.maxHeight * .65),
+          constraints: BoxConstraints(maxHeight: constraints.maxHeight * (compact ? .48 : .65)),
           child: SingleChildScrollView(
             key: const ValueKey('village-board-header'),
             primary: false,
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+            padding: compact ? const EdgeInsets.fromLTRB(12, 2, 12, 0) : const EdgeInsets.fromLTRB(18, 8, 18, 0),
             child: header,
           ),
         ),
@@ -54,7 +56,7 @@ class VillageBoardLayout extends StatelessWidget {
             child: ListView.builder(
               key: const ValueKey('village-board-conversations'),
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 30),
+              padding: compact ? const EdgeInsets.fromLTRB(12, 0, 12, 24) : const EdgeInsets.fromLTRB(18, 0, 18, 30),
               itemCount: itemCount,
               itemBuilder: itemBuilder,
             ),
@@ -234,6 +236,88 @@ class VillageTopicBar extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+
+/// A single compact, evenly sized row of conversation types. At larger text
+/// sizes the cards expand instead of clipping labels.
+class VillageConversationTypeBar extends StatelessWidget {
+  const VillageConversationTypeBar({
+    super.key,
+    required this.types,
+    required this.selectedType,
+    required this.onSelected,
+    this.compact = false,
+  });
+
+  final List<(String, IconData)> types;
+  final String? selectedType;
+  final ValueChanged<String> onSelected;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    const green = Color(0xFF355C3B);
+    const ink = Color(0xFF172019);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final enlarged = scale > 1.1;
+    final width = (compact ? 64.0 : 78.0) * (enlarged ? scale : 1);
+    final height = (compact ? 57.0 : 79.0) + (scale > 1 ? (scale - 1) * 32 : 0);
+    return SingleChildScrollView(
+      key: const ValueKey('village-conversation-types'),
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final type in types)
+            Padding(
+              padding: EdgeInsets.only(right: compact ? 5 : 6),
+              child: SizedBox(
+                key: ValueKey('village-type-${type.$1}'),
+                width: width,
+                height: enlarged ? null : height,
+                child: Semantics(
+                  selected: selectedType == type.$1,
+                  button: true,
+                  child: Material(
+                    color: selectedType == type.$1
+                        ? green
+                        : const Color(0xFFF2E9D8),
+                    borderRadius: BorderRadius.circular(compact ? 10 : 14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(compact ? 10 : 14),
+                      onTap: () => onSelected(type.$1),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: compact ? 4 : 9,
+                          horizontal: compact ? 3 : 4,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(type.$2, size: compact ? 20 : 27,
+                              color: selectedType == type.$1 ? Colors.white : green),
+                            SizedBox(height: compact ? 2 : 4),
+                            Text(type.$1, textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: compact ? 10.5 : 11.5,
+                                height: 1.1,
+                                fontWeight: FontWeight.w700,
+                                color: selectedType == type.$1 ? Colors.white : ink,
+                              )),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
