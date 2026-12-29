@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/home_overview_layout.dart';
 import '../widgets/village_responsive_layout.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -161,7 +162,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                         textAlign: TextAlign.center,
                         style: GoogleFonts.playfairDisplay(
                           color: sage,
-                          fontSize: 42,
+                          fontSize: HomeTabTypography.isApplied(context) ? 30 : 42,
                           height: .95,
                           fontWeight: FontWeight.w600,
                         ),
