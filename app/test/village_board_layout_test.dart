@@ -3,9 +3,59 @@ import 'package:ask_the_village/widgets/village_conversation_page.dart';
 import 'package:ask_the_village/widgets/village_starter_carousel.dart';
 import 'package:ask_the_village/data/village_starters.dart';
 import 'package:flutter/material.dart';
+import 'package:ask_the_village/widgets/village_social_navigation.dart';
+import 'package:ask_the_village/screens/share_village_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final width in [320.0, 390.0, 768.0]) {
+    testWidgets('Six Village tabs fit and navigate at $width', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      int selected = 3;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+        bottomNavigationBar: VillageSocialNavigation(selectedIndex: 3, onSelect: (value) => selected = value),
+      )));
+      for (final destination in villageSocialDestinations) {
+        final tab = find.byKey(ValueKey('social-tab-${destination.$1}'));
+        expect(tab, findsOneWidget);
+        final rect = tester.getRect(tab);
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(width));
+        await tester.tap(tab);
+        expect(selected, destination.$1);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('Am I Wrong and anonymous sharing are available in the social composer', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(const MaterialApp(home: ShareVillageScreen()));
+    await tester.enterText(find.byType(TextField).first, 'I want to share a real moment from my day.');
+    await tester.tap(find.text('Am I Wrong?'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byType(SwitchListTile), 180, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    final submit = find.widgetWithText(FilledButton, 'Share with the Village');
+    await tester.scrollUntilVisible(submit, 180, scrollable: find.byType(Scrollable).first);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Post Anonymously?'), findsOneWidget);
+    expect(find.text('Yes, Post Anonymously'), findsOneWidget);
+    expect(find.text('Post with My Name'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byType(TextField), -180, scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, 'I want to share a real moment from my day.');
+    expect(tester.takeException(), isNull);
+  });
+
   const headerKey = ValueKey('test-fixed-controls');
   final board = find.byKey(const ValueKey('village-board-conversations'));
 
@@ -358,3 +408,4 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 }
+

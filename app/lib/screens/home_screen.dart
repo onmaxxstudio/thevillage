@@ -20,8 +20,6 @@ import 'profile_screen.dart';
 import 'notifications_screen.dart';
 import 'settings_screen.dart';
 import 'about_contact_screen.dart';
-import 'my_space_screen.dart';
-import 'plan_my_week_screen.dart';
 import 'village_plus_screen.dart';
 import '../widgets/village_home_rotator.dart';
 import '../widgets/home_overview_layout.dart';
@@ -544,9 +542,7 @@ class _HomeScreenState extends State<HomeScreen>
       iconBackground: sage,
       iconColor: Colors.white,
       leafColor: sage,
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const MySpaceScreen()),
-      ),
+      onTap: () => VillageNavigationScope.of(context).onSelect(5),
     );
   }
 
@@ -559,11 +555,7 @@ class _HomeScreenState extends State<HomeScreen>
       iconBackground: sage,
       iconColor: Colors.white,
       leafColor: sage,
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const PlanMyWeekScreen(),
-        ),
-      ),
+      onTap: () => VillageNavigationScope.of(context).onSelect(6),
     );
   }
 
@@ -3374,3 +3366,4 @@ class _MoodTrendPainter extends CustomPainter {
     return oldDelegate.entries != entries;
   }
 }
+

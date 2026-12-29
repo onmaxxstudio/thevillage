@@ -6,6 +6,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/village_post_service.dart';
 import '../data/village_starters.dart';
 import '../data/village_topic_filter.dart';
+import '../data/village_conversation_types.dart';
+import '../services/community_hub_service.dart';
+import 'share_village_screen.dart';
 import '../services/profile_service.dart';
 import '../services/safety_service.dart';
 import '../services/notification_service.dart';
@@ -58,7 +61,11 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   final Map<String, String> usernamesByUid = {};
   late String filter;
   String selectedTopic = 'All Topics';
-  String sort = 'Latest';
+  String sort = 'For You';
+  String? conversationType;
+  String? communityFilter;
+  Set<String> joinedVillages = {};
+  bool showSearch = false;
   bool postingStarter = false;
 
   static const filters = [
@@ -66,6 +73,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     'My Posts',
     'Saved',
     'Needs Support',
+    'Needs a Reply',
   ];
 
   static const browseTopics = [
@@ -96,6 +104,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         ProfileService.usernameNotifier.value ?? 'VillageMember';
     ProfileService.usernameNotifier.addListener(_usernameChanged);
     ProfileService.currentUsername();
+    showSearch = widget.initialSearch.isNotEmpty;
     _load();
   }
 
@@ -181,6 +190,11 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
 
   Future<void> _load() async {
     final generation = ++_loadGeneration;
+    CommunityHubService().joinedCommunities().then((values) {
+      if (mounted && generation == _loadGeneration) {
+        setState(() => joinedVillages = values);
+      }
+    }).catchError((Object _) {});
     if (loadFailed && mounted) {
       setState(() {
         loading = true;
@@ -231,6 +245,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         'My Posts' => post.isMine,
         'Saved' => post.saved,
         'Needs Support' => post.needsSupport,
+        'Needs a Reply' => post.replies.isEmpty,
         _ => true,
       };
       final matchesTopic = matchesVillageTopic(
@@ -244,9 +259,25 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
           post.category.toLowerCase().contains(query) ||
           (post.communityName?.toLowerCase().contains(query) ?? false) ||
           _postAuthor(post).toLowerCase().contains(query);
-      return matchesFilter && matchesTopic && matchesSearch;
+      return matchesFilter && matchesTopic && matchesSearch &&
+          (conversationType == null || post.category == conversationType) &&
+          (communityFilter == null || post.communityId == communityFilter ||
+              post.communityName == villagePublicDestinations[communityFilter]) &&
+          (sort != 'My Villages' || joinedVillages.contains(post.communityId));
     }).toList();
     visible.sort(switch (sort) {
+      'Trending' => (a, b) {
+        final scoreA = a.supportCount + a.replies.length * 2;
+        final scoreB = b.supportCount + b.replies.length * 2;
+        final score = scoreB.compareTo(scoreA);
+        return score == 0 ? _lastConversationActivity(b).compareTo(_lastConversationActivity(a)) : score;
+      },
+      'For You' => (a, b) {
+        final aJoined = joinedVillages.contains(a.communityId) ? 1 : 0;
+        final bJoined = joinedVillages.contains(b.communityId) ? 1 : 0;
+        final relevance = bJoined.compareTo(aJoined);
+        return relevance == 0 ? _lastConversationActivity(b).compareTo(_lastConversationActivity(a)) : relevance;
+      },
       'Most Supported' =>
         (a, b) => b.supportCount.compareTo(a.supportCount),
       'Most Replies' =>
@@ -369,6 +400,12 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 alignment: Alignment.centerLeft,
                 child: _label(activePost.category, blush),
               ),
+              if (activePost.supportIntent != 'Open conversation')
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('Looking for: ${activePost.supportIntent}',
+                    style: const TextStyle(color: sage, fontWeight: FontWeight.w600)),
+                ),
               const SizedBox(height: 12),
               SelectableText(
                 activePost.question,
@@ -564,7 +601,10 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: category,
                   decoration: const InputDecoration(labelText: 'Category'),
-                  items: const [
+                  isExpanded: true,
+                  items: <String>{
+                    category,
+                    for (final type in villageConversationTypes) type.$1,
                     'Relationships & Dating',
                     'Men',
                     'Women',
@@ -576,7 +616,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                     'Health & Self-Care',
                     'Faith',
                     'Other',
-                  ].map((value) => DropdownMenuItem(
+                  }.map((value) => DropdownMenuItem(
                     value: value,
                     child: Text(value),
                   )).toList(),
@@ -588,10 +628,13 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: intent,
                   decoration: const InputDecoration(labelText: 'Support wanted'),
-                  items: const [
+                  isExpanded: true,
+                  items: <String>{
+                    intent,
+                    for (final response in villageResponsePreferences) response.$2,
                     'Advice', 'Just listen', 'Encouragement', 'Prayer',
-                    'Practical help',
-                  ].map((value) => DropdownMenuItem(
+                    'Practical help', 'Open conversation',
+                  }.map((value) => DropdownMenuItem(
                     value: value,
                     child: Text(value),
                   )).toList(),
@@ -931,7 +974,23 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   }
 
   Future<void> _createVillagePost() async {
-    VillageNavigationScope.of(context).onSelect(2);
+    final shared = await Navigator.of(context, rootNavigator: true).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => ShareVillageScreen(
+        initialType: conversationType,
+        initialCommunityId: communityFilter,
+      )),
+    );
+    if (shared == true && mounted) {
+      setState(() {
+        filter = 'All';
+        sort = 'Latest';
+        conversationType = null;
+        communityFilter = null;
+        selectedTopic = 'All Topics';
+        searchController.clear();
+      });
+      await _load();
+    }
   }
 
   void _openNotifications() {
@@ -944,6 +1003,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     if (filter == 'Saved') return 'Saved Conversations';
     if (filter == 'My Posts') return 'My Conversations';
     if (filter == 'Needs Support') return 'Needs Support';
+    if (filter == 'Needs a Reply') return 'Needs a Reply';
     if (selectedTopic == 'All Topics') return 'All Conversations';
     return '$selectedTopic Conversations';
   }
@@ -975,87 +1035,133 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     );
   }
 
+  Widget _conversationTypes() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (final type in villageConversationTypes)
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: SizedBox(
+              width: 78,
+              child: Material(
+                color: conversationType == type.$1 ? sage : const Color(0xFFF2E9D8),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => setState(() {
+                    conversationType = conversationType == type.$1 ? null : type.$1;
+                  }),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(type.$2, size: 27, color: conversationType == type.$1 ? Colors.white : sage),
+                        const SizedBox(height: 4),
+                        Text(type.$1, textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700,
+                            color: conversationType == type.$1 ? Colors.white : ink)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _sortTabs() => Row(
+    children: [
+      for (final tab in ['For You', 'Latest', 'Trending', 'My Villages'])
+        Expanded(
+          child: InkWell(
+            onTap: () => setState(() { sort = tab; filter = 'All'; }),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                  child: Text(tab, textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12.5, fontWeight: tab == sort ? FontWeight.w800 : FontWeight.w500, color: ink)),
+                ),
+                Container(height: 3, decoration: BoxDecoration(color: tab == sort ? sage : line, borderRadius: BorderRadius.circular(3))),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+
+  Widget _communityChip(String? id, String label) {
+    final selected = communityFilter == id && filter == 'All' && selectedTopic == 'All Topics';
+    return Padding(
+      padding: const EdgeInsets.only(right: 5),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        showCheckmark: false,
+        selectedColor: const Color(0xFF124723),
+        backgroundColor: const Color(0xFFF2E9D8),
+        labelStyle: TextStyle(color: selected ? Colors.white : ink, fontSize: 12, fontWeight: FontWeight.w600),
+        side: BorderSide(color: selected ? sage : line),
+        onSelected: (_) => setState(() { communityFilter = id; filter = 'All'; selectedTopic = 'All Topics'; }),
+      ),
+    );
+  }
+
+  Widget _moreFilters() => PopupMenuButton<String>(
+    tooltip: 'More feed filters',
+    onSelected: (value) => setState(() {
+      if (value.startsWith('topic:')) {
+        selectedTopic = value.substring(6);
+        communityFilter = null;
+        filter = 'All';
+      } else {
+        filter = value;
+        communityFilter = null;
+        selectedTopic = 'All Topics';
+      }
+    }),
+    itemBuilder: (_) => [
+      for (final label in ['All', 'My Posts', 'Saved', 'Needs Support', 'Needs a Reply'])
+        PopupMenuItem(value: label, child: Text(label)),
+      const PopupMenuDivider(),
+      for (final topic in browseTopics)
+        PopupMenuItem(value: 'topic:${topic.$1}', child: Text(topic.$1)),
+    ],
+    child: const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [Text('Filters'), Icon(Icons.keyboard_arrow_down)]),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final shown = visiblePosts;
     final desktop = VillageResponsiveLayout.isDesktop(context) && !widget.embedded;
     final wide = VillageResponsiveLayout.isWide(context);
-    const topicHeading = Text(
-      'BROWSE BY TOPIC',
-      style: TextStyle(
-        color: Color(0xFF566057),
-        fontSize: 11,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.5,
-      ),
-    );
-    Widget topics({bool vertical = false}) => VillageTopicBar(
-      topics: browseTopics,
-      selectedTopic: selectedTopic,
-      vertical: vertical,
-      onSelected: (label) => setState(() => selectedTopic = label),
-    );
     return Scaffold(
       backgroundColor: cream,
       appBar: widget.embedded ? null : AppBar(
         backgroundColor: cream,
-        toolbarHeight: 92,
+        toolbarHeight: 58,
         leadingWidth: 60,
         leading: const VillageFeedLeading(color: ink),
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset('assets/images/welcome_branch.png', height: 18),
-              const SizedBox(height: 3),
-              Text(
-                'The Village',
-                style: GoogleFonts.playfairDisplay(
-                  color: sage,
-                  fontSize: 42,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
         centerTitle: true,
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text('Ask the Village',
+          style: GoogleFonts.playfairDisplay(color: sage, fontSize: 24, fontWeight: FontWeight.w700))),
         actions: [
-          IconButton(
-            tooltip: filter == 'Saved'
-                ? 'Show all conversations'
-                : 'Saved conversations',
-            onPressed: () => setState(
-              () => filter = filter == 'Saved' ? 'All' : 'Saved',
-            ),
-            icon: Icon(
-              filter == 'Saved'
-                  ? Icons.bookmark_rounded
-                  : Icons.bookmark_border_rounded,
-              color: ink,
-            ),
-          ),
           ValueListenableBuilder<int>(
             valueListenable: NotificationService.unreadCount,
-            builder: (context, unreadCount, _) => Stack(
-              clipBehavior: Clip.none,
-              children: [
-                IconButton(
-                  tooltip: 'Notifications',
-                  onPressed: _openNotifications,
-                  icon: const Icon(Icons.notifications_none_rounded, color: ink),
-                ),
-                if (unreadCount > 0)
-                  const Positioned(
-                    right: 7,
-                    top: 7,
-                    child: CircleAvatar(radius: 4, backgroundColor: gold),
-                  ),
-              ],
-            ),
+            builder: (context, count, _) => Stack(children: [
+              IconButton(tooltip: 'Notifications', onPressed: _openNotifications, icon: const Icon(Icons.notifications_none_rounded, color: ink)),
+              if (count > 0) const Positioned(right: 7, top: 7, child: CircleAvatar(radius: 4, backgroundColor: gold)),
+            ]),
           ),
-          const SizedBox(width: 8),
+          IconButton(tooltip: 'Search conversations', icon: const Icon(Icons.search, color: ink),
+            onPressed: () => setState(() {showSearch = !showSearch; if (!showSearch) searchController.clear();})),
         ],
       ),
       body: SafeArea(
@@ -1064,156 +1170,68 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
             constraints: BoxConstraints(maxWidth: desktop ? 1120 : wide ? 820 : 620),
             child: VillageBoardLayout(
               onRefresh: _load,
-              topicSidebar: desktop ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  topicHeading,
-                  const SizedBox(height: 10),
-                  topics(vertical: true),
-                ],
-              ) : null,
-              header: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Search conversations',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      filled: true,
-                      fillColor: Colors.white.withValues(alpha: .58),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: const BorderSide(color: line),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: const BorderSide(color: line),
-                      ),
-                    ),
+              header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('The Village', textAlign: TextAlign.center,
+                  style: GoogleFonts.playfairDisplay(color: const Color(0xFF124723), fontSize: 35, fontWeight: FontWeight.w700)),
+                const Text('Real people. Real life. Real conversations.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: ink)),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _createVillagePost,
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF124723), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12)),
+                  child: const Column(children: [
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(Icons.edit_square, size: 22), SizedBox(width: 8),
+                      Flexible(child: Text('Share with the Village', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+                    ]),
+                    SizedBox(height: 4),
+                    Text('Ask, vent, share or get advice — anonymously or with your name.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5)),
+                  ]),
+                ),
+                const SizedBox(height: 9),
+                _conversationTypes(),
+                const SizedBox(height: 5),
+                _sortTabs(),
+                Row(children: [
+                  Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+                    _communityChip(null, 'All'),
+                    for (final community in villagePublicDestinations.entries)
+                      _communityChip(community.key, community.value),
+                  ]))),
+                  _moreFilters(),
+                ]),
+                if (showSearch || widget.embedded)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: TextField(controller: searchController,
+                      decoration: InputDecoration(hintText: 'Search conversations', prefixIcon: const Icon(Icons.search),
+                        isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)))),
                   ),
-                  if (!desktop) ...[
-                    const SizedBox(height: 15),
-                    topicHeading,
-                    const SizedBox(height: 7),
-                    topics(),
-                  ],
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .52),
-                      border: Border.all(color: line),
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: Row(
-                      children: [
-                        _personalFilter('All'),
-                        _personalFilter('My Posts'),
-                        _personalFilter('Needs Support'),
-                      ],
-                    ),
+                if (filter != 'All' || selectedTopic != 'All Topics')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Text(_feedTitle, style: const TextStyle(fontWeight: FontWeight.w700, color: sage)),
                   ),
-                ],
-              ),
-              itemCount: 1 + (loading || loadFailed || shown.isEmpty
-                  ? 1 : shown.length),
+              ]),
+              itemCount: (filter == 'My Posts' ? 1 : 0) + (loading || loadFailed || shown.isEmpty ? 1 : shown.length),
               itemBuilder: (context, index) {
-                if (index > 0) {
-                  if (loading) {
-                    return const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(child: CircularProgressIndicator()),
+                if (filter == 'My Posts') {
+                  if (index == 0) {
+                    return OutlinedButton.icon(
+                      onPressed: openingAnonymousActivity ? null : _openMyAnonymousActivity,
+                      icon: const Icon(Icons.visibility_off_outlined),
+                      label: const Text('My Anonymous Activity'),
                     );
                   }
-                  if (loadFailed) {
-                    return Column(children: [
-                      const Text('Unable to load conversations. Please try again.'),
-                      TextButton(onPressed: _load, child: const Text('Retry')),
-                    ]);
-                  }
-                  if (shown.isEmpty) return _emptyState();
-                  final post = shown[index - 1];
-                  return Padding(
-                    key: ValueKey(post.id),
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _postCard(post),
-                  );
+                  index--;
                 }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                  if (filter == 'My Posts') ...[
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: openingAnonymousActivity ? null : _openMyAnonymousActivity,
-                        icon: openingAnonymousActivity
-                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.visibility_off_outlined, size: 18),
-                        label: const Text('My Anonymous Activity'),
-                        style: OutlinedButton.styleFrom(foregroundColor: sage),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 13),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _feedTitle,
-                          style: GoogleFonts.playfairDisplay(
-                            color: ink,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      PopupMenuButton<String>(
-                        tooltip: 'Sort conversations',
-                        initialValue: sort,
-                        onSelected: (value) => setState(() => sort = value),
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'Latest', child: Text('Latest')),
-                          PopupMenuItem(value: 'Most Supported', child: Text('Most Supported')),
-                          PopupMenuItem(value: 'Most Replies', child: Text('Most Replies')),
-                        ],
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 8,
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                sort,
-                                style: const TextStyle(
-                                  color: ink,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(width: 2),
-                              const Icon(Icons.keyboard_arrow_down_rounded),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  if (!loading && !loadFailed && filter == 'All' &&
-                      searchController.text.trim().isEmpty) ...[
-                    _starterSection(),
-                    const SizedBox(height: 10),
-                  ],
-                  ],
-                );
+                if (loading) return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+                if (loadFailed) return Column(children: [
+                  const Text('Unable to load conversations. Please try again.'),
+                  TextButton(onPressed: _load, child: const Text('Retry')),
+                ]);
+                if (shown.isEmpty) return _emptyState();
+                final post = shown[index];
+                return Padding(key: ValueKey(post.id), padding: const EdgeInsets.only(bottom: 8), child: _postCard(post));
               },
             ),
           ),
@@ -1322,8 +1340,10 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
           const Icon(Icons.forum_outlined, color: sage, size: 38),
           const SizedBox(height: 10),
           Text(
-            filter == 'My Posts'
-                ? 'Your questions will appear here after you publish them.'
+            sort == 'My Villages' && joinedVillages.isEmpty
+                ? 'Join a community to see its conversations here.'
+                : filter == 'My Posts'
+                ? 'Your posts will appear here after you publish them.'
                 : 'No posts match this view yet.',
             textAlign: TextAlign.center,
           ),
@@ -1465,10 +1485,6 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (post.communityName?.trim().isNotEmpty ?? false) ...[
-            _communityOrigin(post),
-            const SizedBox(height: 7),
-          ],
           Row(
             children: [
               VillageAvatar(
@@ -1481,7 +1497,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 child: InkWell(
                   onTap: AnonymousIdentityService.isAlias(post.author) ? () => _openAnonymousActivity(post.author) : null,
                   child: Text(
-                  '${_postAuthor(post)}  •  ${_timeLabel(post.createdAt)}',
+                  '${_postAuthor(post)}\n${post.communityName ?? 'The Village'} • ${_timeLabel(post.createdAt)}',
                   style: const TextStyle(
                     color: ink,
                     fontSize: 12.5,
@@ -1571,10 +1587,12 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
             borderRadius: BorderRadius.circular(8),
             child: Text(
               post.question,
-              style: GoogleFonts.playfairDisplay(
+              maxLines: 7,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
                 color: ink,
-                fontSize: 19,
-                height: 1.28,
+                fontSize: 16,
+                height: 1.35,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1593,7 +1611,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                       : Icons.favorite_border_rounded,
                   size: 18,
                 ),
-                label: Text('Support ${post.supportCount}'),
+                label: Text('${post.supportCount}'),
               ),
               TextButton.icon(
                 onPressed: () => _openReplies(post),
@@ -1604,7 +1622,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                     ? 'Revive'
                     : post.replies.isEmpty
                         ? 'Reply'
-                        : 'Reply (${post.replies.length})',
+                        : '${post.replies.length}',
                   maxLines: 1, softWrap: false,
                   overflow: TextOverflow.ellipsis),
               ),
@@ -1696,3 +1714,4 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     return '${date.month}/${date.day}/${date.year}';
   }
 }
+

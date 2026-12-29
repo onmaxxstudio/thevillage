@@ -30,8 +30,9 @@ import '../screens/village_feed_screen.dart';
 import 'village_navigation_scope.dart';
 import 'navigation_reload_stub.dart'
     if (dart.library.js_interop) 'navigation_reload_web.dart' as reload;
-import '../widgets/planner_viewport.dart';
 import '../widgets/village_responsive_layout.dart';
+import '../widgets/village_social_navigation.dart';
+import '../screens/share_village_screen.dart';
 
 class VillageAppShell extends StatefulWidget {
   const VillageAppShell({super.key});
@@ -52,8 +53,8 @@ class _VillageAppShellState extends State<VillageAppShell> {
   final Set<int> _visitedTabs = {0};
   String? _restoredPage;
   bool _loadingNavigation = true;
-  final List<String?> _currentPages = List<String?>.filled(5, null);
-  final List<int> _tabRouteDepth = List<int>.filled(5, 0);
+  final List<String?> _currentPages = List<String?>.filled(7, null);
+  final List<int> _tabRouteDepth = List<int>.filled(7, 0);
   late final List<_VillageTabRouteObserver> _routeObservers;
   final personalizationService = PersonalizationService();
   bool checkingPersonalization = true;
@@ -65,7 +66,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
   void initState() {
     super.initState();
     _routeObservers = List.generate(
-      5,
+      7,
       (index) => _VillageTabRouteObserver(
         rootRouteName: 'village-tab-$index',
         onDepthChanged: (depth) => _setTabRouteDepth(index, depth),
@@ -86,7 +87,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
     });
   }
 
-  final navigatorKeys = List.generate(5, (_) => GlobalKey<NavigatorState>());
+  final navigatorKeys = List.generate(7, (_) => GlobalKey<NavigatorState>());
 
   String get _navigationKey =>
       'villageNavigation_${FirebaseAuth.instance.currentUser?.uid ?? 'guest'}';
@@ -101,7 +102,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
       setState(() {
         if (saved != null && saved.length == 2) {
           final index = int.tryParse(saved[0]);
-          if (index != null && index >= 0 && index < 5) {
+          if (index != null && index >= 0 && index < 7) {
             selectedIndex = index;
             _visitedTabs.add(index);
             _restoredPage = saved[1].isEmpty ? null : saved[1];
@@ -172,9 +173,13 @@ class _VillageAppShellState extends State<VillageAppShell> {
   List<Widget> get rootPages => <Widget>[
     const HomeScreen(),
     const CircleScreen(),
-    AskVillageScreen(initialCommunityId: firstCommunityId, initialCommunityName: firstCommunityName, firstQuestionFlow: firstCommunityId != null),
-    const PlannerViewport(scale: .75, child: VillageFeedScreen()),
+    firstCommunityId != null
+        ? AskVillageScreen(initialCommunityId: firstCommunityId, initialCommunityName: firstCommunityName, firstQuestionFlow: true)
+        : const ShareVillageScreen(),
+    const VillageFeedScreen(),
     const CommunityHubManagedScreen(),
+    const MySpaceScreen(),
+    const PlanMyWeekScreen(),
   ];
 
   void selectTab(int index) {
@@ -301,7 +306,9 @@ class _VillageAppShellState extends State<VillageAppShell> {
             _drawerItem(Icons.add_circle_outline_rounded, 'Ask the Village', () => closeAndSelect(2)),
             _drawerItem(Icons.forum_rounded, 'The Village', () => closeAndSelect(3)),
             _drawerItem(Icons.mark_unread_chat_alt_outlined, 'Messages', () => closeAndPush(const PrivateMessagesScreen())),
-            _drawerItem(Icons.diversity_3_rounded, 'Community Hub', () => closeAndSelect(4)),
+            _drawerItem(Icons.diversity_3_rounded, 'Communities', () => closeAndSelect(4)),
+            _drawerItem(Icons.eco_outlined, 'Growth Studio', () => closeAndSelect(5)),
+            _drawerItem(Icons.calendar_today_outlined, 'Plan My Week', () => closeAndSelect(6)),
             _drawerItem(Icons.eco_outlined, 'Village Plus', () => closeAndPush(const VillagePlusScreen())),
             const Divider(height: 30),
             _drawerItem(Icons.person_outline_rounded, 'Profile', () => closeAndPush(const ProfileScreen())),
@@ -360,9 +367,6 @@ class _VillageAppShellState extends State<VillageAppShell> {
       );
     }
     final desktop = VillageResponsiveLayout.isDesktop(context);
-    final compactAsk = selectedIndex == 2 &&
-        MediaQuery.sizeOf(context).width < 600 &&
-        MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     return VillageNavigationScope(
       selectedIndex: selectedIndex,
       onSelect: selectTab,
@@ -409,19 +413,16 @@ class _VillageAppShellState extends State<VillageAppShell> {
               ),
               if (!desktop && selectedIndex != 0 &&
                   _tabRouteDepth[selectedIndex] == 0 &&
-                  !(selectedIndex == 2 && firstCommunityId != null))
+                  selectedIndex != 2 && selectedIndex != 5 && selectedIndex != 6)
                 Positioned(
                   top: 0,
                   left: 0,
                   child: SafeArea(
                     child: Padding(
-                      padding: EdgeInsets.only(left: compactAsk ? 8 : 12, top: compactAsk ? 3 : 8),
-                      child: Transform.scale(
-                        scale: compactAsk ? .85 : 1,
-                        child: VillageMenuButton(
+                      padding: const EdgeInsets.only(left: 8, top: 5),
+                      child: VillageMenuButton(
                         onPressed: () => _shellScaffoldKey.currentState
                             ?.openDrawer(),
-                        ),
                       ),
                     ),
                   ),
@@ -433,44 +434,12 @@ class _VillageAppShellState extends State<VillageAppShell> {
               ),
             ],
           ),
-          bottomNavigationBar: desktop ? null : NavigationBarTheme(
-            data: NavigationBarTheme.of(context).copyWith(
-              iconTheme: compactAsk
-                  ? const WidgetStatePropertyAll(IconThemeData(size: 20.4))
-                  : null,
-            ),
-            child: NavigationBar(
-            height: (selectedIndex == 0 || selectedIndex == 1 || selectedIndex == 2 || selectedIndex == 3 || selectedIndex == 4) &&
-                    MediaQuery.sizeOf(context).width < 600 &&
-                    MediaQuery.textScalerOf(context).scale(1) <= 1.3
-                ? 64
-                : null,
-            labelTextStyle: selectedIndex == 2
-                ? WidgetStatePropertyAll(TextStyle(
-                    fontSize: compactAsk ? 10.2 : (MediaQuery.sizeOf(context).width < 360 ? 10 : 12),
-                    height: 1.2,
-                  ))
-                : (selectedIndex == 0 || selectedIndex == 1 || selectedIndex == 3 || selectedIndex == 4) &&
-                    MediaQuery.sizeOf(context).width < 600 &&
-                    MediaQuery.textScalerOf(context).scale(1) <= 1.3
-                ? const WidgetStatePropertyAll(TextStyle(fontSize: 13))
-                : MediaQuery.sizeOf(context).width >= 700
-                    ? const WidgetStatePropertyAll(TextStyle(fontSize: 14))
-                    : null,
-            selectedIndex: selectedIndex,
-            onDestinationSelected: selectTab,
-            backgroundColor: cream,
-            indicatorColor: sage.withValues(alpha: .13),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.home_outlined, color: ink), selectedIcon: Icon(Icons.home_rounded, color: sage), label: 'Home'),
-              NavigationDestination(icon: Icon(Icons.people_outline_rounded, color: ink), selectedIcon: Icon(Icons.people_rounded, color: sage), label: 'Circle'),
-              NavigationDestination(icon: Icon(Icons.add_circle_outline_rounded, color: ink), selectedIcon: Icon(Icons.add_circle_rounded, color: sage), label: 'Ask'),
-              NavigationDestination(icon: Icon(Icons.forum_outlined, color: ink), selectedIcon: Icon(Icons.forum_rounded, color: sage), label: 'Village'),
-              NavigationDestination(icon: Icon(Icons.diversity_3_outlined, color: ink), selectedIcon: Icon(Icons.diversity_3_rounded, color: sage), label: 'Community'),
-            ],
-            ),
-          ),
+          bottomNavigationBar: desktop || selectedIndex == 2
+              ? null
+              : VillageSocialNavigation(
+                  selectedIndex: selectedIndex,
+                  onSelect: selectTab,
+                ),
         ),
       ),
     );
@@ -518,3 +487,4 @@ class _VillageTabRouteObserver extends NavigatorObserver {
     onRouteChanged(newRoute);
   }
 }
+

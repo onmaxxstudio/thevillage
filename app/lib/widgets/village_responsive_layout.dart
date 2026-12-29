@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'village_social_navigation.dart';
 
 /// Records the real web viewport before individual screens apply phone scaling.
 /// The app-wide Navigator always receives the full available width.
@@ -82,13 +83,6 @@ class VillageDesktopNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     const sage = Color(0xFF355C3B);
     const ink = Color(0xFF172019);
-    const destinations = [
-      (Icons.home_outlined, 'Home'),
-      (Icons.people_outline_rounded, 'My Circle'),
-      (Icons.add_circle_outline_rounded, 'Ask'),
-      (Icons.forum_outlined, 'The Village'),
-      (Icons.diversity_3_outlined, 'Community Hub'),
-    ];
     return SizedBox(
       width: 208,
       child: DecoratedBox(
@@ -100,12 +94,12 @@ class VillageDesktopNavigation extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 24, 12, 16),
             children: [
-              for (var index = 0; index < destinations.length; index++)
+              for (final destination in villageSocialDestinations)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 5),
                   child: ListTile(
-                    key: ValueKey('desktop-tab-$index'),
-                    selected: selectedIndex == index,
+                    key: ValueKey('desktop-tab-${destination.$1}'),
+                    selected: selectedIndex == destination.$1 || (selectedIndex == 2 && destination.$1 == 3),
                     selectedColor: sage,
                     selectedTileColor: const Color(0xFFE5EBDD),
                     iconColor: sage,
@@ -113,9 +107,9 @@ class VillageDesktopNavigation extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    leading: Icon(destinations[index].$1),
-                    title: Text(destinations[index].$2),
-                    onTap: () => onSelect(index),
+                    leading: Icon(destination.$2),
+                    title: Text(destination.$4),
+                    onTap: () => onSelect(destination.$1),
                   ),
                 ),
               const Divider(height: 26),
@@ -131,3 +125,4 @@ class VillageDesktopNavigation extends StatelessWidget {
     );
   }
 }
+
