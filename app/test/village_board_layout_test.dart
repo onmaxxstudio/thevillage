@@ -16,10 +16,40 @@ void main() {
     final title = tester.widget<Text>(find.text('Ask'));
     expect(title.style?.fontStyle, FontStyle.normal);
     expect(title.style?.fontWeight, FontWeight.w700);
+    expect(title.style?.fontSize, 34);
     expect(title.style?.color, const Color(0xFF124723));
     expect(find.byType(VillageWordmark), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Larger Ask title fits the unchanged mobile toolbar at $width', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: 49,
+          leadingWidth: 52,
+          leading: const SizedBox(),
+          centerTitle: true,
+          title: const VillageAskTitle(),
+          actions: [
+            IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none)),
+            IconButton(onPressed: () {}, icon: const Icon(Icons.search)),
+          ],
+        ),
+      )));
+      final toolbar = tester.getRect(find.byType(AppBar));
+      final title = tester.getRect(find.byType(VillageAskTitle));
+      expect(toolbar.height, 49);
+      expect(title.top, greaterThanOrEqualTo(toolbar.top));
+      expect(title.bottom, lessThanOrEqualTo(toolbar.bottom));
+      expect(title.center.dx, closeTo(width / 2, 0.1));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final width in [320.0, 390.0, 430.0]) {
     testWidgets('all six feed filters fill the available row at $width', (tester) async {
