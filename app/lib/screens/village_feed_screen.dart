@@ -15,6 +15,7 @@ import '../services/notification_service.dart';
 import '../services/private_message_service.dart';
 import '../widgets/village_avatar.dart';
 import '../widgets/village_board_layout.dart';
+import '../widgets/home_overview_layout.dart';
 import '../widgets/village_starter_carousel.dart';
 import '../widgets/village_conversation_page.dart';
 import '../widgets/village_reply_field.dart';
@@ -1224,7 +1225,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
             onPressed: () => setState(() {showSearch = !showSearch; if (!showSearch) searchController.clear();})),
         ],
       ),
-      body: SafeArea(
+      body: HomeTabTypography(tabIndex: 3, child: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: desktop ? 1120 : wide ? 820 : 620),
@@ -1305,7 +1306,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 

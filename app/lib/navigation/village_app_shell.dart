@@ -32,6 +32,7 @@ import 'navigation_reload_stub.dart'
     if (dart.library.js_interop) 'navigation_reload_web.dart' as reload;
 import '../widgets/village_responsive_layout.dart';
 import '../widgets/village_social_navigation.dart';
+import '../widgets/home_overview_layout.dart';
 import '../screens/share_village_screen.dart';
 
 class VillageAppShell extends StatefulWidget {
@@ -196,7 +197,9 @@ class _VillageAppShellState extends State<VillageAppShell> {
   }
 
   MaterialPageRoute<void> _rootRoute(int index) => MaterialPageRoute<void>(
-        builder: (_) => rootPages[index],
+        builder: (_) => index == 3
+            ? rootPages[index] // Village scales its body separately to preserve Ask branding.
+            : HomeTabTypography(tabIndex: index, child: rootPages[index]),
         settings: RouteSettings(name: 'village-tab-$index'),
       );
 
