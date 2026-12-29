@@ -14,9 +14,11 @@ class VillageTabHeader extends StatelessWidget {
     required this.title,
     required this.onMenu,
     required this.onNotifications,
+    this.showBrand = true,
   });
 
   final String title;
+  final bool showBrand;
   final VoidCallback onMenu, onNotifications;
   static const forest = Color(0xFF103A23);
   static const cream = Color(0xFFFFFAF1);
@@ -58,16 +60,16 @@ class VillageTabHeader extends StatelessWidget {
           final titleStyle = TextStyle(
             fontFamily: 'VillagePlusDisplay',
             color: forest,
-            fontSize: large ? 29 : 44 * factor,
+            fontSize: large ? 29 : showBrand ? 44 * factor : (44 * factor).clamp(24.0, 36.0).toDouble(),
             height: 1.05,
           );
           return Center(
             child: SizedBox(
               width: width,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+                padding: EdgeInsets.fromLTRB(8, showBrand ? 10 : 3, 8, showBrand ? 8 : 2),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: showBrand ? CrossAxisAlignment.end : CrossAxisAlignment.center,
                   children: [
                     VillageMenuButton(
                       onPressed: onMenu,
@@ -80,6 +82,7 @@ class VillageTabHeader extends StatelessWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            if (showBrand) ...[
                             if (large)
                               Text('Ask the Village', textAlign: TextAlign.center, style: brandStyle)
                             else
@@ -99,6 +102,7 @@ class VillageTabHeader extends StatelessWidget {
                                 ),
                               ),
                             SizedBox(height: large ? 8 : 12 * factor),
+                            ],
                             if (large)
                               Text(title, textAlign: TextAlign.center, style: titleStyle)
                             else
@@ -170,9 +174,11 @@ class VillageRootTabLayout extends StatelessWidget {
     required this.onMenu,
     required this.onNotifications,
     required this.child,
+    this.showBrand = true,
   });
 
   final String title;
+  final bool showBrand;
   final VoidCallback onMenu, onNotifications;
   final Widget child;
 
@@ -184,7 +190,7 @@ class VillageRootTabLayout extends StatelessWidget {
     color: VillageTabHeader.cream,
     child: Column(
       children: [
-        VillageTabHeader(title: title, onMenu: onMenu, onNotifications: onNotifications),
+        VillageTabHeader(title: title, onMenu: onMenu, onNotifications: onNotifications, showBrand: showBrand),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,

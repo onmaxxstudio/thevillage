@@ -201,8 +201,8 @@ class _VillageAppShellState extends State<VillageAppShell> {
   MaterialPageRoute<void> _rootRoute(int index) => MaterialPageRoute<void>(
         builder: (context) {
           final page = rootPages[index];
-          final content = index == 3
-              ? page // Village scales its feed body separately.
+          final content = index == 3 || index == 1
+              ? page // Village and Circle use native responsive typography.
               : HomeTabTypography(tabIndex: index, child: page);
           if (index == 0) return content;
           final title = switch (index) {
@@ -216,6 +216,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
           };
           return VillageRootTabLayout(
             title: title,
+            showBrand: index != 1,
             onMenu: () => _shellScaffoldKey.currentState?.openDrawer(),
             onNotifications: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
