@@ -7,38 +7,41 @@ void main() {
   testWidgets('iOS reply uses Flutter input and accepts spaces and corrections',
       (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    await tester.pumpWidget(MaterialApp(home: VillageConversationPage(
-      currentHandle: '@Neighbor',
-      discussionBuilder: (_, refresh) => const Text('A Village question'),
-      onSubmit: (_, _) async => null,
-    )));
-    final field = find.byKey(const ValueKey('conversation-reply-field'));
-    expect(field, findsOneWidget);
-    final textField = tester.widget<TextField>(field);
-    expect(textField.enableInteractiveSelection, isTrue);
-    await tester.enterText(field, 'One');
-    for (final value in ['One ', 'One t', 'One two', 'One two ']) {
-      tester.testTextInput.updateEditingValue(TextEditingValue(
-        text: value,
-        selection: TextSelection.collapsed(offset: value.length),
+    try {
+      await tester.pumpWidget(MaterialApp(home: VillageConversationPage(
+        currentHandle: '@Neighbor',
+        discussionBuilder: (_, refresh) => const Text('A Village question'),
+        onSubmit: (_, _) async => null,
+      )));
+      final field = find.byKey(const ValueKey('conversation-reply-field'));
+      expect(field, findsOneWidget);
+      final textField = tester.widget<TextField>(field);
+      expect(textField.enableInteractiveSelection, isTrue);
+      await tester.enterText(field, 'One');
+      for (final value in ['One ', 'One t', 'One two', 'One two ']) {
+        tester.testTextInput.updateEditingValue(TextEditingValue(
+          text: value,
+          selection: TextSelection.collapsed(offset: value.length),
+        ));
+        await tester.pump();
+        expect(textField.controller!.text, value);
+        expect(textField.controller!.selection.baseOffset, value.length);
+      }
+      tester.testTextInput.updateEditingValue(const TextEditingValue(
+        text: 'One two ',
+        selection: TextSelection(baseOffset: 4, extentOffset: 7),
       ));
       await tester.pump();
-      expect(textField.controller!.text, value);
-      expect(textField.controller!.selection.baseOffset, value.length);
+      tester.testTextInput.updateEditingValue(const TextEditingValue(
+        text: 'One three ',
+        selection: TextSelection.collapsed(offset: 9),
+      ));
+      await tester.pump();
+      expect(textField.controller!.text, 'One three ');
+      expect(tester.takeException(), isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
     }
-    tester.testTextInput.updateEditingValue(const TextEditingValue(
-      text: 'One two ',
-      selection: TextSelection(baseOffset: 4, extentOffset: 7),
-    ));
-    await tester.pump();
-    tester.testTextInput.updateEditingValue(const TextEditingValue(
-      text: 'One three ',
-      selection: TextSelection.collapsed(offset: 9),
-    ));
-    await tester.pump();
-    expect(textField.controller!.text, 'One three ');
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('editing in the middle retains the draft and caret across refreshes',
