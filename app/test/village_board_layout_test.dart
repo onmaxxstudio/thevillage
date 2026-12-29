@@ -9,6 +9,61 @@ import 'package:ask_the_village/screens/share_village_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Ask feed title is upright and has no illustrated wordmark', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: VillageAskTitle()),
+    ));
+    final title = tester.widget<Text>(find.text('Ask'));
+    expect(title.style?.fontStyle, FontStyle.normal);
+    expect(title.style?.fontWeight, FontWeight.w700);
+    expect(title.style?.color, const Color(0xFF124723));
+    expect(find.byType(VillageWordmark), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 390.0, 430.0]) {
+    testWidgets('all six feed filters fill the available row at $width', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      const labels = ['All', 'Women', 'Men', 'Moms', 'Dads', 'Filters'];
+      String? selected;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: VillageFeedFilterRow(children: [
+            for (final label in labels)
+              InkWell(
+                key: ValueKey('test-filter-$label'),
+                onTap: () => selected = label,
+                child: SizedBox(
+                  height: 28,
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+                ),
+              ),
+          ]),
+        ),
+      )));
+      final row = tester.getRect(find.byKey(const ValueKey('village-feed-filter-row')));
+      var previousRight = row.left;
+      for (var index = 0; index < labels.length; index++) {
+        final label = labels[index];
+        final button = find.byKey(ValueKey('test-filter-$label'));
+        final bounds = tester.getRect(button);
+        expect(bounds.left, closeTo(previousRight + (index == 0 ? 0 : 4), .01));
+        expect(bounds.top, row.top);
+        expect(bounds.right, lessThanOrEqualTo(row.right + .01));
+        await tester.tap(button);
+        expect(selected, label);
+        previousRight = bounds.right;
+      }
+      expect(row.left, 10);
+      expect(previousRight, closeTo(width - 10, .01));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final width in [320.0, 390.0, 768.0]) {
     testWidgets('Six Village tabs fit and navigate at $width', (tester) async {
       tester.view.devicePixelRatio = 1;

@@ -1090,10 +1090,13 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
           customBorder: const StadiumBorder(),
           onTap: () => _chooseCommunity(id),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 14, vertical: compact ? 7 : 9),
-            child: Text(label, softWrap: false,
-              style: TextStyle(color: selected ? Colors.white : ink, fontSize: compact ? 11 : 12,
-                height: 1.05, fontWeight: FontWeight.w600)),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 14, vertical: compact ? 7 : 9),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, softWrap: false, textAlign: TextAlign.center,
+                style: TextStyle(color: selected ? Colors.white : ink, fontSize: compact ? 11 : 12,
+                  height: 1.05, fontWeight: FontWeight.w600)),
+            ),
           ),
         ),
       ),
@@ -1138,28 +1141,52 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     ],
     child: Container(
       decoration: BoxDecoration(color: const Color(0xFFF2E9D8), borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
-      padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 10, vertical: compact ? 4 : 7),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text('Filters', style: TextStyle(fontSize: compact ? 11 : 13, fontWeight: FontWeight.w600)),
-        Icon(Icons.keyboard_arrow_down, size: compact ? 15 : 20),
-      ]),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 10, vertical: compact ? 4 : 7),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text('Filters', style: TextStyle(fontSize: compact ? 11 : 13, fontWeight: FontWeight.w600)),
+          Icon(Icons.keyboard_arrow_down, size: compact ? 15 : 20),
+        ]),
+      ),
     ),
   );
 
   Widget _communityFilters(bool compact) {
     final primary = villagePublicDestinations.entries.take(4).toList();
     final extra = communityFilter != null && !primary.any((item) => item.key == communityFilter);
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          VillageFeedFilterRow(
+            children: [
+              _communityChip(null, 'All', true),
+              for (final community in primary)
+                _communityChip(community.key, community.value, true),
+              _moreFilters(true),
+            ],
+          ),
+          if (extra && villagePublicDestinations.containsKey(communityFilter))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _communityChip(communityFilter, villagePublicDestinations[communityFilter]!, true),
+              ),
+            ),
+        ],
+      );
+    }
     return Wrap(
-      spacing: compact ? 4 : 6,
+      spacing: 6,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _communityChip(null, 'All', compact),
-        for (final community in compact ? primary : villagePublicDestinations.entries)
-          _communityChip(community.key, community.value, compact),
-        if (compact && extra && villagePublicDestinations.containsKey(communityFilter))
-          _communityChip(communityFilter, villagePublicDestinations[communityFilter]!, compact),
-        _moreFilters(compact),
+        _communityChip(null, 'All', false),
+        for (final community in villagePublicDestinations.entries)
+          _communityChip(community.key, community.value, false),
+        _moreFilters(false),
       ],
     );
   }
@@ -1181,8 +1208,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         leadingWidth: compact ? 52 : 60,
         leading: const VillageFeedLeading(color: ink),
         centerTitle: true,
-        title: compact ? const VillageWordmark() : FittedBox(fit: BoxFit.scaleDown, child: Text('Ask the Village',
-          style: GoogleFonts.playfairDisplay(color: sage, fontSize: 24, fontWeight: FontWeight.w700))),
+        title: const VillageAskTitle(),
         actions: [
           ValueListenableBuilder<int>(
             valueListenable: NotificationService.unreadCount,

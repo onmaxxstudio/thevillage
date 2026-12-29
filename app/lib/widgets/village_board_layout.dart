@@ -423,6 +423,48 @@ class _VillageTreePainter extends CustomPainter {
   bool shouldRepaint(covariant _VillageTreePainter oldDelegate) => false;
 }
 
+/// The feed's compact, upright title replaces the illustrated wordmark.
+class VillageAskTitle extends StatelessWidget {
+  const VillageAskTitle({super.key});
+
+  @override
+  Widget build(BuildContext context) => const FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      'Ask',
+      style: TextStyle(
+        color: Color(0xFF124723),
+        fontFamily: 'VillagePlusDisplay',
+        fontStyle: FontStyle.normal,
+        fontWeight: FontWeight.w700,
+        fontSize: 24,
+        height: 1,
+      ),
+    ),
+  );
+}
+
+/// Fills the feed's content width with its six primary filter controls.
+/// Wider labels and the Filters chevron receive proportionally more space.
+class VillageFeedFilterRow extends StatelessWidget {
+  VillageFeedFilterRow({super.key, required this.children})
+    : assert(children.length == 6);
+
+  final List<Widget> children;
+  static const _weights = [7, 10, 7, 8, 8, 12];
+
+  @override
+  Widget build(BuildContext context) => Row(
+    key: const ValueKey('village-feed-filter-row'),
+    children: [
+      for (var index = 0; index < children.length; index++) ...[
+        if (index > 0) const SizedBox(width: 4),
+        Expanded(flex: _weights[index], child: children[index]),
+      ],
+    ],
+  );
+}
+
 /// Keeps the page title separate from the brand, like the approved mockup.
 class VillageFeedMasthead extends StatelessWidget {
   const VillageFeedMasthead({super.key});
