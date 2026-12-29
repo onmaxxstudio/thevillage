@@ -141,14 +141,21 @@ jobs:
           browser_dir="$RUNNER_TEMP/reply-browser"
           echo "Installing Playwright for the WebKit regression"
           npm install --prefix "$browser_dir" --no-save --fetch-retries=2 --fetch-timeout=60000 playwright@1.58.2
-          echo "Installing WebKit and its dependencies"
-          "$browser_dir/node_modules/.bin/playwright" install --with-deps webkit
+          # The official version-matched image includes WebKit and its Linux
+          # libraries, avoiding slow apt downloads from the runner's mirror.
+          image="mcr.microsoft.com/playwright:v1.58.2-noble"
+          echo "Pulling the prebuilt WebKit test environment"
+          docker pull "$image"
           python3 -m http.server 8768 --bind 127.0.0.1 --directory "$RUNNER_TEMP/reply-editor-fixture" &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
           curl --fail --silent --retry 10 --retry-connrefused --output /dev/null http://127.0.0.1:8768/
-          echo "Running the Safari native editor regression"
-          NODE_PATH="$browser_dir/node_modules" node test/reply_editor_webkit_test.cjs
+          echo "Running the unchanged Safari native editor regression"
+          docker run --rm --network host --ipc=host \
+            --mount "type=bind,source=$browser_dir/node_modules,target=/reply-node-modules,readonly" \
+            --mount "type=bind,source=$PWD/test/reply_editor_webkit_test.cjs,target=/reply_editor_webkit_test.cjs,readonly" \
+            -e NODE_PATH=/reply-node-modules \
+            "$image" node /reply_editor_webkit_test.cjs
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
