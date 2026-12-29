@@ -437,7 +437,7 @@ class VillageAskTitle extends StatelessWidget {
         fontFamily: 'VillagePlusDisplay',
         fontStyle: FontStyle.normal,
         fontWeight: FontWeight.w700,
-        fontSize: 24,
+        fontSize: 34,
         height: 1,
       ),
     ),
