@@ -122,6 +122,7 @@ class _VillageConversationPageState extends State<VillageConversationPage> {
                         children: [
                           VillageReplyField(
                             fieldKey: const ValueKey('conversation-reply-field'),
+                            useSafariConversationEditor: true,
                             controller: _controller,
                             enabled: !_posting,
                             minLines: 2,

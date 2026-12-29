@@ -27,6 +27,7 @@ dependencies:
   flutter_svg: ^2.3.0
   path_drawing: ^1.0.1
   cupertino_icons: ^1.0.8
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
@@ -37,7 +38,6 @@ dev_dependencies:
   firebase_core_web: 3.6.0
   flutter_web_plugins:
     sdk: flutter
-  web: ^1.1.1
 
 flutter:
   uses-material-design: true

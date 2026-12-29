@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Village reply editor</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: transparent; -webkit-text-size-adjust: 100%;
+      touch-action: auto;
+    }
+    textarea {
+      display: block; box-sizing: border-box; width: 100%; height: 100%;
+      margin: 0; padding: 0; border: 0; outline: none; resize: none;
+      background: transparent; color: #172019; caret-color: #355c3b;
+      font: 16px/24px system-ui, -apple-system, sans-serif;
+      overflow: auto; white-space: pre-wrap; overflow-wrap: break-word;
+      touch-action: auto; -webkit-user-select: text; user-select: text;
+      -webkit-touch-callout: default;
+      -webkit-appearance: none; appearance: none;
+    }
+    textarea::placeholder { color: #72776c; opacity: 1; }
+    textarea:disabled { opacity: .65; }
+  </style>
+</head>
+<body>
+  <textarea id="village-reply" aria-label="Reply with kindness"
+    placeholder="Reply with kindness…" autocapitalize="sentences"
+    autocorrect="on" spellcheck="true" inputmode="text"
+    enterkeyhint="enter" maxlength="2000"></textarea>
+</body>
+</html>
