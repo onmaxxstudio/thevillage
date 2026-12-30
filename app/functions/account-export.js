@@ -55,6 +55,18 @@ async function exportAccountData({db, uid}) {
   for (const root of PRIVATE_ROOTS) await walk(db.collection(root).doc(uid));
   const shares = await db.collection('weekly_plan_shares').where('ownerUid','==',uid).limit(MAX_EXPORT_DOCS+1).get();
   for (const share of shares.docs) if (share.data().ownerUid === uid) append(share.ref.path, share.data());
+  // Experience hosts receive their own submitted details, never the other
+  // participants' account identifiers. An attending member receives only their
+  // RSVP record rather than another person's private meeting information.
+  const experiences=db.collection('life_experiences');
+  for(const event of (await experiences.where('hostUid','==',uid).limit(MAX_EXPORT_DOCS+1).get()).docs){
+    const {attendees, ...own}=event.data();
+    if(own.hostUid===uid)append(event.ref.path,{...own,attendeeCount:Array.isArray(attendees)?attendees.length:0});
+  }
+  for(const event of (await experiences.where('attendees','array-contains',uid).limit(MAX_EXPORT_DOCS+1).get()).docs){
+    const data=event.data();
+    if(data.hostUid!==uid&&data.attendees?.includes(uid))append(event.ref.path,{title:data.title,startsAt:data.startsAt,status:data.status,rsvp:true});
+  }
   const aliases = await verifiedAliases(db, uid);
   const owners = await db.collection('village_post_owners').where('uid','==',uid).limit(MAX_EXPORT_DOCS+1).get();
   if (owners.docs.length > MAX_EXPORT_DOCS) {
@@ -79,3 +91,4 @@ async function exportAccountData({db, uid}) {
 }
 
 module.exports = {exportAccountData};
+

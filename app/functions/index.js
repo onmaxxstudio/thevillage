@@ -24,6 +24,23 @@ exports.journeyPartner=onCall({region:'us-east1',enforceAppCheck:false},async re
     throw new HttpsError('internal','Could not complete that journey action.');
   }
 });
+const {createLifeExperienceService,sendLifeExperienceReminders}=require('./life-experiences');
+const lifeExperiencesEnabled=defineString('LIFE_EXPERIENCES_ENABLED',{default:'false'});
+const lifeExperienceService=createLifeExperienceService({db});
+exports.lifeExperience=onCall({region:'us-east1',enforceAppCheck:false,maxInstances:8},async request=>{
+  if(!request.auth)throw new HttpsError('unauthenticated','Sign in to use Life Together.');
+  if(lifeExperiencesEnabled.value()!=='true')throw new HttpsError('unavailable','Community hosting is not available yet.');
+  try{return await lifeExperienceService(request.auth.uid,request.data||{},request.auth.token.email_verified===true);}
+  catch(error){
+    if(['invalid-argument','unauthenticated','permission-denied','failed-precondition','not-found','already-exists','resource-exhausted'].includes(error.code))
+      throw new HttpsError(error.code,error.message);
+    console.error('Life Together request failed',error.code||error.name);
+    throw new HttpsError('internal','Could not complete that experience action.');
+  }
+});
+exports.lifeExperienceReminders=onSchedule({region:'us-east1',schedule:'every 15 minutes',timeZone:'Etc/UTC',timeoutSeconds:120,maxInstances:1,retryCount:0},async()=>{
+  if(lifeExperiencesEnabled.value()==='true')await sendLifeExperienceReminders({db});
+});
 const stripeSecret = defineSecret('STRIPE_SECRET_KEY');
 const webhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
 const priceId = defineString('VILLAGE_PLUS_PRICE_ID');
@@ -328,3 +345,4 @@ exports.runModerationRetention=onSchedule({
   throw Error('Moderation retention requires operator review');
  }
 });
+

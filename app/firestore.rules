@@ -11,6 +11,15 @@ service cloud.firestore {
       return request.auth != null && accountUnlocked(request.auth.uid);
     }
 
+    // Life Together hosting is callable-only; private RSVP identities and
+    // meeting locations must never be exposed via direct client reads.
+    match /life_experiences/{document=**} {
+      allow read, write: if false;
+    }
+    match /life_experience_host_limits/{document=**} {
+      allow read, write: if false;
+    }
+
     match /account_deletion_locks/{uid} {
       allow read, write: if false;
     }
@@ -1419,4 +1428,5 @@ service cloud.firestore {
     }
   }
 }
+
 
