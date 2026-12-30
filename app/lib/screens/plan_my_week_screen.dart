@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/circle_service.dart';
 import '../widgets/planner_viewport.dart';
+import '../widgets/planner_month_calendar.dart';
 import '../widgets/growth_reference_art.dart';
 
 class _MealRecipe {
@@ -285,7 +286,14 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   static const ink = Color(0xFF172019), line = Color(0xFFE6DFD2);
   static const colors = [Color(0xFFE8EBDD), Color(0xFFF5E5E1),
     Color(0xFFF5EDD9), Color(0xFFEDE5F0), Color(0xFFE8F0EC), Color(0xFFF6E9E4)];
-  late DateTime weekStart, selectedDay;
+  late DateTime weekStart, selectedDay, _visibleMonth;
+  bool _monthView = true, _monthLoading = true, _monthSaving = false;
+  int _monthRequest = 0;
+  String? _monthError;
+  String _plannerOwner = '';
+  String _monthlyIntention = '', _monthlyReview = '';
+  Map<String, Map<String, dynamic>> _monthWeeks = {};
+  final TextEditingController _monthDraft = TextEditingController();
   bool daySelected = false, loading = true;
   String section = 'Overview', review = '';
   String? _loadError;
@@ -311,9 +319,25 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     final now = DateTime.now();
     weekStart = _monday(now);
     selectedDay = DateTime(now.year, now.month, now.day);
-    daySelected = false;
+    daySelected = true;
+    _visibleMonth = DateTime(now.year, now.month);
+    _plannerOwner = _uid;
     _load();
-    _recipeAuthSubscription = FirebaseAuth.instance.authStateChanges().listen(_loadSavedRecipes);
+    _loadMonth(clear: true);
+    _recipeAuthSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (!mounted) return;
+      if ((user?.uid ?? '') != _plannerOwner) {
+        _plannerOwner = user?.uid ?? '';
+        setState(() {
+          goals = []; tasks = []; groceries = []; meals = {}; notes = {};
+          review = ''; shareToken = null; section = 'Overview';
+          _monthDraft.clear(); _taskDraft.clear(); _reviewDraft.clear();
+        });
+        unawaited(_load());
+        unawaited(_loadMonth(clear: true));
+      }
+      unawaited(_loadSavedRecipes(user));
+    });
   }
 
   Future<void> _loadSavedRecipes(User? user) async {
@@ -374,11 +398,11 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     _recipeAuthSubscription?.cancel();
     _taskDraft.dispose();
     _reviewDraft.dispose();
+    _monthDraft.dispose();
     super.dispose();
   }
 
-  DateTime _monday(DateTime d) => DateTime(d.year, d.month, d.day)
-      .subtract(Duration(days: d.weekday - 1));
+  DateTime _monday(DateTime d) => plannerMonday(d);
   String _key(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
   String get _weekId => _key(weekStart);
@@ -392,6 +416,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   Future<void> _load() async {
     final request = ++_loadRequest;
     final document = _doc;
+    final owner = _uid;
     setState(() { loading = true; _loadError = null; });
     if (_uid.isEmpty) { setState(() => loading = false); return; }
     try {
@@ -401,7 +426,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
           .firstWhere((snapshot) => snapshot.exists || !snapshot.metadata.isFromCache)
           .timeout(const Duration(seconds: 12));
       final d = snapshot.data() ?? {};
-      if (!mounted || request != _loadRequest) return;
+      if (!mounted || request != _loadRequest || owner != _uid) return;
       setState(() {
         goals = _list(d['goals']); tasks = _list(d['tasks']);
         groceries = _list(d['groceries']);
@@ -415,7 +440,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
         review = d['review'] as String? ?? ''; loading = false;
       });
     } catch (error) {
-      if (!mounted || request != _loadRequest) return;
+      if (!mounted || request != _loadRequest || owner != _uid) return;
       setState(() {
         loading = false;
         _loadError = error is TimeoutException
@@ -434,6 +459,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
           'schedule': shareSchedule, if (shareToken != null) 'token': shareToken},
         'updatedAt': FieldValue.serverTimestamp()});
       if (shareToken != null && !await _syncShareLink()) return false;
+      if (mounted && _monthView) unawaited(_loadMonth());
       return true;
     } on FirebaseException catch (e) {
       _msg('Could not save your plan: ${e.message ?? e.code}');
@@ -796,13 +822,386 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   }
   void _moveWeek(int n) {
     setState(() {
-      weekStart = weekStart.add(Duration(days: n * 7));
+      weekStart = plannerAddDays(weekStart, n * 7);
       selectedDay = weekStart;
       daySelected = false;
       _draftTaskDay = null;
       section = 'Overview';
+      _visibleMonth = DateTime(selectedDay.year, selectedDay.month);
+      if (_monthView) daySelected = true;
     });
     _load();
+    if (_monthView) _loadMonth(clear: true);
+  }
+
+  // Monthly records live in the existing owner-only weekly_plans namespace
+  // with a reserved, non-date ID. They never enter the weekly share payload.
+  DocumentReference<Map<String, dynamic>> _planDoc(String owner, String id) =>
+      FirebaseFirestore.instance.collection('weekly_plans').doc(owner)
+          .collection('weeks').doc(id);
+
+  Future<Map<String, dynamic>> _readPlan(
+      DocumentReference<Map<String, dynamic>> doc) async {
+    final snapshot = await doc.snapshots(includeMetadataChanges: true)
+        .firstWhere((snapshot) => snapshot.exists || !snapshot.metadata.isFromCache)
+        .timeout(const Duration(seconds: 12));
+    return snapshot.data() ?? {};
+  }
+
+  Future<void> _loadMonth({bool clear = false}) async {
+    final generation = ++_monthRequest;
+    final owner = _uid;
+    final month = _visibleMonth;
+    if (!mounted) return;
+    setState(() {
+      _monthLoading = true;
+      _monthError = null;
+      if (clear) {
+        _monthWeeks = {};
+        _monthlyIntention = '';
+        _monthlyReview = '';
+      }
+    });
+    if (owner.isEmpty) {
+      setState(() { _monthLoading = false; _monthError = 'Sign in to view your monthly planner.'; });
+      return;
+    }
+    try {
+      final weeks = plannerMonthWeeks(month);
+      final results = await Future.wait([
+        for (final week in weeks) _readPlan(_planDoc(owner, _key(week))),
+        _readPlan(_planDoc(owner, plannerMonthId(month))),
+      ]);
+      if (!mounted || generation != _monthRequest || owner != _uid) return;
+      final monthlyNotes = results.last['notes'];
+      setState(() {
+        _monthWeeks = {for (var i = 0; i < weeks.length; i++) _key(weeks[i]): results[i]};
+        _monthlyIntention = monthlyNotes is Map && monthlyNotes['intention'] is String
+            ? monthlyNotes['intention'] as String : '';
+        _monthlyReview = monthlyNotes is Map && monthlyNotes['monthlyReview'] is String
+            ? monthlyNotes['monthlyReview'] as String : '';
+        _monthLoading = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _monthRequest || owner != _uid) return;
+      setState(() {
+        _monthLoading = false;
+        _monthError = 'Your monthly plans could not be loaded. Please try again.';
+      });
+    }
+  }
+
+  Future<void> _saveMonthText(String field, String value) async {
+    if (_monthSaving || _monthLoading || _monthError != null || _uid.isEmpty) return;
+    final owner = _uid;
+    final month = _visibleMonth;
+    setState(() => _monthSaving = true);
+    try {
+      // The existing Firestore rules validate this shape. A merge preserves
+      // the other monthly field even when it is edited on a second device.
+      await _planDoc(owner, plannerMonthId(month)).set({
+        'goals': <dynamic>[], 'tasks': <dynamic>[], 'groceries': <dynamic>[],
+        'meals': <String, dynamic>{}, 'review': '',
+        'notes': {field: value},
+        'sharing': {'tasks': false, 'meals': false, 'schedule': false},
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (!mounted || _uid != owner || plannerMonthId(_visibleMonth) != plannerMonthId(month)) return;
+      setState(() {
+        if (field == 'intention') {
+          _monthlyIntention = value;
+          section = 'Overview';
+        } else {
+          _monthlyReview = value;
+          section = 'Monthly Review';
+        }
+      });
+      _msg(field == 'intention' ? 'Monthly intention saved.' : 'Monthly review saved.');
+    } catch (_) {
+      if (mounted && _uid == owner) _msg('Could not save. Your draft is still here.');
+    } finally {
+      if (mounted) setState(() => _monthSaving = false);
+    }
+  }
+
+  void _returnToPlanner() {
+    if (_monthSaving) return;
+    final changed = plannerMonthId(_visibleMonth) != plannerMonthId(selectedDay);
+    setState(() {
+      section = 'Overview';
+      if (_monthView) {
+        daySelected = true;
+        _visibleMonth = DateTime(selectedDay.year, selectedDay.month);
+      }
+    });
+    if (_monthView && changed) unawaited(_loadMonth(clear: true));
+  }
+
+  void _setPlannerMode(bool month) {
+    final changed = plannerMonthId(_visibleMonth) != plannerMonthId(selectedDay);
+    setState(() {
+      _monthView = month;
+      _visibleMonth = DateTime(selectedDay.year, selectedDay.month);
+      if (month) daySelected = true;
+    });
+    if (month) _loadMonth(clear: changed);
+  }
+
+  void _selectCalendarDay(DateTime day) {
+    final nextWeek = _monday(day);
+    final needsWeek = !_same(weekStart, nextWeek);
+    setState(() {
+      selectedDay = plannerDate(day);
+      weekStart = nextWeek;
+      daySelected = true;
+      _draftTaskDay = selectedDay;
+    });
+    if (needsWeek) _load();
+  }
+
+  void _moveMonth(int offset) {
+    if (_monthSaving) return;
+    final next = DateTime(_visibleMonth.year, _visibleMonth.month + offset);
+    setState(() => _visibleMonth = next);
+    _selectCalendarDay(next);
+    _loadMonth(clear: true);
+  }
+
+  Iterable<Map<String, dynamic>> get _datedMonthTasks sync* {
+    final weeks = {..._monthWeeks};
+    if (!loading && _loadError == null && plannerMonthWeeks(_visibleMonth).any((d) => _same(d, weekStart))) {
+      weeks[_weekId] = {'tasks': tasks, 'notes': notes, 'meals': meals};
+    }
+    for (final week in weeks.values) {
+      for (final task in _list(week['tasks'])) {
+        final day = DateTime.tryParse(task['day']?.toString() ?? '');
+        if (day != null && day.year == _visibleMonth.year && day.month == _visibleMonth.month) {
+          yield task;
+        }
+      }
+    }
+  }
+
+  Set<String> get _monthPlanDays {
+    final days = _datedMonthTasks.map((t) => t['day'].toString()).toSet();
+    final weeks = {..._monthWeeks, if (!loading && _loadError == null) _weekId: {'notes': notes, 'meals': meals}};
+    for (final week in weeks.values) {
+      for (final field in ['notes', 'meals']) {
+        final values = week[field];
+        if (values is! Map) continue;
+        for (final entry in values.entries) {
+          final day = DateTime.tryParse(entry.key.toString());
+          if (day != null && day.year == _visibleMonth.year && day.month == _visibleMonth.month &&
+              entry.value is String && (entry.value as String).trim().isNotEmpty) {
+            days.add(_key(day));
+          }
+        }
+      }
+    }
+    return days;
+  }
+
+  Widget _plannerModeTabs() => Container(
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(color: const Color(0xFFF5EDD9),
+      border: Border.all(color: line), borderRadius: BorderRadius.circular(30)),
+    child: Row(children: [
+      _modeButton('Week', !_monthView, () => _setPlannerMode(false)),
+      _modeButton('Month', _monthView, () => _setPlannerMode(true)),
+      _modeButton('Review', false, () {
+        _setPlannerMode(true);
+        setState(() => section = 'Monthly Review');
+      }),
+    ]),
+  );
+
+  Widget _modeButton(String label, bool active, VoidCallback action) => Expanded(
+    child: Semantics(selected: active, child: Material(
+      color: active ? sage : Colors.transparent,
+      borderRadius: BorderRadius.circular(26),
+      child: InkWell(onTap: action, borderRadius: BorderRadius.circular(26),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+          child: Center(child: Text(label, textAlign: TextAlign.center,
+            style: TextStyle(color: active ? Colors.white : sage,
+              fontWeight: FontWeight.w600))))),
+    )),
+  );
+
+  Widget _monthBar() => Row(children: [
+    IconButton(tooltip: 'Previous month', onPressed: _monthSaving ? null : () => _moveMonth(-1),
+      icon: const Icon(Icons.chevron_left, color: sage)),
+    Expanded(child: Text('${_month(_visibleMonth.month)} ${_visibleMonth.year}',
+      textAlign: TextAlign.center, style: GoogleFonts.playfairDisplay(
+        fontSize: 22, color: ink, fontWeight: FontWeight.w600))),
+    IconButton(tooltip: 'Next month', onPressed: _monthSaving ? null : () => _moveMonth(1),
+      icon: const Icon(Icons.chevron_right, color: sage)),
+    TextButton(onPressed: _monthSaving ? null : () {
+      final now = plannerDate(DateTime.now());
+      setState(() => _visibleMonth = DateTime(now.year, now.month));
+      _selectCalendarDay(now);
+      _loadMonth(clear: true);
+    }, child: const Text('Today')),
+  ]);
+
+  Widget _monthStatus() => _monthError != null
+    ? Column(children: [Text(_monthError!, textAlign: TextAlign.center),
+        TextButton.icon(onPressed: () => _loadMonth(clear: true),
+          icon: const Icon(Icons.refresh), label: const Text('Try again'))])
+    : const Padding(padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(child: CircularProgressIndicator(color: sage)));
+
+  Widget _plannerHeading(String title, {Widget? action}) => Row(children: [
+    Expanded(child: Text(title, style: GoogleFonts.playfairDisplay(
+      fontSize: 21, fontWeight: FontWeight.w600, color: ink))),
+    if (action != null) action,
+  ]);
+
+  void _openMonthlyEditor(bool intention) {
+    if (_monthLoading || _monthError != null) return;
+    _monthDraft.text = intention ? _monthlyIntention : _monthlyReview;
+    setState(() => section = intention ? 'Monthly Intention' : 'Edit Monthly Review');
+  }
+
+  Widget _monthlyOverview() {
+    final dayTasks = <int>[
+      for (var i = 0; i < tasks.length; i++)
+        if (tasks[i]['day'] == _key(selectedDay)) i,
+    ];
+    final upcoming = _datedMonthTasks.where((task) =>
+      (task['day'].toString()).compareTo(_key(selectedDay)) > 0 && task['done'] != true).toList()
+      ..sort((a, b) => (a['day'] as String).compareTo(b['day'] as String));
+    final today = _same(selectedDay, DateTime.now());
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _monthBar(),
+      PlannerMonthCalendar(month: _visibleMonth, selectedDay: selectedDay,
+        daysWithPlans: _monthPlanDays, onSelect: _selectCalendarDay),
+      const Divider(color: line, height: 22),
+      if (_monthLoading || _monthError != null) _monthStatus()
+      else ...[
+        Material(color: colors[0], borderRadius: BorderRadius.circular(16),
+          child: InkWell(borderRadius: BorderRadius.circular(16),
+            onTap: () => _openMonthlyEditor(true),
+            child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
+              const Icon(Icons.spa_outlined, size: 34, color: sage),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Monthly intention', style: GoogleFonts.playfairDisplay(
+                  fontSize: 18, fontWeight: FontWeight.w600, color: ink)),
+                const SizedBox(height: 5),
+                Text(_monthlyIntention.isEmpty ? 'Set an intention for this month' : _monthlyIntention,
+                  maxLines: 3, overflow: TextOverflow.ellipsis),
+              ])),
+              const Icon(Icons.edit_outlined, color: sage, size: 20),
+            ])))),
+        const SizedBox(height: 14),
+        _plannerHeading(today ? 'One thing today' : '${_month(selectedDay.month)} ${selectedDay.day}',
+          action: TextButton.icon(onPressed: () {
+            setState(() => daySelected = true);
+            _openTaskPage();
+          }, icon: const Icon(Icons.add, size: 18), label: const Text('Add task'))),
+        if (dayTasks.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8),
+          child: Text('Nothing planned for this day yet.', style: TextStyle(color: sage))),
+        for (final i in dayTasks.take(4))
+          CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true,
+            controlAffinity: ListTileControlAffinity.leading, activeColor: sage,
+            title: Text(tasks[i]['title']?.toString() ?? '',
+              style: TextStyle(decoration: tasks[i]['done'] == true ? TextDecoration.lineThrough : null)),
+            value: tasks[i]['done'] == true, onChanged: (_) => _toggle(tasks, i)),
+        if (dayTasks.length > 4)
+          TextButton(onPressed: () {
+            setState(() => daySelected = true);
+            _openTaskPage();
+          }, child: const Text('See all tasks')),
+        if (notes[_key(selectedDay)] is String)
+          Padding(padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(notes[_key(selectedDay)] as String)),
+        if (meals[_key(selectedDay)] is String)
+          Padding(padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text('Meals: ${meals[_key(selectedDay)]}')),
+        const Divider(color: line),
+        _plannerHeading('Looking ahead'),
+        if (upcoming.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8),
+          child: Text('No upcoming dated tasks this month.', style: TextStyle(color: sage))),
+        for (final task in upcoming.take(3))
+          ListTile(contentPadding: EdgeInsets.zero, dense: true,
+            leading: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: colors[0], borderRadius: BorderRadius.circular(16)),
+              child: Text(MaterialLocalizations.of(context).formatShortMonthDay(
+                DateTime.parse(task['day'].toString())), style: const TextStyle(color: sage))),
+            title: Text(task['title']?.toString() ?? ''),
+            onTap: () => _selectCalendarDay(DateTime.parse(task['day'].toString()))),
+      ],
+      const SizedBox(height: 12),
+    ]);
+  }
+
+  Widget _monthlyReviewPage() {
+    if (_monthLoading || _monthError != null) return _monthStatus();
+    final dated = _datedMonthTasks.toList();
+    final completed = dated.where((task) => task['done'] == true).length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _plannerHeading('Reflect and reset'),
+      const SizedBox(height: 12),
+      _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('$completed of ${dated.length} dated tasks completed',
+          style: const TextStyle(fontWeight: FontWeight.w600, color: sage)),
+        const SizedBox(height: 6),
+        Text(_monthlyIntention.isEmpty ? 'No monthly intention set.' : 'Your intention: $_monthlyIntention'),
+        const SizedBox(height: 12),
+        Text(_monthlyReview.isEmpty ? 'What went well? What felt difficult? What do you want to carry into next month?' : _monthlyReview),
+        const SizedBox(height: 12),
+        FilledButton.icon(onPressed: () => _openMonthlyEditor(false),
+          icon: const Icon(Icons.edit_outlined), label: Text(_monthlyReview.isEmpty ? 'Write a review' : 'Edit review')),
+      ])),
+    ]);
+  }
+
+  Widget _monthlyEditor(bool intention) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _plannerHeading(intention ? 'What matters this month?' : 'Your monthly reflection'),
+    const SizedBox(height: 8),
+    Text(intention ? 'Choose an intention to guide your month.' :
+      'Celebrate what went well, reflect on what was challenging, and decide what to carry forward.'),
+    const SizedBox(height: 12),
+    TextField(controller: _monthDraft, enabled: !_monthSaving,
+      minLines: intention ? 2 : 8, maxLines: null, maxLength: intention ? 180 : 2000,
+      decoration: InputDecoration(filled: true, fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        hintText: intention ? 'Make room for what matters…' : 'Write your reflection…')),
+    const SizedBox(height: 12),
+    FilledButton.icon(onPressed: _monthSaving ? null : () => _saveMonthText(
+        intention ? 'intention' : 'monthlyReview', _monthDraft.text.trim()),
+      icon: const Icon(Icons.save_outlined), label: Text(_monthSaving ? 'Saving…' : 'Save')),
+  ]);
+
+  Widget _plannerShortcuts() {
+    final tiles = [
+      _overviewAction(icon: Icons.restaurant_outlined, title: 'Meals & groceries',
+        detail: '', tint: colors[2], onTap: () => setState(() => section = 'Meal Planner')),
+      _overviewAction(icon: Icons.assignment_outlined, title: 'Tasks & appointments',
+        detail: '', tint: colors[0], onTap: () => setState(() => section = 'Tasks & Schedule')),
+      _overviewAction(icon: Icons.people_outline, title: 'Share with Circle',
+        detail: '', tint: colors[3], onTap: () => setState(() => section = 'Shared Planning')),
+      _overviewAction(icon: Icons.auto_stories_outlined, title: 'Weekly reflection',
+        detail: '', tint: colors[4], onTap: () => setState(() => section = 'Weekly Review')),
+    ];
+    return Column(children: [
+      LayoutBuilder(builder: (context, constraints) {
+        if (constraints.maxWidth < 330 || MediaQuery.textScalerOf(context).scale(16) > 21) {
+          return Column(children: [
+            for (final tile in tiles) Padding(padding: const EdgeInsets.only(bottom: 8), child: tile),
+          ]);
+        }
+        return Column(children: [
+          for (var i = 0; i < tiles.length; i += 2)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: IntrinsicHeight(child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [Expanded(child: tiles[i]), const SizedBox(width: 8), Expanded(child: tiles[i+1])]))),
+        ]);
+      }),
+      _overviewAction(icon: Icons.calendar_month_outlined, title: 'Monthly Review',
+        detail: 'Reflect and reset for the month ahead', tint: colors[2],
+        onTap: () { _setPlannerMode(true); setState(() => section = 'Monthly Review'); }),
+    ]);
   }
 
   PreferredSizeWidget _plannerHeader() {
@@ -883,10 +1282,10 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     final selectedDayTasks = tasks.where((t) => t['day'] == _key(selectedDay)).toList();
     final selectedDayComplete = selectedDayTasks.where((t) => t['done'] == true).length;
     return PopScope(
-      canPop: section == 'Overview',
+      canPop: section == 'Overview' && !_monthSaving,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && section != 'Overview') {
-          setState(() => section = 'Overview');
+        if (!didPop && section != 'Overview' && !_monthSaving) {
+          _returnToPlanner();
         }
       },
       child: PlannerViewport(child: Scaffold(
@@ -896,14 +1295,14 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
              : AppBar(backgroundColor: cream, foregroundColor: ink, elevation: 0,
           leading: section == 'Overview' ? null : IconButton(
             tooltip: 'Back to Plan My Week',
-            onPressed: () => setState(() => section = 'Overview'),
+            onPressed: _monthSaving ? null : _returnToPlanner,
             icon: const Icon(Icons.arrow_back)),
           title: Text(section == 'Overview' ? 'Plan My Week'
             : section == 'Task List' ? (daySelected ? '${_weekday(selectedDay)} tasks' : 'This Week’s Tasks')
             : section == 'Weekly Reflection' ? 'Weekly Review' : section,
           style: GoogleFonts.playfairDisplay(color: ink, fontWeight: FontWeight.w600)),
         actions: [if (section != 'Overview') IconButton(
-          tooltip: 'Planner home', onPressed: () => setState(() => section = 'Overview'),
+          tooltip: 'Planner home', onPressed: _monthSaving ? null : _returnToPlanner,
           icon: const Icon(Icons.home_outlined))]),
       body: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620),
@@ -918,52 +1317,29 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
                     icon: const Icon(Icons.refresh), label: const Text('Try again')),
                 ])))
           : ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 16), children: [
-            _weekBar(),
             if (section == 'Overview') ...[
-              const Text('Make space for what matters this week.'),
-              const SizedBox(height: 12),
-              _weeklySummary(daySelected ? selectedDayComplete : complete,
-                daySelected ? selectedDayTasks.length : weekTasks.length,
-                title: daySelected ? _weekday(selectedDay) : 'Your week'),
-              const SizedBox(height: 16),
-              _days(),
-              const SizedBox(height: 16),
-              _weeklyFocus(),
-              const SizedBox(height: 12),
-              _overviewAction(
-                icon: Icons.restaurant_outlined,
-                title: 'Meals & groceries',
-                detail: '${meals.values.where((v) => v is String && v.trim().isNotEmpty).length} meals · ${groceries.length} items',
-                tint: colors[2],
-                onTap: () => setState(() => section = 'Meal Planner'),
-              ),
-              const SizedBox(height: 9),
-              _overviewAction(
-                icon: Icons.assignment_outlined,
-                title: 'Tasks & appointments',
-                detail: daySelected
-                  ? '${selectedDayTasks.length} tasks planned for ${_weekday(selectedDay)}'
-                  : '${weekTasks.length} tasks planned this week',
-                tint: colors[1],
-                onTap: () => setState(() => section = 'Tasks & Schedule'),
-              ),
-              const SizedBox(height: 9),
-              _overviewAction(
-                icon: Icons.people_outline,
-                title: 'Share this week',
-                detail: 'Plan together with someone in your circle',
-                tint: colors[0],
-                onTap: () => setState(() => section = 'Shared Planning'),
-              ),
-              const SizedBox(height: 9),
-              _overviewAction(
-                icon: Icons.auto_graph_outlined,
-                title: 'Weekly reflection',
-                detail: review.isEmpty ? 'Look back and prepare for next week' : 'Your reflection is saved',
-                tint: colors[3],
-                onTap: () => setState(() => section = 'Weekly Review'),
-              ),
-            ] else _section(),
+              _plannerModeTabs(),
+              const SizedBox(height: 8),
+              if (_monthView) _monthlyOverview()
+              else ...[
+                _weekBar(),
+                _days(),
+                const SizedBox(height: 12),
+                _weeklySummary(daySelected ? selectedDayComplete : complete,
+                  daySelected ? selectedDayTasks.length : weekTasks.length,
+                  title: daySelected ? _weekday(selectedDay) : 'Your week'),
+                const SizedBox(height: 12),
+                _weeklyFocus(),
+                const SizedBox(height: 12),
+              ],
+              _plannerShortcuts(),
+            ] else if (section == 'Monthly Review') ...[
+              _monthBar(), _monthlyReviewPage(),
+            ] else if (section == 'Monthly Intention') _monthlyEditor(true)
+            else if (section == 'Edit Monthly Review') _monthlyEditor(false)
+            else ...[
+              _weekBar(), _section(),
+            ],
           ]),
       )),
       )),
@@ -984,10 +1360,12 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       setState(() {
         weekStart = _monday(now);
         selectedDay = DateTime(now.year, now.month, now.day);
-        daySelected = false;
+        daySelected = _monthView;
         _draftTaskDay = null;
+        _visibleMonth = DateTime(now.year, now.month);
       });
       _load();
+      if (_monthView) _loadMonth(clear: true);
     }, child: const Text('Today', style: TextStyle(color: sage))),
   ]);
 
@@ -1044,7 +1422,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
               children: [
                 Text(title, style: GoogleFonts.playfairDisplay(fontSize: 16,
                   color: ink, fontWeight: FontWeight.w600)),
-                Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis,
+                if (detail.isNotEmpty) Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, color: ink)),
               ])),
             const Icon(Icons.chevron_right, color: sage),
