@@ -288,7 +288,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   static const colors = [Color(0xFFE8EBDD), Color(0xFFF5E5E1),
     Color(0xFFF5EDD9), Color(0xFFEDE5F0), Color(0xFFE8F0EC), Color(0xFFF6E9E4)];
   late DateTime weekStart, selectedDay, _visibleMonth;
-  bool _monthView = true, _monthLoading = true, _monthSaving = false;
+  bool _monthView = false, _monthLoading = true, _monthSaving = false;
   int _monthRequest = 0;
   String? _monthError;
   String _plannerOwner = '';
@@ -320,7 +320,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     final now = DateTime.now();
     weekStart = _monday(now);
     selectedDay = DateTime(now.year, now.month, now.day);
-    daySelected = true;
+    daySelected = false;
     _visibleMonth = DateTime(now.year, now.month);
     _plannerOwner = _uid;
     _load();
