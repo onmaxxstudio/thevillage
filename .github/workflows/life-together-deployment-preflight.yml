@@ -1,0 +1,33 @@
+name: Life Together deployment preflight
+on:
+  push:
+    branches: [release/life-together-deployment-preflight]
+    paths: ['.github/workflows/life-together-deployment-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  verify-credential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm configured deployment credential without exposing it
+        env:
+          DEPLOY_CREDENTIAL: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_THE_VILLAGE_D7AF4 }}
+        run: |
+          if [ -z "$DEPLOY_CREDENTIAL" ]; then
+            echo "::error::Existing Firebase deployment secret is not configured."
+            exit 1
+          fi
+          echo "Existing Firebase deployment credential is configured."
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_THE_VILLAGE_D7AF4 }}
+          project_id: the-village-d7af4
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Verify target project and existing deletion function (read only)
+        run: |
+          set -euo pipefail
+          test "$(gcloud projects describe the-village-d7af4 --format='value(projectId)')" = 'the-village-d7af4'
+          gcloud functions describe runMemberAccountDeletion --gen2 --region=us-east1 --project=the-village-d7af4 --format='value(state)'
+          echo "Firebase project authentication verified. No production data or resources changed."
