@@ -1,6 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+String villageFeedTimeLabel(DateTime date, {DateTime? now}) {
+  final difference = (now ?? DateTime.now()).difference(date);
+  if (difference.inMinutes < 1) return 'Just now';
+  if (difference.inMinutes < 60) return '${difference.inMinutes} min ago';
+  if (difference.inHours < 24) return '${difference.inHours} hr ago';
+  if (difference.inDays == 1) return '1 day ago';
+  if (difference.inDays < 7) return '${difference.inDays} days ago';
+  return '${date.month}/${date.day}/${date.year}';
+}
+
 /// Consistent readable sizes for Village feed content and controls.
 abstract final class VillageFeedTypography {
   static const double headline = 17;
@@ -368,7 +378,7 @@ class VillageConversationTypeBar extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final enlarged = scale > 1.1;
     final regularWidth = 78.0 * (enlarged ? scale : 1);
-    final height = (compact ? 62.0 : 79.0) + (scale > 1 ? (scale - 1) * 32 : 0);
+    final height = (compact ? 53.0 : 67.0) + (scale > 1 ? (scale - 1) * 32 : 0);
     return LayoutBuilder(builder: (context, constraints) {
       final gap = compact ? 4.0 : 6.0;
       final width = compact && !enlarged ? (constraints.maxWidth - gap * 4) / 5 : regularWidth;
@@ -397,16 +407,16 @@ class VillageConversationTypeBar extends StatelessWidget {
                       onTap: () => onSelected(type.$1),
                       child: Padding(
                         padding: EdgeInsets.symmetric(
-                          vertical: compact ? 4 : 9,
+                          vertical: enlarged ? (compact ? 4 : 9) : (compact ? 2 : 5),
                           horizontal: compact ? 3 : 4,
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(type.$2, size: compact ? 23 : 27,
+                            Icon(type.$2, size: enlarged ? (compact ? 23 : 27) : (compact ? 20 : 24),
                               color: selectedType == type.$1 ? Colors.white : green),
-                            SizedBox(height: compact ? 2 : 4),
+                            SizedBox(height: enlarged ? (compact ? 2 : 4) : (compact ? 1 : 3)),
                             if (enlarged)
                               Text(type.$1, textAlign: TextAlign.center,
                                 style: TextStyle(
@@ -694,7 +704,7 @@ class VillagePostPreviewText extends StatelessWidget {
     final title = split ? pieces.first : text;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, maxLines: split ? 3 : 7, overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: VillageFeedTypography.headline, height: 1.25, fontWeight: FontWeight.w700, letterSpacing: -.15, color: Color(0xFF172019))),
+        style: const TextStyle(fontSize: VillageFeedTypography.headline, height: 1.25, fontWeight: FontWeight.w600, letterSpacing: -.15, color: Color(0xFF172019))),
       if (split) ...[
         const SizedBox(height: 3),
         Text(pieces.skip(1).join('\n'), maxLines: 4, overflow: TextOverflow.ellipsis,

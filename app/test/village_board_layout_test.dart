@@ -249,9 +249,9 @@ void main() {
       )));
       final first = find.byKey(const ValueKey('village-type-Am I Wrong?'));
       final second = find.byKey(const ValueKey('village-type-Dear Diary'));
-      expect(tester.getSize(first).height, 62);
+      expect(tester.getSize(first).height, 53);
       expect(tester.widget<Text>(find.text('Am I\nWrong?')).style?.fontSize, 12);
-      expect(tester.getSize(second).height, 62);
+      expect(tester.getSize(second).height, 53);
       final fifth = find.byKey(const ValueKey('village-type-Celebrate with Me'));
       expect(tester.getRect(fifth).right, lessThanOrEqualTo(width + .01));
       expect(tester.getRect(fifth).left, greaterThan(0));
@@ -274,7 +274,7 @@ void main() {
     )));
     final headline = tester.widget<Text>(find.text('A real question?'));
     final body = tester.widget<Text>(find.text('A personal story and more detail.'));
-    expect(headline.style?.fontWeight, FontWeight.w700);
+    expect(headline.style?.fontWeight, FontWeight.w600);
     expect(body.style?.fontWeight, isNull);
     expect(headline.style?.fontSize, 17);
     expect(body.style?.fontSize, 15);
@@ -758,6 +758,39 @@ void main() {
       await measure(dense: false, message: 'Feeling more confident', scale: 1.8);
     });
   }
+
+  test('Village post date labels use singular day and plural days correctly', () {
+    final now = DateTime(2026, 12, 29, 22);
+    expect(villageFeedTimeLabel(now.subtract(const Duration(hours: 24)), now: now), '1 day ago');
+    expect(villageFeedTimeLabel(now.subtract(const Duration(hours: 47)), now: now), '1 day ago');
+    expect(villageFeedTimeLabel(now.subtract(const Duration(days: 2)), now: now), '2 days ago');
+    expect(villageFeedTimeLabel(now.subtract(const Duration(hours: 23)), now: now), '23 hr ago');
+    expect(villageFeedTimeLabel(now.subtract(const Duration(minutes: 15)), now: now), '15 min ago');
+  });
+
+  testWidgets('Desktop tiles are shorter and enlarged text still fits', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    Future<void> render(double scale) async {
+      await tester.pumpWidget(MaterialApp(home: MediaQuery(
+        data: MediaQueryData(size: const Size(1000, 800), textScaler: TextScaler.linear(scale)),
+        child: Scaffold(body: VillageConversationTypeBar(
+          types: villageConversationTypes,
+          selectedType: null,
+          onSelected: (_) {},
+        )),
+      )));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    final first = find.byKey(const ValueKey('village-type-Am I Wrong?'));
+    await render(1);
+    expect(tester.getSize(first).height, 67);
+    await render(1.8);
+    expect(tester.getSize(first).height, greaterThan(67));
+  });
 }
 
 

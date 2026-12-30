@@ -1754,14 +1754,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     );
   }
 
-  String _timeLabel(DateTime date) {
-    final difference = DateTime.now().difference(date);
-    if (difference.inMinutes < 1) return 'Just now';
-    if (difference.inMinutes < 60) return '${difference.inMinutes} min ago';
-    if (difference.inHours < 24) return '${difference.inHours} hr ago';
-    if (difference.inDays < 7) return '${difference.inDays} days ago';
-    return '${date.month}/${date.day}/${date.year}';
-  }
+  String _timeLabel(DateTime date) => villageFeedTimeLabel(date);
 }
 
 
