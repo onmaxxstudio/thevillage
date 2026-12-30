@@ -237,11 +237,11 @@ void main() {
         await tester.pumpWidget(const MaterialApp(home: CircleScreen()));
         await tester.pump(const Duration(milliseconds: 400));
         await visible(find.text('Circle Pulse'));
-        await visible(find.text('I Need My Circle'));
+        await visible(find.text('I Need Support'));
         await visible(find.text('Do Life Together'));
         await visible(find.text('Circle Activity'));
         await visible(find.text('Check In'));
-        await visible(find.text('Manage your circle'));
+        await visible(find.text('Add or remove people'));
         await visible(find.text('My private circle win'));
         await visible(find.text('Doing better this week'));
         await visible(find.text('Your Circle Today'));
@@ -249,6 +249,22 @@ void main() {
         await visible(find.text('1 could use some love'));
         expect(find.byKey(ValueKey('circle-today-$bobUid')), findsOneWidget);
         expect(find.text('My People (1)'), findsNothing);
+        await visible(find.text('Send Love'));
+        await visible(find.text('Message'));
+        await visible(find.text('Manage Circle'));
+        final summaryRect = tester.getRect(find.byKey(const ValueKey('circle-today-summary')));
+        final actionRect = tester.getRect(find.byKey(const ValueKey('circle-quick-actions')));
+        final pulseRect = tester.getRect(find.byKey(const ValueKey('circle-pulse')));
+        final manageRect = tester.getRect(find.byKey(const ValueKey('circle-management-actions')));
+        expect(summaryRect.bottom, lessThanOrEqualTo(actionRect.top));
+        expect(actionRect.bottom, lessThanOrEqualTo(pulseRect.top));
+        expect(pulseRect.bottom, lessThanOrEqualTo(manageRect.top));
+        expect(tester.getCenter(find.text('Send Love')).dx,
+          lessThan(tester.getCenter(find.text('Message')).dx));
+        expect(tester.getCenter(find.text('Message')).dx,
+          lessThan(tester.getCenter(find.text('I Need Support')).dx));
+        expect(tester.getCenter(find.text('Do Life Together')).dx,
+          lessThan(tester.getCenter(find.text('Manage Circle')).dx));
         // Compare the actual native Circle text with the Home dashboard's
         // rendered type, not merely the unscaled source font sizes.
         final circleContext = tester.element(find.byType(CircleScreen));
@@ -261,7 +277,7 @@ void main() {
           expect(style.fontSize, closeTo(reference.title.fontSize! * metrics.visibleFactor, .01));
           expect(style.fontWeight, reference.title.fontWeight);
         }
-        for (final label in ['Your people. Your space. Your support.', 'Manage your circle']) {
+        for (final label in ['Your people. Your space. Your support.', 'Add or remove people']) {
           final style = tester.widget<Text>(find.text(label)).style!;
           expect(style.fontSize, closeTo(reference.subtitle.fontSize! * metrics.visibleFactor, .01));
           expect(style.fontWeight, reference.subtitle.fontWeight);
@@ -269,12 +285,21 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('From your people'), findsNothing);
+        await tapText('Manage Circle');
+        await visible(find.text('My connections'));
+        await dismiss();
+        await tapText('I Need Support');
+        await visible(find.text('What do you need?'));
+        await dismiss();
+        await tapText('Send Love');
+        await visible(find.text('@ChatBob'));
+        await dismiss();
         await tapText('Do Life Together');
         await visible(find.text('Find a Journey Partner'));
         expect(find.byType(BottomSheet), findsNothing);
         await tester.pageBack();
         await tester.pump(const Duration(milliseconds: 400));
-        await tapText('Messages');
+        await tapText('Message');
         expect(find.byType(BottomSheet), findsNothing);
         await tapText('Circle chats');
         await peerSend('Unread ${size.width}');

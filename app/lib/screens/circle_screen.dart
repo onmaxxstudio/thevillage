@@ -1611,8 +1611,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     );
   }
 
-  // Keep the private orbit at the center of the page. All four shortcuts
-  // lead to the existing tools and the overview only shows two recent moments.
+  // The private orbit stays at the center. The approved overview separates
+  // everyday support actions from planning and managing Circle connections.
   HomeCardTypography get _homeType => HomeCardTypography.forNativeOverview(context);
 
   Widget _activeCircleLayout() {
@@ -1625,10 +1625,12 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       const SizedBox(height: 8),
       _circleOrbit(),
       _circleTodaySummary(),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
+      _circleQuickActions(),
+      const SizedBox(height: 12),
       _circlePulse(),
       const SizedBox(height: 10),
-      _circleActions(),
+      _circleManagementActions(),
       if (incomingRequests.isNotEmpty || _requestLoadFailed || _membersFailed)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -1694,53 +1696,75 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
             }
           }
           return Material(
-            color: paleSage,
+            key: const ValueKey('circle-today-summary'),
+            color: const Color(0xFFEFEDDC),
             borderRadius: BorderRadius.circular(15),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: FirebaseAuth.instance.currentUser == null
                   ? null : () => _openCircleActivity(),
               child: Stack(children: [
-                Positioned(right: -8, top: -12,
+                Positioned(right: -8, top: -10,
                   child: IgnorePointer(child: Image.asset(
-                    'assets/images/welcome_branch.png', width: 74,
-                    color: sage.withValues(alpha: .13),
+                    'assets/images/welcome_branch.png', width: 86,
+                    color: const Color(0xFF81914B).withValues(alpha: .30),
                   ))),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: Row(children: [
-                    const Icon(Icons.groups_2_outlined, color: sage, size: 30),
-                    Container(width: 1, height: 35,
+                    SizedBox(width: 47, height: 43, child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Positioned(top: 0, child: Icon(Icons.groups_outlined,
+                          color: Color(0xFF104A2C), size: 39)),
+                        Positioned(bottom: 0, child: Container(
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFEFEDDC), shape: BoxShape.circle),
+                          child: const Icon(Icons.favorite_border_rounded,
+                            color: Color(0xFF104A2C), size: 23),
+                        )),
+                      ],
+                    )),
+                    Container(width: 1, height: 42,
                       margin: const EdgeInsets.symmetric(horizontal: 10),
                       color: sage.withValues(alpha: .22)),
                     Expanded(child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Your Circle Today',
-                          style: _homeType.title.copyWith(color: ink)),
-                        const SizedBox(height: 5),
-                        if (checkedIn == 0)
+                          style: _homeType.title.copyWith(color: ink,
+                            fontSize: math.max(15.0, _homeType.title.fontSize!))),
+                        const SizedBox(height: 6),
+                        if (_membersFailed || (!_membersLoaded &&
+                            FirebaseAuth.instance.currentUser != null))
                           Text(_membersFailed ? 'Shared check-ins are unavailable.'
-                            : !_membersLoaded && FirebaseAuth.instance.currentUser != null
-                                ? 'Loading shared check-ins…'
-                                : 'Shared check-ins and support requests appear here.',
+                                : 'Loading shared check-ins…',
                             style: _homeType.subtitle.copyWith(color: sage))
-                        else Wrap(
-                          spacing: 12, runSpacing: 5,
-                          children: [
-                            _circleTodayDetail(Icons.check_circle_rounded,
-                              checkedIn == 1 ? '1 person checked in'
-                                  : '$checkedIn people checked in', sage),
-                            if (needsSupport > 0)
-                              _circleTodayDetail(Icons.favorite_border_rounded,
-                                '$needsSupport could use some love',
-                                const Color(0xFF9B4C44)),
-                          ],
-                        ),
+                        else LayoutBuilder(builder: (context, constraints) {
+                          final checkIn = _circleTodayDetail(Icons.check_circle_rounded,
+                            checkedIn == 0 ? 'No shared check-ins'
+                              : checkedIn == 1 ? '1 person checked in'
+                              : '$checkedIn people checked in', const Color(0xFF146C2C));
+                          final support = _circleTodayDetail(Icons.favorite_border_rounded,
+                            needsSupport == 0 ? 'No shared requests'
+                              : '$needsSupport could use some love', const Color(0xFFB72D35));
+                          // Keep both status indicators visible, even in an
+                          // empty circle, without inventing example activity.
+                          if (constraints.maxWidth < 190 ||
+                              MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+                            return Column(crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [checkIn, const SizedBox(height: 5), support]);
+                          }
+                          return Row(children: [
+                            Expanded(child: checkIn),
+                            Container(width: 1, height: 17,
+                              margin: const EdgeInsets.symmetric(horizontal: 6),
+                              color: sage.withValues(alpha: .20)),
+                            Expanded(child: support),
+                          ]);
+                        }),
                       ],
                     )),
-                    const SizedBox(width: 5),
-                    const Icon(Icons.chevron_right_rounded, color: sage, size: 17),
                   ]),
                 ),
               ]),
@@ -1751,10 +1775,11 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
   Widget _circleTodayDetail(IconData icon, String label, Color color) =>
       Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, color: color, size: 15),
+        Icon(icon, color: color, size: 17),
         const SizedBox(width: 4),
         Flexible(child: Text(label,
-          style: _homeType.subtitle.copyWith(color: ink))),
+          style: _homeType.subtitle.copyWith(color: ink, height: 1.15,
+            fontSize: math.max(10.0, _homeType.subtitle.fontSize!)))),
       ]);
 
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _actionableActivity(
@@ -1770,13 +1795,14 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   }
 
   Widget _circlePulse() => Material(
-    color: const Color(0xFF294830),
+    key: const ValueKey('circle-pulse'),
+    color: const Color(0xFF123C25),
     borderRadius: BorderRadius.circular(16),
     clipBehavior: Clip.antiAlias,
     child: Ink(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF52694A), Color(0xFF1C3926)],
+          colors: [Color(0xFF31573B), Color(0xFF0C3B23)],
           begin: Alignment.centerLeft, end: Alignment.centerRight),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -1798,7 +1824,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                 final callToAction = Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
-                    color: cream, borderRadius: BorderRadius.circular(12)),
+                    color: const Color(0xFFFAF0DF), borderRadius: BorderRadius.circular(30)),
                   child: Text('Check In',
                     style: _homeType.subtitle.copyWith(color: ink, fontWeight: FontWeight.w700)),
                 );
@@ -1827,65 +1853,106 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     ),
   );
 
-  Widget _circleActions() => LayoutBuilder(builder: (context, constraints) {
-    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
-    final twoColumns = constraints.maxWidth < 330 || largeText;
-    final wide = constraints.maxWidth >= 520;
-    final actions = [
-      _circleAction(Icons.people_outline_rounded, 'My People', 'Manage your circle',
-        _openMyPeople, unread: incomingRequests.length, wide: wide, compact: !twoColumns && !wide),
-      _circleAction(Icons.chat_bubble_outline_rounded, 'Messages', 'Private chats',
-        _openMessages, unread: _circleUnread, wide: wide, compact: !twoColumns && !wide),
-      _circleAction(Icons.calendar_today_outlined, 'Do Life Together', 'Plan, share & support',
-        _openDoLifeTogether, wide: wide, compact: !twoColumns && !wide),
-      _circleAction(Icons.volunteer_activism_outlined, 'I Need My Circle', 'Ask for support',
-        _startAskMyCircle, wide: wide, compact: !twoColumns && !wide),
-    ];
-    Widget row(List<Widget> items) =>
-      IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i != 0) const SizedBox(width: 6),
-          Expanded(child: items[i]),
-        ],
-      ]));
-    return twoColumns
-      ? Column(children: [row(actions.sublist(0, 2)), const SizedBox(height: 6),
-          row(actions.sublist(2))])
-      : row(actions);
-  });
+  Widget _circleQuickActions() => LayoutBuilder(
+    key: const ValueKey('circle-quick-actions'),
+    builder: (context, constraints) {
+      final actions = [
+        _circleQuickAction(Icons.favorite_border_rounded, 'Send Love',
+          () => _openCircleCheckIn(title: 'Send Love'),
+          background: const Color(0xFF12442B), foreground: Colors.white),
+        _circleQuickAction(Icons.chat_bubble_outline_rounded, 'Message',
+          _openMessages, unread: _circleUnread,
+          background: const Color(0xFFF7EDDC), foreground: const Color(0xFF123E27)),
+        _circleQuickAction(Icons.volunteer_activism_outlined, 'I Need Support',
+          _startAskMyCircle, background: const Color(0xFF65783D), foreground: Colors.white),
+      ];
+      if (constraints.maxWidth < 265 || MediaQuery.textScalerOf(context).scale(1) > 1.4) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < actions.length; i++) ...[
+            if (i != 0) const SizedBox(height: 8), actions[i],
+          ],
+        ]);
+      }
+      return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < actions.length; i++) ...[
+            if (i != 0) const SizedBox(width: 8),
+            Expanded(child: actions[i]),
+          ],
+        ]));
+    },
+  );
 
-  Widget _circleAction(IconData icon, String title, String subtitle, VoidCallback action,
-      {int unread = 0, bool wide = false, bool compact = false}) {
-    return Material(
-      color: const Color(0xFFFFFCF6),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: line),
-      ),
-      elevation: 1,
-      shadowColor: const Color(0x15000000),
+  Widget _circleQuickAction(IconData icon, String label, VoidCallback action,
+      {required Color background, required Color foreground, int unread = 0}) =>
+    Material(
+      color: background, borderRadius: BorderRadius.circular(15),
+      elevation: 2, shadowColor: const Color(0x26000000),
       child: InkWell(
-        onTap: action, borderRadius: BorderRadius.circular(14),
+        onTap: action, borderRadius: BorderRadius.circular(15),
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: wide ? 18 : 11, horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Badge(isLabelVisible: unread > 0,
               label: Text(unread > 99 ? '99+' : '$unread'),
-              child: Icon(icon, color: sage, size: wide ? 32 : 23)),
-            const SizedBox(height: 6),
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: compact ? 28 : 0),
-              child: Align(alignment: Alignment.center,
-                child: Text(title, textAlign: TextAlign.center,
-                  style: _homeType.title.copyWith(color: ink)))),
-            const SizedBox(height: 3),
-            Text(subtitle, textAlign: TextAlign.center,
-              style: _homeType.subtitle.copyWith(color: sage)),
+              child: Icon(icon, color: foreground, size: 26)),
+            const SizedBox(height: 4),
+            Text(label, textAlign: TextAlign.center,
+              style: _homeType.title.copyWith(color: foreground, height: 1.1,
+                fontSize: math.max(13.0, _homeType.title.fontSize!))),
           ]),
         ),
       ),
     );
-  }
+
+  Widget _circleManagementActions() => LayoutBuilder(
+    key: const ValueKey('circle-management-actions'),
+    builder: (context, constraints) {
+      final plan = _circleManagementAction(Icons.calendar_today_outlined,
+        'Do Life Together', 'Plan, share & support', _openDoLifeTogether);
+      final manage = _circleManagementAction(Icons.groups_outlined,
+        'Manage Circle', 'Add or remove people', _openMyPeople,
+        unread: incomingRequests.length);
+      if (constraints.maxWidth < 290 || MediaQuery.textScalerOf(context).scale(1) > 1.4) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          plan, const SizedBox(height: 8), manage,
+        ]);
+      }
+      return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Expanded(child: plan), const SizedBox(width: 8),
+          Expanded(child: manage)]));
+    },
+  );
+
+  Widget _circleManagementAction(IconData icon, String title, String subtitle,
+      VoidCallback action, {int unread = 0}) => Material(
+    color: const Color(0xFFFFFBF3),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(15),
+      side: const BorderSide(color: line),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(15), onTap: action,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Badge(isLabelVisible: unread > 0,
+            label: Text(unread > 99 ? '99+' : '$unread'),
+            child: Icon(icon, color: const Color(0xFF175133), size: 29)),
+          const SizedBox(width: 9),
+          Expanded(child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: _homeType.title.copyWith(color: ink)),
+              const SizedBox(height: 4),
+              Text(subtitle, style: _homeType.subtitle.copyWith(color: sage)),
+            ],
+          )),
+        ]),
+      ),
+    ),
+  );
 
   Widget _activityEmpty(String message) => Container(
     padding: const EdgeInsets.all(16),
@@ -2154,7 +2221,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       )),
     )));
 
-  Future<void> _openMyPeople() => _circleHubPage('My People', [
+  Future<void> _openMyPeople() => _circleHubPage('Manage Circle', [
       (Icons.people_outline_rounded, 'My connections', 'See your trusted people', _showAllPeople),
       (Icons.person_add_alt_1_rounded, 'Find and invite people', 'Invite someone to your private Circle', _findPeople),
       (Icons.inbox_outlined, 'Circle requests (${incomingRequests.length})', 'Review pending invitations', _openCircleRequests),
@@ -2227,10 +2294,10 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   Future<void> _openJourneyPartners() => Navigator.of(context).push<void>(
     MaterialPageRoute<void>(builder: (_) => const JourneyPartnersScreen()));
 
-  Future<void> _openCircleCheckIn() async {
+  Future<void> _openCircleCheckIn({String title = 'Check on someone'}) async {
     final people = _visibleCircleMembers;
     if (people.isEmpty) { await _findPeople(); return; }
-    final choice = await _circleMenu('Check on someone', [
+    final choice = await _circleMenu(title, [
       for (final member in people)
         if (member.uid != null)
           (Icons.favorite_outline_rounded, member.name, member.uid!),
@@ -3235,7 +3302,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
             return SizedBox(
               width: double.infinity,
-              height: (constraints.maxWidth * .55).clamp(170.0, 310.0).toDouble(),
+              height: (constraints.maxWidth * .66).clamp(190.0, 310.0).toDouble(),
               child: FittedBox(
                 fit: BoxFit.contain,
                 child: SizedBox(
