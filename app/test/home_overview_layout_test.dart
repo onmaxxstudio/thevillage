@@ -1,5 +1,6 @@
 import 'package:ask_the_village/widgets/home_overview_layout.dart';
 import 'package:ask_the_village/widgets/home_typography.dart';
+import 'package:ask_the_village/widgets/village_tab_header.dart';
 import 'package:flutter/material.dart';
 import 'package:ask_the_village/widgets/village_responsive_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -259,6 +260,32 @@ void main() {
       ));
       expect(renderedSize(circleKey), closeTo(renderedSize(homeKey), .01));
       expect(tester.takeException(), isNull);
+    });
+  }
+  for (final width in [390.0, 768.0, 1440.0]) {
+    testWidgets('Circle shares the branded root tab header at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      Future<TextStyle> headerStyle(String title) async {
+        await tester.pumpWidget(MaterialApp(
+          builder: (_, child) => VillageResponsiveLayout(isPhone: width < 600, child: child!),
+          home: Scaffold(body: VillageRootTabLayout(
+            title: title,
+            onMenu: () {},
+            onNotifications: () {},
+            child: const SizedBox(),
+          )),
+        ));
+        expect(find.text('Ask the Village'), findsOneWidget);
+        expect(find.byTooltip('Notifications'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        return tester.widget<Text>(find.text(title)).style!;
+      }
+      final reference = await headerStyle('Plan My Week');
+      final circle = await headerStyle('My Circle');
+      expect(circle, reference);
     });
   }
 }

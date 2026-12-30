@@ -216,7 +216,6 @@ class _VillageAppShellState extends State<VillageAppShell> {
           };
           return VillageRootTabLayout(
             title: title,
-            showBrand: index != 1,
             onMenu: () => _shellScaffoldKey.currentState?.openDrawer(),
             onNotifications: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
