@@ -1639,7 +1639,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
             icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
             label: Text(_membersFailed ? 'Your people could not load'
               : _requestLoadFailed ? 'Circle requests could not load'
-              : 'Circle requests (${incomingRequests.length})'),
+              : 'Circle requests (${incomingRequests.length})',
+              style: typography.subtitle.copyWith(color: sage)),
           ),
         ),
       if (signedIn) ...[
@@ -1732,8 +1733,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Your Circle Today',
-                          style: _homeType.title.copyWith(color: ink,
-                            fontSize: math.max(15.0, _homeType.title.fontSize!))),
+                          style: _homeType.title.copyWith(color: ink)),
                         const SizedBox(height: 6),
                         if (_membersFailed || (!_membersLoaded &&
                             FirebaseAuth.instance.currentUser != null))
@@ -1778,8 +1778,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
         Icon(icon, color: color, size: 17),
         const SizedBox(width: 4),
         Flexible(child: Text(label,
-          style: _homeType.subtitle.copyWith(color: ink, height: 1.15,
-            fontSize: math.max(10.0, _homeType.subtitle.fontSize!)))),
+          style: _homeType.subtitle.copyWith(color: ink))),
       ]);
 
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _actionableActivity(
@@ -1898,8 +1897,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               child: Icon(icon, color: foreground, size: 26)),
             const SizedBox(height: 4),
             Text(label, textAlign: TextAlign.center,
-              style: _homeType.title.copyWith(color: foreground, height: 1.1,
-                fontSize: math.max(13.0, _homeType.title.fontSize!))),
+              style: _homeType.title.copyWith(color: foreground)),
           ]),
         ),
       ),

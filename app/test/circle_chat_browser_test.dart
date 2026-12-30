@@ -272,12 +272,17 @@ void main() {
         final contentWidth = metrics.canvasWidth - 36;
         final reference = HomeCardTypography(circleContext,
             contentWidth < 320 ? contentWidth : (contentWidth - 12) / 2);
-        for (final label in ['Circle Pulse', 'Do Life Together', 'Circle Activity']) {
+        for (final label in ['Your Circle Today', 'Send Love', 'Message',
+          'I Need Support', 'Circle Pulse', 'Do Life Together', 'Manage Circle',
+          'Circle Activity']) {
           final style = tester.widget<Text>(find.text(label)).style!;
           expect(style.fontSize, closeTo(reference.title.fontSize! * metrics.visibleFactor, .01));
           expect(style.fontWeight, reference.title.fontWeight);
         }
-        for (final label in ['Your people. Your space. Your support.', 'Add or remove people']) {
+        for (final label in ['Your people. Your space. Your support.',
+          '1 person checked in', '1 could use some love',
+          'Quickly check in and share how you’re doing with your circle.',
+          'Plan, share & support', 'Add or remove people', 'See all']) {
           final style = tester.widget<Text>(find.text(label)).style!;
           expect(style.fontSize, closeTo(reference.subtitle.fontSize! * metrics.visibleFactor, .01));
           expect(style.fontWeight, reference.subtitle.fontWeight);
