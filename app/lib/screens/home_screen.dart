@@ -17,7 +17,6 @@ import '../widgets/village_avatar.dart';
 import '../widgets/daily_village_census_card.dart';
 import 'daily_village_question_screen.dart';
 import 'life_together_screen.dart';
-import 'journey_partners_screen.dart';
 import '../widgets/village_awaits_banner.dart';
 import 'profile_screen.dart';
 import 'notifications_screen.dart';
@@ -1101,25 +1100,15 @@ class _HomeScreenState extends State<HomeScreen>
     };
   }
 
-  void openLifeTogether([LifeExperience? experience]) {
+  void openLifeTogether() {
     Navigator.of(context).push<void>(MaterialPageRoute<void>(
-      builder: (_) => LifeTogetherScreen(initialExperience: experience),
-    ));
-  }
-
-  void openJourneyPartners() {
-    Navigator.of(context).push<void>(MaterialPageRoute<void>(
-      builder: (_) => const JourneyPartnersScreen(),
+      builder: (_) => const LifeTogetherScreen(),
     ));
   }
 
   Widget _buildAskCard() => VillageAwaitsBanner(
     onAsk: openAsk,
     onLifeTogether: openLifeTogether,
-    onBookClub: () => openLifeTogether(LifeExperience.bookClub),
-    onWatchParties: () => openLifeTogether(LifeExperience.watchParties),
-    onMeetups: () => openLifeTogether(LifeExperience.meetups),
-    onJourneyPartners: openJourneyPartners,
   );
 
   Widget _buildTrendingCard() {

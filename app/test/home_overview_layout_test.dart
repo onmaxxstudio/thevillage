@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   for (final width in [356.0, 732.0, 1064.0]) {
-    testWidgets('Village Awaits routes every button and preserves the wide banner height at $width', (tester) async {
+    testWidgets('Village Awaits keeps two roomy destinations and preserves the wide banner height at $width', (tester) async {
       tester.view.physicalSize = Size(width, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -23,22 +23,23 @@ void main() {
             child: VillageAwaitsBanner(
               onAsk: () => taps.add('Ask the Village'),
               onLifeTogether: () => taps.add('Life Together'),
-              onBookClub: () => taps.add('Book Club'),
-              onWatchParties: () => taps.add('Watch Parties'),
-              onMeetups: () => taps.add('Meetups'),
-              onJourneyPartners: () => taps.add('Journey Partners'),
             ),
           )),
         ),
       ));
       await tester.pump();
-      for (final label in ['Ask the Village', 'Life Together', 'Book Club',
-          'Watch Parties', 'Meetups', 'Journey Partners']) {
+      for (final label in ['Ask the Village', 'Life Together']) {
         await tester.tap(find.text(label));
         expect(taps.last, label);
       }
+      for (final label in ['Book Club', 'Watch Parties', 'Meetups', 'Journey Partners']) {
+        expect(find.text(label), findsNothing);
+      }
       if (width >= 440) {
         expect(tester.getSize(find.byKey(const ValueKey('village-awaits-banner'))).height, 184);
+        for (final label in ['Ask the Village', 'Life Together']) {
+          expect(tester.getSize(find.byKey(ValueKey('village-awaits-$label'))).height, 84);
+        }
       }
       expect(tester.takeException(), isNull);
     });
