@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/admin_content_service.dart';
 import 'community_hub_feature_admin_screen.dart';
+import 'life_together_screen.dart';
 import 'admin_moderation_screen.dart';
 import 'village_census_admin_screen.dart';
 
@@ -241,6 +242,9 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
     final description=TextEditingController(text:(existing?['description']??existing?['summary']??'').toString());
     final community=TextEditingController(text:(existing?['community']??'').toString());
     final category=TextEditingController(text:(existing?['category']??'').toString());
+    final joinUrl=TextEditingController(text:(existing?['joinUrl']??'').toString());
+    String experienceType=(existing?['experienceType']??'').toString();
+    if (!LifeExperience.values.any((item)=>item.name==experienceType)) experienceType='';
     final date=TextEditingController(text:(existing?['dateTimeLabel']??'').toString());
     final body=TextEditingController(text:(existing?['body']??'').toString());
     final helpState=TextEditingController(text:(existing?['state']??'').toString());
@@ -301,7 +305,23 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
               _field(helpVerified,'Last verified (example: September 2026)'),
             ],
           ],
-          if(tab==2)_field(date,'Date & time'),
+          if(tab==2)...[
+            _field(date,'Date & time'),
+            DropdownButtonFormField<String>(
+              initialValue: experienceType,
+              decoration: const InputDecoration(labelText:'Life Together experience (optional)'),
+              items: [
+                const DropdownMenuItem(value:'',child:Text('General Village event')),
+                for(final experience in LifeExperience.values)
+                  DropdownMenuItem(value:experience.name,child:Text(experience.label)),
+              ],
+              onChanged:(value)=>setSheetState((){
+                experienceType=value??'';
+                if(experienceType.isNotEmpty) community.text='Life Together';
+              }),
+            ),
+            _field(joinUrl,'Event access link (HTTPS, optional)'),
+          ],
           if(!isBuiltIn) SwitchListTile(
             contentPadding:EdgeInsets.zero,
             title:const Text('Publish now'),
@@ -337,6 +357,8 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
                 if(tab==1&&helpResource)'freeLabel':helpLabel.text.trim(),
                 if(tab==1&&helpResource)'verifiedAt':helpVerified.text.trim(),
                 if(tab==2)'dateTimeLabel':date.text.trim(),
+                if(tab==2)'experienceType':experienceType,
+                if(tab==2)'joinUrl':joinUrl.text.trim(),
                 if(tab==3)'kind':'question',
                 if(isBuiltIn)'builtinId':(existing?['builtinId']??'').toString(),
               };

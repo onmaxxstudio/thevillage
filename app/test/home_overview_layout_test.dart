@@ -1,3 +1,6 @@
+import 'package:ask_the_village/widgets/village_awaits_banner.dart';
+import 'package:ask_the_village/screens/life_together_screen.dart';
+import 'package:ask_the_village/services/admin_content_service.dart';
 import 'package:ask_the_village/widgets/home_overview_layout.dart';
 import 'package:ask_the_village/widgets/home_typography.dart';
 import 'package:ask_the_village/widgets/village_tab_header.dart';
@@ -6,6 +9,74 @@ import 'package:ask_the_village/widgets/village_responsive_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final width in [356.0, 732.0, 1064.0]) {
+    testWidgets('Village Awaits routes every button and preserves the wide banner height at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final taps = <String>[];
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: Size(width, 900), textScaler: TextScaler.linear(1.22)),
+          child: Scaffold(body: Align(alignment: Alignment.topCenter,
+            child: VillageAwaitsBanner(
+              onAsk: () => taps.add('Ask the Village'),
+              onLifeTogether: () => taps.add('Life Together'),
+              onBookClub: () => taps.add('Book Club'),
+              onWatchParties: () => taps.add('Watch Parties'),
+              onMeetups: () => taps.add('Meetups'),
+              onJourneyPartners: () => taps.add('Journey Partners'),
+            ),
+          )),
+        ),
+      ));
+      await tester.pump();
+      for (final label in ['Ask the Village', 'Life Together', 'Book Club',
+          'Watch Parties', 'Meetups', 'Journey Partners']) {
+        await tester.tap(find.text(label));
+        expect(taps.last, label);
+      }
+      if (width >= 440) {
+        expect(tester.getSize(find.byKey(const ValueKey('village-awaits-banner'))).height, 184);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Life Together shortcut filters real published events', (tester) async {
+    const book = ManagedContentItem(id: 'book', data: {
+      'community': 'Life Together', 'experienceType': 'bookClub',
+      'title': 'Reading together', 'description': 'Weekly discussion',
+    });
+    const watch = ManagedContentItem(id: 'watch', data: {
+      'community': 'life_together', 'experienceType': 'watchParties', 'title': 'Movie night',
+    });
+    const unrelated = ManagedContentItem(id: 'other', data: {
+      'community': 'Moms', 'experienceType': 'bookClub', 'title': 'Other community event',
+    });
+    await tester.pumpWidget(MaterialApp(home: LifeTogetherScreen(
+      initialExperience: LifeExperience.bookClub,
+      events: Stream.value([book, watch, unrelated]),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Reading together'), findsOneWidget);
+    expect(find.text('Movie night'), findsNothing);
+    expect(find.text('Other community event'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('Life Together accepts legacy event community IDs without leaking unrelated events', () {
+    expect(isLifeTogetherEvent(const ManagedContentItem(id: '1',
+      data: {'community': 'admin_life_together'})), isTrue);
+    expect(isLifeTogetherEvent(const ManagedContentItem(id: '2',
+      data: {'community': 'Wellness'})), isFalse);
+    expect(lifeExperienceFor(const ManagedContentItem(id: '3',
+      data: {'experienceType': 'watchParties'})), LifeExperience.watchParties);
+    expect(lifeExperienceFor(const ManagedContentItem(id: '4', data: {})),
+      LifeExperience.gatherings);
+  });
+
   Future<void> overview(
     WidgetTester tester,
     Size size, {

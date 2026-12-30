@@ -16,6 +16,9 @@ import '../navigation/village_navigation_scope.dart';
 import '../widgets/village_avatar.dart';
 import '../widgets/daily_village_census_card.dart';
 import 'daily_village_question_screen.dart';
+import 'life_together_screen.dart';
+import 'journey_partners_screen.dart';
+import '../widgets/village_awaits_banner.dart';
 import 'profile_screen.dart';
 import 'notifications_screen.dart';
 import 'settings_screen.dart';
@@ -1098,152 +1101,26 @@ class _HomeScreenState extends State<HomeScreen>
     };
   }
 
-  Widget _buildAskCard() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 440;
-
-        final callToAction = Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.center,
-              child: Text(
-                'Ask the Village',
-                style: GoogleFonts.playfairDisplay(
-                  color: cream,
-                  fontSize: compact ? 31 : 36,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const Text(
-              'Real People. Real Support. Real Answers.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white, fontSize: 13),
-            ),
-            if (compact) ...[
-              const SizedBox(height: 10),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.diversity_1_outlined,
-                    color: Color(0xFFE4C48A),
-                    size: 24,
-                  ),
-                  SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'Real questions. Brighter days.',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        letterSpacing: .7,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton.icon(
-                onPressed: openAsk,
-                style: FilledButton.styleFrom(
-                  backgroundColor: cream,
-                  foregroundColor: sage,
-                ),
-                iconAlignment: IconAlignment.end,
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: const Text(
-                  'Ask Now',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-
-        return Container(
-          height: compact ? 194 : 184,
-          padding: const EdgeInsets.fromLTRB(22, 18, 18, 18),
-          decoration: BoxDecoration(
-            color: const Color(0xFF073C24),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1F172019),
-                blurRadius: 14,
-                offset: Offset(0, 7),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                left: -25,
-                bottom: -24,
-                child: Opacity(
-                  opacity: .5,
-                  child: Image.asset(
-                    'assets/images/welcome_branch.png',
-                    width: 155,
-                    color: const Color(0xFFE4C48A),
-                    colorBlendMode: BlendMode.srcIn,
-                  ),
-                ),
-              ),
-              if (compact)
-                callToAction
-              else
-                Row(
-                  children: [
-                    Expanded(flex: 3, child: callToAction),
-                    const SizedBox(width: 16),
-                    Container(
-                      width: 1,
-                      height: 120,
-                      color: const Color(0x99E4C48A),
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.diversity_1_outlined,
-                            color: Color(0xFFE4C48A),
-                            size: 44,
-                          ),
-                          SizedBox(height: 8),
-                          Text(
-                            'REAL\nQUESTIONS.\nBRIGHTER\nDAYS.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              height: 1.55,
-                              letterSpacing: 2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        );
-      },
-    );
+  void openLifeTogether([LifeExperience? experience]) {
+    Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => LifeTogetherScreen(initialExperience: experience),
+    ));
   }
+
+  void openJourneyPartners() {
+    Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => const JourneyPartnersScreen(),
+    ));
+  }
+
+  Widget _buildAskCard() => VillageAwaitsBanner(
+    onAsk: openAsk,
+    onLifeTogether: openLifeTogether,
+    onBookClub: () => openLifeTogether(LifeExperience.bookClub),
+    onWatchParties: () => openLifeTogether(LifeExperience.watchParties),
+    onMeetups: () => openLifeTogether(LifeExperience.meetups),
+    onJourneyPartners: openJourneyPartners,
+  );
 
   Widget _buildTrendingCard() {
     return _buildSquareFeatureCard(

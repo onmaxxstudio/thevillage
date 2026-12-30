@@ -11,7 +11,7 @@ import '../services/village_community_catalog.dart';
 import '../services/village_post_service.dart';
 import 'ask_village_screen.dart';
 import 'community_detail_screen.dart';
-import 'journey_partners_screen.dart';
+import 'life_together_screen.dart';
 import 'find_help_screen.dart';
 import 'village_feed_screen.dart';
 
@@ -1472,7 +1472,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
 
   Future<void> _open(VillageCommunity community) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
-      community.id == lifeTogetherId ? const JourneyPartnersScreen() :
+      community.id == lifeTogetherId ? const LifeTogetherScreen() :
       CommunityDetailScreen(id: community.id, name: community.name, description: community.description, category: community.category, imageUrl: community.imageUrl)));
     if (mounted) await _loadMemberships();
   }

@@ -26,7 +26,7 @@ const villageCommunities = <VillageCommunity>[
     VillageCommunity('relationships', 'Relationships', 'For the conversations you cannot always have with people you know.', 'Relationships', 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('women', 'Women', 'Support, perspective, and connection through every season of womanhood.', 'Life & Growth', 'https://static.vecteezy.com/system/resources/previews/075/686/275/non_2x/a-group-of-beautiful-black-women-smiling-free-photo.jpg'),
     VillageCommunity('moms', 'Moms', 'Real talk and practical support for motherhood.', 'Parenting', 'https://askthevillage.app/community-covers/moms-20261226.jpg'),
-    VillageCommunity(lifeTogetherId, 'Life Together', 'Find a journey partner or a small group to work toward a shared goal.', 'Life & Growth', lifeTogetherCover),
+    VillageCommunity(lifeTogetherId, 'Life Together', 'Read, watch, meet and find a journey partner or small group.', 'Life & Growth', lifeTogetherCover),
     VillageCommunity('friendship', 'Friendship', 'Navigate closeness, change, conflict, and connection.', 'Friendship', 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('faith', 'Faith', 'A welcoming space for prayer, encouragement, spiritual growth, and walking through life together.', 'Faith', 'https://images.unsplash.com/photo-1447069387593-a5de0862481e?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('wellness', 'Wellness', 'Support for mental and physical health, fitness, self-care, and healthy habits.', 'Mental Health', 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=85'),
