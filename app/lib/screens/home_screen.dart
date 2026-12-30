@@ -23,6 +23,7 @@ import 'about_contact_screen.dart';
 import 'village_plus_screen.dart';
 import '../widgets/village_home_rotator.dart';
 import '../widgets/home_overview_layout.dart';
+import '../widgets/home_typography.dart';
 import '../widgets/village_responsive_layout.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -421,7 +422,7 @@ class _HomeScreenState extends State<HomeScreen>
         final iconRadius = 27.0 * scale;
         final cardWidth = 92.0 * scale;
         final cardHeight = 96.0 * scale;
-        final typography = _HomeCardTypography(context, constraints.maxWidth);
+        final typography = HomeCardTypography(context, constraints.maxWidth);
         final titleStyle = typography.title;
         final titleFontSize = titleStyle.fontSize!;
 
@@ -632,12 +633,7 @@ class _HomeScreenState extends State<HomeScreen>
                     fit: BoxFit.scaleDown,
                     child: Text(
                       'Ask the Village',
-                      style: GoogleFonts.playfairDisplay(
-                        color: const Color(0xFF073C24),
-                        fontSize: tabletHeader ? 42 : 31,
-                        height: 1,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: HomeOverviewTypography.header(context, tablet: tabletHeader),
                     ),
                   ),
                   Text(
@@ -865,7 +861,7 @@ class _HomeScreenState extends State<HomeScreen>
         final featureWidth = constraints.maxWidth < 320
             ? constraints.maxWidth
             : (constraints.maxWidth - 12) / 2;
-        final typography = _HomeCardTypography(context, featureWidth);
+        final typography = HomeCardTypography(context, featureWidth);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -878,7 +874,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildCheckInCard(_HomeCardTypography typography) {
+  Widget _buildCheckInCard(HomeCardTypography typography) {
     final entry = today;
     return _DashboardCard(
       color: const Color(0xFFF1F4E9),
@@ -990,7 +986,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildCircleCard(_HomeCardTypography typography) {
+  Widget _buildCircleCard(HomeCardTypography typography) {
     return _DashboardCard(
       color: const Color(0xFFFFF7ED),
       onTap: openCircle,
@@ -1367,42 +1363,6 @@ class _FeatureCardLeafPainter extends CustomPainter {
   bool shouldRepaint(covariant _FeatureCardLeafPainter oldDelegate) {
     return oldDelegate.color != color;
   }
-}
-
-// Shared sizing keeps the overview cards in step with Growth Studio.
-class _HomeCardTypography {
-  _HomeCardTypography(BuildContext context, double width) {
-    final scale = (width / 300).clamp(.78, 1.0);
-    final base = GoogleFonts.playfairDisplay(
-      color: _HomeScreenState.ink,
-      height: 1.05,
-      fontWeight: FontWeight.w700,
-    );
-    final maxWidth = width - (26 * scale) - (24 * scale) - (13 * scale * 2);
-    var size = 19.0 * scale;
-    final painter = TextPainter(
-      text: TextSpan(text: 'Community Hub', style: base.copyWith(fontSize: size)),
-      maxLines: 1,
-      textDirection: Directionality.of(context),
-    )..layout();
-    while (painter.width > maxWidth && size > 10 * scale) {
-      size -= .25 * scale;
-      painter.text = TextSpan(
-        text: 'Community Hub', style: base.copyWith(fontSize: size),
-      );
-      painter.layout();
-    }
-    title = base.copyWith(fontSize: size);
-    subtitle = GoogleFonts.inter(
-      color: _HomeScreenState.ink,
-      fontSize: 13.0 * scale,
-      height: 1.18,
-    );
-    painter.dispose();
-  }
-
-  late final TextStyle title;
-  late final TextStyle subtitle;
 }
 
 class _DashboardCardHeader extends StatelessWidget {
@@ -3366,4 +3326,3 @@ class _MoodTrendPainter extends CustomPainter {
     return oldDelegate.entries != entries;
   }
 }
-

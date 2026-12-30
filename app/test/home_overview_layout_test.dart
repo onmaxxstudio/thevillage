@@ -1,4 +1,5 @@
 import 'package:ask_the_village/widgets/home_overview_layout.dart';
+import 'package:ask_the_village/widgets/home_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:ask_the_village/widgets/village_responsive_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -224,4 +225,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  for (final width in [390.0, 768.0, 1440.0]) {
+    testWidgets('Native Circle uses Home visible text at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      double renderedSize(Key key) {
+        final paragraph = tester.renderObject(find.byKey(key));
+        final context = tester.element(find.byKey(key));
+        final widget = tester.widget<Text>(find.byKey(key));
+        return MediaQuery.textScalerOf(context).scale(widget.style!.fontSize!) *
+            paragraph.getTransformTo(null).storage[5];
+      }
+      const homeKey = ValueKey('home-parity');
+      const circleKey = ValueKey('circle-parity');
+      await tester.pumpWidget(MaterialApp(
+        builder: (_, child) => VillageResponsiveLayout(isPhone: width < 600, child: child!),
+        home: Scaffold(body: Builder(builder: (context) {
+          final metrics = HomeOverviewTypography.of(context);
+          return Column(children: [
+            SizedBox(height: 200, child: HomeOverviewLayout(
+              expandWide: true,
+              header: const SizedBox(height: 10),
+              sections: const [Text('Reference title', key: homeKey,
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700))],
+            )),
+            Text('Reference title', key: circleKey, style: TextStyle(
+              fontSize: 19 * metrics.visibleFactor, fontWeight: FontWeight.w700)),
+          ]);
+        })),
+      ));
+      expect(renderedSize(circleKey), closeTo(renderedSize(homeKey), .01));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

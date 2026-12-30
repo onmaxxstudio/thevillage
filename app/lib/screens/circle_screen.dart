@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../widgets/village_tab_header.dart';
+import '../widgets/home_typography.dart';
 import '../widgets/village_reply_field.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -1526,8 +1527,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                     Padding(
                       padding: const EdgeInsets.only(top: 10, bottom: 4),
                       child: Text('My Circle', textAlign: TextAlign.center,
-                        style: GoogleFonts.playfairDisplay(color: sage,
-                          fontSize: 27, fontWeight: FontWeight.w700)),
+                        style: HomeOverviewTypography.header(context, native: true, color: sage)),
                     ),
                   _activeCircleLayout(),
                 ],
@@ -1599,12 +1599,15 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
   // Keep the private orbit at the center of the page. All four shortcuts
   // lead to the existing tools and the overview only shows two recent moments.
+  HomeCardTypography get _homeType => HomeCardTypography.forNativeOverview(context);
+
   Widget _activeCircleLayout() {
+    final typography = _homeType;
     final signedIn = FirebaseAuth.instance.currentUser != null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('Your people. Your space. Your support.',
         textAlign: TextAlign.center,
-        style: GoogleFonts.inter(color: sage, fontSize: 13, height: 1.25)),
+        style: typography.subtitle.copyWith(color: sage)),
       const SizedBox(height: 8),
       _circleOrbit(),
       Center(child: TextButton(
@@ -1616,8 +1619,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Text(_membersLoaded || _isTestCircle
               ? 'My People (${_visibleCircleMembers.length})' : 'My People',
-            style: GoogleFonts.playfairDisplay(color: ink,
-              fontSize: 19, fontWeight: FontWeight.w700)),
+            style: typography.title.copyWith(color: ink)),
           const Icon(Icons.chevron_right_rounded, color: sage, size: 18),
         ]),
       )),
@@ -1640,12 +1642,11 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: Text('Circle Activity',
-            style: GoogleFonts.playfairDisplay(color: ink,
-              fontSize: 21, fontWeight: FontWeight.w700))),
+            style: typography.title.copyWith(color: ink))),
           TextButton(onPressed: _openCircleActivity,
             style: TextButton.styleFrom(foregroundColor: sage),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Text('See all'), Icon(Icons.chevron_right_rounded, size: 16),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text('See all', style: typography.subtitle.copyWith(color: sage)), const Icon(Icons.chevron_right_rounded, size: 16),
             ])),
         ]),
         _circleActivityList(preview: true),
@@ -1695,15 +1696,14 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
                     color: cream, borderRadius: BorderRadius.circular(12)),
-                  child: const Text('Check In',
-                    style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 12)),
+                  child: Text('Check In',
+                    style: _homeType.subtitle.copyWith(color: ink, fontWeight: FontWeight.w700)),
                 );
                 final copy = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Circle Pulse', style: GoogleFonts.playfairDisplay(
-                    color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700, height: 1.1)),
+                  Text('Circle Pulse', style: _homeType.title.copyWith(color: Colors.white)),
                   const SizedBox(height: 4),
-                  const Text('Quickly check in and share how you’re doing with your circle.',
-                    style: TextStyle(color: Colors.white, fontSize: 12, height: 1.3)),
+                  Text('Quickly check in and share how you’re doing with your circle.',
+                    style: _homeType.subtitle.copyWith(color: Colors.white)),
                 ]);
                 return Row(children: [
                   const Icon(Icons.monitor_heart_outlined, color: Colors.white, size: 31),
@@ -1774,11 +1774,10 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               constraints: BoxConstraints(minHeight: compact ? 28 : 0),
               child: Align(alignment: Alignment.center,
                 child: Text(title, textAlign: TextAlign.center,
-                  style: GoogleFonts.playfairDisplay(color: ink,
-                    height: 1.12, fontSize: wide ? 16 : 12.5, fontWeight: FontWeight.w700)))),
+                  style: _homeType.title.copyWith(color: ink)))),
             const SizedBox(height: 3),
             Text(subtitle, textAlign: TextAlign.center,
-              style: TextStyle(color: sage, fontSize: wide ? 12 : 10.5, height: 1.2)),
+              style: _homeType.subtitle.copyWith(color: sage)),
           ]),
         ),
       ),
@@ -1790,7 +1789,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     decoration: BoxDecoration(border: Border.all(color: line),
       borderRadius: BorderRadius.circular(17)),
     child: Text(message, textAlign: TextAlign.center,
-      style: GoogleFonts.inter(color: sage, fontSize: 12)),
+      style: _homeType.subtitle.copyWith(color: sage)),
   );
 
   String _activityLabel(Map<String, dynamic> data) {
@@ -1878,15 +1877,15 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 13, height: 1.2)),
+            style: _homeType.subtitle.copyWith(color: ink, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
           Text(body, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: sage, fontSize: 12, height: 1.25)),
+            style: _homeType.subtitle.copyWith(color: sage)),
         ])),
         if (timestamp != null && MediaQuery.textScalerOf(context).scale(1) <= 1.5) ...[
           const SizedBox(width: 5),
           Text(_statusAge(timestamp).replaceFirst('Posted ', ''),
-            style: const TextStyle(color: sage, fontSize: 10)),
+            style: _homeType.subtitle.copyWith(color: sage, fontSize: _homeType.subtitle.fontSize! * 10 / 13)),
         ],
         const SizedBox(width: 4),
         const Icon(Icons.chevron_right_rounded, color: sage, size: 17),
@@ -5033,4 +5032,3 @@ class _CircleMoment {
             DateTime.now(),
       );
 }
-

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'package:ask_the_village/screens/circle_screen.dart';
+import 'package:ask_the_village/widgets/home_typography.dart';
 import 'package:ask_the_village/services/circle_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_firestore_web/cloud_firestore_web.dart';
@@ -243,6 +244,24 @@ void main() {
         await visible(find.text('Manage your circle'));
         await visible(find.text('My private circle win'));
         await visible(find.text('Doing better this week'));
+        // Compare the actual native Circle text with the Home dashboard's
+        // rendered type, not merely the unscaled source font sizes.
+        final circleContext = tester.element(find.byType(CircleScreen));
+        final metrics = HomeOverviewTypography.of(circleContext);
+        final contentWidth = metrics.canvasWidth - 36;
+        final reference = HomeCardTypography(circleContext,
+            contentWidth < 320 ? contentWidth : (contentWidth - 12) / 2);
+        for (final label in ['Circle Pulse', 'Do Life Together', 'Circle Activity']) {
+          final style = tester.widget<Text>(find.text(label)).style!;
+          expect(style.fontSize, closeTo(reference.title.fontSize! * metrics.visibleFactor, .01));
+          expect(style.fontWeight, reference.title.fontWeight);
+        }
+        for (final label in ['Your people. Your space. Your support.', 'Manage your circle']) {
+          final style = tester.widget<Text>(find.text(label)).style!;
+          expect(style.fontSize, closeTo(reference.subtitle.fontSize! * metrics.visibleFactor, .01));
+          expect(style.fontWeight, reference.subtitle.fontWeight);
+        }
+
         expect(tester.takeException(), isNull);
         expect(find.text('From your people'), findsNothing);
         await tapText('Do Life Together');
@@ -371,4 +390,3 @@ void main() {
     timeout: const Timeout(Duration(minutes: 4)),
   );
 }
-

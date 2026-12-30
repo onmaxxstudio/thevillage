@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'browser_layout_width.dart';
+import 'home_typography.dart';
 import 'village_responsive_layout.dart';
 
 /// Keeps the phone overview in the horizontal arrangement used on tablets.
@@ -31,20 +32,15 @@ class HomeOverviewLayout extends StatelessWidget {
         final compactOverview = !nonPhoneWeb &&
             (browserWidth ?? viewport.maxWidth) < 600 &&
             media.textScaler.scale(1) <= 1.3;
-        // Reduce the logical canvas when browser zoom narrows the viewport.
-        // Text and cards then reflow vertically instead of adding horizontal
-        // scrolling. At 100% the original 768px canvas is unchanged.
-        final zoom = browserWidth == null
-            ? 1.0
-            : browserWidth / viewport.maxWidth;
-        final width = compactOverview
-            ? (768.0 / zoom).clamp(viewport.maxWidth, 1100.0)
-            : viewport.maxWidth.clamp(0.0, expandWide && nonPhoneWeb ? 1440.0 : 1100.0);
-        final scale = compactOverview ? viewport.maxWidth / width : 1.0;
+        final typography = HomeOverviewTypography.of(
+          context, viewportWidth: viewport.maxWidth, expandWide: expandWide,
+        );
+        final width = typography.canvasWidth;
+        final scale = typography.scale;
         final content = MediaQuery(
           data: media.copyWith(
             size: Size(width, media.size.height / scale),
-            textScaler: TextScaler.linear(media.textScaler.scale(1) * 1.22 * textScaleMultiplier),
+            textScaler: TextScaler.linear(media.textScaler.scale(1) * HomeOverviewTypography.textMultiplier * textScaleMultiplier),
           ),
           child: SizedBox(
             width: width,
