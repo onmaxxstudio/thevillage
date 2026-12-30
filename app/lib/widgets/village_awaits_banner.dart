@@ -51,63 +51,74 @@ class VillageAwaitsBanner extends StatelessWidget {
                 ),
               ),
             ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(children: [
-                  Text('Your Village Awaits',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontFamily: 'VillagePlusDisplay', color: cream,
-                      fontSize: narrow ? 25 : 29, fontWeight: FontWeight.w700, height: 1.04)),
+            if (height != null)
+              Column(
+                mainAxisSize: MainAxisSize.max,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  SizedBox(height: 54, child: Column(children: [
+                    Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: _heading(false))),
+                    const SizedBox(height: 2),
+                    SizedBox(height: 20, child: FittedBox(fit: BoxFit.scaleDown, child: _tagline())),
+                  ])),
+                  SizedBox(height: 64, child: _destinations(context, false)),
+                  SizedBox(height: 32, child: Row(children: [
+                    Expanded(child: _shortcut('Book Club', Icons.menu_book_outlined, onBookClub, fitted: true)),
+                    _separator(),
+                    Expanded(child: _shortcut('Watch Parties', Icons.movie_outlined, onWatchParties, fitted: true)),
+                    _separator(),
+                    Expanded(child: _shortcut('Meetups', Icons.coffee_outlined, onMeetups, fitted: true)),
+                    _separator(),
+                    Expanded(child: _shortcut('Journey Partners', Icons.groups_outlined, onJourneyPartners, fitted: true)),
+                  ])),
+                  _goldLine(),
+                ],
+              )
+            else
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _heading(true),
                   const SizedBox(height: 3),
-                  const Text('Real People. Real Support. Real Connections.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: cream, fontSize: 13, height: 1.15)),
-                ]),
-                const SizedBox(height: 6),
-                Row(children: [
-                  Expanded(child: _destination(
-                    context, 'Ask the Village', 'Ask. Share. Get support.',
-                    Icons.forum_outlined, onAsk, narrow || largeText)),
-                  Container(width: 1, height: 48, color: gold.withValues(alpha: .65),
-                    margin: const EdgeInsets.symmetric(horizontal: 10)),
-                  Expanded(child: _destination(
-                    context, 'Life Together', 'Read. Watch. Connect.',
-                    Icons.diversity_1_outlined, onLifeTogether, narrow || largeText)),
-                ]),
-                const SizedBox(height: 4),
-                if (narrow || largeText)
-                  Column(children: [
-                    Row(children: [
-                      Expanded(child: _shortcut('Book Club', Icons.menu_book_outlined, onBookClub)),
-                      Expanded(child: _shortcut('Watch Parties', Icons.movie_outlined, onWatchParties)),
-                    ]),
-                    Row(children: [
-                      Expanded(child: _shortcut('Meetups', Icons.coffee_outlined, onMeetups)),
-                      Expanded(child: _shortcut('Journey Partners', Icons.groups_outlined, onJourneyPartners)),
-                    ]),
-                  ])
-                else
+                  _tagline(),
+                  const SizedBox(height: 8),
+                  _destinations(context, true),
+                  const SizedBox(height: 5),
                   Row(children: [
                     Expanded(child: _shortcut('Book Club', Icons.menu_book_outlined, onBookClub)),
-                    _separator(),
                     Expanded(child: _shortcut('Watch Parties', Icons.movie_outlined, onWatchParties)),
-                    _separator(),
+                  ]),
+                  Row(children: [
                     Expanded(child: _shortcut('Meetups', Icons.coffee_outlined, onMeetups)),
-                    _separator(),
                     Expanded(child: _shortcut('Journey Partners', Icons.groups_outlined, onJourneyPartners)),
                   ]),
-                const SizedBox(height: 2),
-                Container(height: 2, decoration: BoxDecoration(
-                  color: gold, borderRadius: BorderRadius.circular(2))),
-              ],
-            ),
+                  const SizedBox(height: 4),
+                  _goldLine(),
+                ],
+              ),
           ],
         ),
       );
     });
   }
+
+  Widget _heading(bool narrow) => Text('Your Village Awaits',
+    textAlign: TextAlign.center,
+    style: TextStyle(fontFamily: 'VillagePlusDisplay', color: cream,
+        fontSize: narrow ? 25 : 29, fontWeight: FontWeight.w700, height: 1.04));
+  Widget _tagline() => const Text('Real People. Real Support. Real Connections.',
+    textAlign: TextAlign.center,
+    style: TextStyle(color: cream, fontSize: 13, height: 1.15));
+  Widget _goldLine() => Container(height: 2, decoration: BoxDecoration(
+    color: gold, borderRadius: BorderRadius.circular(2)));
+  Widget _destinations(BuildContext context, bool narrow) => Row(children: [
+    Expanded(child: _destination(context, 'Ask the Village', 'Ask. Share. Get support.',
+      Icons.forum_outlined, onAsk, narrow)),
+    Container(width: 1, height: 48, color: gold.withValues(alpha: .65),
+      margin: const EdgeInsets.symmetric(horizontal: 10)),
+    Expanded(child: _destination(context, 'Life Together', 'Read. Watch. Connect.',
+      Icons.diversity_1_outlined, onLifeTogether, narrow)),
+  ]);
 
   Widget _separator() => Container(width: 1, height: 16,
     color: gold.withValues(alpha: .7));
@@ -136,16 +147,19 @@ class VillageAwaitsBanner extends StatelessWidget {
               : Row(children: [
                   Icon(icon, color: green, size: 34),
                   const SizedBox(width: 10),
-                  Expanded(child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: green, fontWeight: FontWeight.w800,
-                          fontSize: 20, height: 1.1)),
-                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: green, fontSize: 13, height: 1.2)),
-                    ],
+                  Expanded(child: FittedBox(
+                    fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(title, maxLines: 1,
+                          style: const TextStyle(color: green, fontWeight: FontWeight.w800,
+                            fontSize: 20, height: 1.1)),
+                        Text(subtitle, maxLines: 1,
+                          style: const TextStyle(color: green, fontSize: 13, height: 1.2)),
+                      ],
+                    ),
                   )),
                   const Icon(Icons.arrow_forward_rounded, color: green, size: 22),
                 ]),
@@ -154,19 +168,27 @@ class VillageAwaitsBanner extends StatelessWidget {
     );
   }
 
-  Widget _shortcut(String title, IconData icon, VoidCallback onTap) => Material(
+  Widget _shortcut(String title, IconData icon, VoidCallback onTap, {bool fitted = false}) => Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 21, color: cream),
-          const SizedBox(width: 5),
-          Flexible(child: Text(title, textAlign: TextAlign.center,
-            style: const TextStyle(color: cream, fontSize: 12, fontWeight: FontWeight.w600))),
-        ]),
+        child: fitted
+          ? Center(child: FittedBox(fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 21, color: cream),
+                const SizedBox(width: 5),
+                Text(title, maxLines: 1, style: const TextStyle(
+                  color: cream, fontSize: 12, fontWeight: FontWeight.w600)),
+              ])))
+          : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 21, color: cream),
+              const SizedBox(width: 5),
+              Flexible(child: Text(title, textAlign: TextAlign.center,
+                style: const TextStyle(color: cream, fontSize: 12, fontWeight: FontWeight.w600))),
+            ]),
       ),
     ),
   );
