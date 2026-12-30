@@ -110,6 +110,10 @@ jobs:
         working-directory: app
         run: flutter test test/journey_partners_screen_test.dart
 
+      - name: Test monthly planner calendar and responsive widths
+        working-directory: app
+        run: flutter test test/planner_month_calendar_test.dart
+
       - name: Analyze Flutter app
         working-directory: app
         run: flutter analyze --no-fatal-warnings --no-fatal-infos
