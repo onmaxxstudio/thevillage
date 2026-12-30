@@ -5,8 +5,25 @@ const { defineSecret, defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const Stripe = require('stripe');
 const { reserveVillagePlusCheckout } = require('./deletion-lock');
+const {createJourneyPartnerService}=require('./journey-partners');
 admin.initializeApp();
 const db = admin.firestore();
+// Anonymous directory stays disabled until the matching endpoint AND account
+// deletion integration have been deployed and verified in the project.
+const journeyEnabled=defineString('JOURNEY_PARTNERS_ENABLED',{default:'false'});
+const journeyPartnerService=createJourneyPartnerService({db});
+exports.journeyPartner=onCall({region:'us-east1',enforceAppCheck:false},async request=>{
+  if(!request.auth)throw new HttpsError('unauthenticated','Sign in to use Journey Partners.');
+  if(journeyEnabled.value()!=='true')throw new HttpsError('unavailable','Journey Partners is not available yet.');
+  try{return await journeyPartnerService(request.auth.uid,request.data||{});}
+  catch(error){
+    const allowed=['invalid-argument','unauthenticated','permission-denied','failed-precondition',
+      'not-found','already-exists','resource-exhausted'];
+    if(allowed.includes(error.code))throw new HttpsError(error.code,error.message);
+    console.error('Journey request failed',error.code||error.name);
+    throw new HttpsError('internal','Could not complete that journey action.');
+  }
+});
 const stripeSecret = defineSecret('STRIPE_SECRET_KEY');
 const webhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
 const priceId = defineString('VILLAGE_PLUS_PRICE_ID');

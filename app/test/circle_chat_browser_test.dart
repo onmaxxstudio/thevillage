@@ -181,7 +181,7 @@ void main() {
       }
 
       Future<void> dismiss() async {
-        await tester.tapAt(const Offset(4, 4));
+        await tester.pageBack();
         await tester.pump(const Duration(milliseconds: 400));
       }
 
@@ -245,7 +245,13 @@ void main() {
         await visible(find.text('Doing better this week'));
         expect(tester.takeException(), isNull);
         expect(find.text('From your people'), findsNothing);
+        await tapText('Do Life Together');
+        await visible(find.text('Find a Journey Partner'));
+        expect(find.byType(BottomSheet), findsNothing);
+        await tester.pageBack();
+        await tester.pump(const Duration(milliseconds: 400));
         await tapText('Messages');
+        expect(find.byType(BottomSheet), findsNothing);
         await tapText('Circle chats');
         await peerSend('Unread ${size.width}');
         await visible(find.byIcon(Icons.mark_chat_unread_rounded));
