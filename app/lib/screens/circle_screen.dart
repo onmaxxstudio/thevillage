@@ -2286,7 +2286,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       (Icons.groups_outlined, 'Circle chats', 'Private conversations with your circle', _showCircleChats),
       (Icons.chat_bubble_outline_rounded, 'Village chats', 'Your conversations across the Village', () =>
         Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const PrivateMessagesScreen()))),
-      (Icons.diversity_1_outlined, 'Journey partners', 'Your anonymous connections', _openJourneyPartners),
+      (Icons.diversity_1_outlined, 'Life Together', 'Your private journeys', _openJourneyPartners),
     ]);
 
   Future<void> _openJourneyPartners() => Navigator.of(context).push<void>(
@@ -2306,7 +2306,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   }
 
   Future<void> _openDoLifeTogether() => _circleHubPage('Do Life Together', [
-      (Icons.diversity_1_outlined, 'Find a Journey Partner', 'Find someone anonymously across the whole Village', _openJourneyPartners),
+      (Icons.diversity_1_outlined, 'Find a Journey Partner', 'Life Together · partners and small groups', _openJourneyPartners),
       (Icons.flag_outlined, 'Start a shared goal', 'Work toward a goal with your Circle', () => _startCirclePlan('goal')),
       (Icons.calendar_today_outlined, 'Make a plan', 'Make time for each other', () => _startCirclePlan('plan')),
       (Icons.check_circle_outline, 'Find accountability', 'Stay consistent together', () => _startCirclePlan('accountability')),

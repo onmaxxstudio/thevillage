@@ -11,6 +11,7 @@ import '../services/village_community_catalog.dart';
 import '../services/village_post_service.dart';
 import 'ask_village_screen.dart';
 import 'community_detail_screen.dart';
+import 'journey_partners_screen.dart';
 import 'find_help_screen.dart';
 import 'village_feed_screen.dart';
 
@@ -61,7 +62,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     _CommunityGroup('men', 'Men', ['men', 'career', 'friendship']),
     _CommunityGroup('parenting', 'Parenting', ['moms', 'caregivers', 'relationships']),
     _CommunityGroup('wellness', 'Wellness', ['wellness', 'grief', 'friendship']),
-    _CommunityGroup('new_start', 'New Start', ['new_beginnings', 'personal_growth', 'career', 'caregivers']),
+    _CommunityGroup('new_start', 'New Start', ['new_beginnings', 'personal_growth', lifeTogetherId, 'career', 'caregivers']),
     _CommunityGroup('faith', 'Faith', ['faith', 'grief', 'new_beginnings']),
   ];
 
@@ -1378,7 +1379,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     return [
       ...builtIns.map((base) {
         final override = overrides[base.id];
-        if (override == null) return base;
+        if (override == null || base.id == lifeTogetherId) return base;
         return VillageCommunity(base.id, base.id == 'caregivers' ? base.name : override.text('name', base.name), base.id == 'caregivers' ? base.description : override.text('description', base.description), override.text('category', base.category), base.id == 'caregivers' ? base.imageUrl : override.text('imageUrl', base.imageUrl));
       }),
       ...custom,
@@ -1470,7 +1471,9 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   }
 
   Future<void> _open(VillageCommunity community) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CommunityDetailScreen(id: community.id, name: community.name, description: community.description, category: community.category, imageUrl: community.imageUrl)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
+      community.id == lifeTogetherId ? const JourneyPartnersScreen() :
+      CommunityDetailScreen(id: community.id, name: community.name, description: community.description, category: community.category, imageUrl: community.imageUrl)));
     if (mounted) await _loadMemberships();
   }
 

@@ -121,3 +121,80 @@ test('directory expires after seven days and can be renewed',async()=>{
   await rejectCode(h('alice',{action:'search'}),'failed-precondition');
   assert.equal((await join(h,'alice')).profile.active,true);
 });
+
+test('Life Together goal posts and group joins require adult opt-in, matching interests and host consent',async()=>{
+  const db=new FakeDb(); let clock=1700000000000;
+  const h=createJourneyPartnerService({db,now:()=>clock});
+  const enroll=(uid,mode,goal)=>h(uid,{action:'enroll',adult:true,topic:'Personal growth',rhythm:'Weekly check-ins',mode,goal});
+  await rejectCode(enroll('host','group',''), 'invalid-argument');
+  await rejectCode(enroll('host','group','Email me at me@example.com'), 'invalid-argument');
+  const host=await enroll('host','group','Read a book every month');
+  assert.equal(host.lifeTogetherVersion,1);
+  await enroll('alice','individual','Read consistently');
+  await enroll('bob','individual','Build a habit');
+  await join(h,'outsider','Career & learning');
+  const found=await h('alice',{action:'search'});
+  const post=found.candidates.find(x=>x.alias===host.profile.alias);
+  assert.equal(post.goal,'Read a book every month');
+  assert.equal(post.mode,'group');
+  assert.ok(!JSON.stringify(found).includes('host'));
+  await rejectCode(request(h,'outsider',host.profile.alias),'failed-precondition');
+  const invitation=(await request(h,'alice',host.profile.alias)).rooms[0];
+  assert.equal(invitation.kind,'group-invite');
+  await rejectCode(change(h,'alice',invitation.id,'accept'),'permission-denied');
+  await rejectCode(h('alice',{action:'messages',roomId:invitation.id}),'permission-denied');
+  const accepted=await change(h,'host',invitation.id,'accept');
+  const room=accepted.rooms.find(x=>x.kind==='group');
+  assert.equal(room.memberCount,2);
+  assert.equal(room.status,'accepted');
+  await h('alice',{action:'send',roomId:room.id,text:'First check-in'});
+  await rejectCode(h('bob',{action:'messages',roomId:room.id}),'permission-denied');
+  clock+=2000;
+  const second=(await request(h,'bob',host.profile.alias)).rooms[0];
+  const expanded=(await change(h,'host',second.id,'accept')).rooms.find(x=>x.kind==='group');
+  assert.equal(expanded.memberCount,3);
+  assert.deepEqual((await h('bob',{action:'messages',roomId:room.id})).messages,[]);
+  await h('bob',{action:'send',roomId:room.id,text:'Hello everyone'});
+  const aliceMessages=(await h('alice',{action:'messages',roomId:room.id})).messages;
+  assert.equal(aliceMessages.length,2);assert.equal(aliceMessages[0].mine,true);
+  assert.equal(aliceMessages[1].senderLabel,'Member 3');
+  assert.ok(!JSON.stringify(aliceMessages).includes('bob'));
+  const aliceRoom=(await h('alice',{action:'home'})).rooms.find(x=>x.kind==='group');
+  const target=aliceRoom.members.find(m=>m.label==='Member 3');
+  await rejectCode(change(h,'alice',room.id,'block',{memberToken:'invalid'}),'invalid-argument');
+  await change(h,'alice',room.id,'report',{memberToken:target.token,reason:'Privacy concern',details:'Asked for contact information'});
+  assert.equal([...db.data.values()].find(x=>x.reportedUid==='bob').reporterUid,'alice');
+  await rejectCode(h('alice',{action:'messages',roomId:room.id}),'permission-denied');
+  assert.equal((await h('host',{action:'home'})).rooms.find(x=>x.kind==='group').memberCount,2);
+  assert.ok((await h('bob',{action:'messages',roomId:room.id})).messages.length);
+  await cleanupJourneyData({db,uid:'alice',assertClaim:async()=>{}});
+  await verifyJourneyCleanup({db,uid:'alice',assertClaim:async()=>{}});
+  await rejectCode(h('bob',{action:'messages',roomId:room.id}),'permission-denied');
+});
+
+test('group capacity, external blocks and changed requests fail closed',async()=>{
+  const db=new FakeDb(),h=createJourneyPartnerService({db,now:()=>1700000000000});
+  const host=await h('host',{action:'enroll',adult:true,topic:'Personal growth',rhythm:'Flexible',mode:'group',goal:'Weekly encouragement'});
+  for(const uid of ['a','b','c','d','e']) await join(h,uid);
+  let group;
+  // Queue all requests before approval to exercise the transaction capacity check.
+  const invitations=[];
+  for(const uid of ['a','b','c','d','e']) invitations.push((await request(h,uid,host.profile.alias)).rooms[0].id);
+  for(const id of invitations.slice(0,4))group=(await change(h,'host',id,'accept')).rooms.find(r=>r.kind==='group');
+  assert.equal(group.memberCount,5);
+  await rejectCode(change(h,'host',invitations[4],'accept'),'failed-precondition');
+  db.data.set('users/a/blocked/b',{});
+  await rejectCode(h('a',{action:'messages',roomId:group.id}),'permission-denied');
+  await rejectCode(h('b',{action:'send',roomId:group.id,text:'Hi'}),'permission-denied');
+  await rejectCode(h('host',{action:'enroll',adult:true,topic:'Career & learning',rhythm:'Flexible',mode:'individual',goal:'New goal'}),'failed-precondition');
+});
+
+test('reported matching posts enter moderation and prevent requests in either direction',async()=>{
+  const db=new FakeDb(),h=createJourneyPartnerService({db,now:()=>1700000000000});
+  const alice=await join(h,'alice'),bob=await h('bob',{action:'enroll',adult:true,topic:'Personal growth',rhythm:'Flexible',mode:'individual',goal:'A shared goal'});
+  await h('alice',{action:'listingSafety',alias:bob.profile.alias,change:'report',reason:'Spam or scam'});
+  assert.deepEqual((await h('alice',{action:'search'})).candidates,[]);
+  assert.deepEqual((await h('bob',{action:'search'})).candidates,[]);
+  await rejectCode(request(h,'bob',alice.profile.alias),'failed-precondition');
+  assert.equal([...db.data.values()].find(x=>x.reportedUid==='bob').details,'Life Together listing: A shared goal');
+});
