@@ -4,6 +4,7 @@ import '../navigation/village_navigation_scope.dart';
 import '../services/notification_service.dart';
 import 'browser_layout_width.dart';
 import 'growth_reference_art.dart';
+import 'home_typography.dart';
 import 'village_responsive_layout.dart';
 
 /// One Growth Studio-inspired masthead for the six non-Home root tabs.
@@ -57,7 +58,9 @@ class VillageTabHeader extends StatelessWidget {
             color: forest,
             fontSize: large ? 20 : 26 * factor,
           );
-          final titleStyle = TextStyle(
+          final titleStyle = !showBrand
+              ? HomeOverviewTypography.header(context, native: true, color: forest)
+              : TextStyle(
             fontFamily: 'VillagePlusDisplay',
             color: forest,
             fontSize: large ? 29 : showBrand ? 44 * factor : (44 * factor).clamp(24.0, 36.0).toDouble(),
