@@ -618,6 +618,69 @@ class _AnonymousMarkPainter extends CustomPainter {
   bool shouldRepaint(covariant _AnonymousMarkPainter oldDelegate) => false;
 }
 
+/// Density for feed cards only; the full conversation and larger accessibility
+/// text retain the roomier spacing and existing reading experience.
+class VillagePostCardSpacing {
+  const VillagePostCardSpacing({required this.dense});
+  final bool dense;
+  double get top => dense ? 3 : 8;
+  double get bottom => dense ? 1 : 3;
+  double get badgeGap => dense ? 0 : 3;
+  double get contentGap => dense ? 2 : 4;
+  double get actionGap => dense ? 0 : 2;
+  double get menuSize => dense ? 38 : 48;
+  double get actionHeight => dense ? 36 : 40;
+  double get badgeVerticalPadding => dense ? 2 : 4;
+  double get cardGap => dense ? 5 : 8;
+}
+
+/// Intrinsic-height card: short messages take less room without restricting
+/// the height of multiline previews, status rows, or accessibility text.
+class VillagePostCardFrame extends StatelessWidget {
+  const VillagePostCardFrame({
+    super.key,
+    required this.compact,
+    required this.spacing,
+    required this.header,
+    this.badges,
+    required this.content,
+    required this.actions,
+  });
+
+  final bool compact;
+  final VillagePostCardSpacing spacing;
+  final Widget header;
+  final Widget? badges;
+  final Widget content;
+  final Widget actions;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(compact ? 10 : 13, spacing.top,
+        compact ? 8 : 13, spacing.bottom),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFFBF4),
+      border: Border.all(color: const Color(0xFFE3D8C9)),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        header,
+        if (badges != null) ...[
+          SizedBox(height: spacing.badgeGap),
+          badges!,
+        ],
+        SizedBox(height: spacing.contentGap),
+        content,
+        SizedBox(height: spacing.actionGap),
+        actions,
+      ],
+    ),
+  );
+}
+
 /// Preserve original post text; display a separately written body at normal
 /// weight rather than styling the entire conversation as a headline.
 class VillagePostPreviewText extends StatelessWidget {

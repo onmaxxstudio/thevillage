@@ -679,6 +679,85 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  for (final width in [320.0, 390.0, 768.0, 1440.0]) {
+    testWidgets('Compact feed cards reduce short-post height and retain actions at $width', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 900);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final invoked = <String>[];
+      const card = ValueKey('post-density-card');
+      Future<double> measure({required bool dense, required String message, double scale = 1}) async {
+        final spacing = VillagePostCardSpacing(dense: dense);
+        final style = TextButton.styleFrom(
+          minimumSize: Size(40, spacing.actionHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: const TextStyle(fontSize: VillageFeedTypography.control, fontWeight: FontWeight.w500),
+        );
+        await tester.pumpWidget(MaterialApp(home: MediaQuery(
+          data: MediaQueryData(size: Size(width, 900), textScaler: TextScaler.linear(scale)),
+          child: Scaffold(body: Center(child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: VillagePostCardFrame(
+              key: card,
+              compact: width < 600,
+              spacing: spacing,
+              header: Row(children: [
+                const CircleAvatar(radius: 17.5),
+                const SizedBox(width: 7),
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('@VillageMember', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: VillageFeedTypography.author, height: 1.2, fontWeight: FontWeight.w800)),
+                  Text('Men • 1 day ago', maxLines: 2,
+                    style: TextStyle(fontSize: VillageFeedTypography.metadata, height: 1.2)),
+                ])),
+                SizedBox(width: spacing.menuSize, height: spacing.menuSize,
+                  child: IconButton(onPressed: () => invoked.add('options'),
+                    icon: const Icon(Icons.more_horiz), tooltip: 'Post options')),
+              ]),
+              badges: Padding(
+                padding: EdgeInsets.symmetric(vertical: spacing.badgeVerticalPadding),
+                child: const Text('Needs support', style: TextStyle(
+                  fontSize: VillageFeedTypography.metadata, height: 1.15, fontWeight: FontWeight.w700)),
+              ),
+              content: SizedBox(width: double.infinity, child: VillagePostPreviewText(text: message)),
+              actions: Row(children: [
+                TextButton.icon(style: style, onPressed: () => invoked.add('support'),
+                  icon: const Icon(Icons.favorite_border, size: 19), label: const Text('0')),
+                TextButton.icon(style: style, onPressed: () => invoked.add('reply'),
+                  icon: const Icon(Icons.chat_bubble_outline, size: 18), label: const Text('Reply')),
+                const Spacer(),
+                SizedBox(width: spacing.menuSize, height: spacing.actionHeight,
+                  child: IconButton(onPressed: () => invoked.add('save'),
+                    icon: const Icon(Icons.bookmark_border), tooltip: 'Save post')),
+              ]),
+            ),
+          ))),
+        )));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        return tester.getSize(find.byKey(card)).height;
+      }
+
+      final oldHeight = await measure(dense: false, message: 'Feeling more confident');
+      final compactHeight = await measure(dense: true, message: 'Feeling more confident');
+      expect(compactHeight, lessThan(oldHeight * .85));
+      expect(find.text('Feeling more confident'), findsOneWidget);
+      final preview = tester.widget<Text>(find.text('Feeling more confident'));
+      expect(preview.style!.fontSize, VillageFeedTypography.headline);
+      await tester.tap(find.text('0'));
+      await tester.tap(find.text('Reply'));
+      await tester.tap(find.byTooltip('Save post'));
+      await tester.tap(find.byTooltip('Post options'));
+      expect(invoked, ['support', 'reply', 'save', 'options']);
+      final longHeight = await measure(dense: true,
+          message: 'A longer conversation\n${List.filled(9, 'There is more to tell about this experience.').join(' ')}');
+      expect(longHeight, greaterThan(compactHeight));
+      await measure(dense: false, message: 'Feeling more confident', scale: 1.8);
+    });
+  }
 }
 
 

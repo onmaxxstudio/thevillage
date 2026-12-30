@@ -1294,7 +1294,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                 ]);
                 if (shown.isEmpty) return _emptyState(compact: compact);
                 final post = shown[index];
-                return Padding(key: ValueKey(post.id), padding: const EdgeInsets.only(bottom: 8), child: _postCard(post, compact: compact));
+                return Padding(key: ValueKey(post.id), padding: EdgeInsets.only(bottom: VillagePostCardSpacing(dense: MediaQuery.textScalerOf(this.context).scale(1) <= 1.3).cardGap), child: _postCard(post, compact: compact));
               },
             ),
           ),
@@ -1544,24 +1544,19 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
       'Dear Diary' || 'Just Venting' => const Color(0xFFF2E9D8),
       _ => blush,
     };
+    final dense = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    final spacing = VillagePostCardSpacing(dense: dense);
     final actionStyle = TextButton.styleFrom(
       foregroundColor: ink,
-      minimumSize: const Size(40, 38),
+      minimumSize: Size(40, spacing.actionHeight),
       padding: const EdgeInsets.symmetric(horizontal: 7),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       textStyle: const TextStyle(fontSize: VillageFeedTypography.control, fontWeight: FontWeight.w500),
     );
-    return Container(
-      padding: EdgeInsets.fromLTRB(compact ? 10 : 13, 8, compact ? 8 : 13, 3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBF4),
-        border: Border.all(color: line),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return VillagePostCardFrame(
+      compact: compact,
+      spacing: spacing,
+      header: Row(
             children: [
               if (anonymous)
                 VillageAnonymousMark(size: compact ? 35 : 38)
@@ -1584,9 +1579,12 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
               const SizedBox(width: 5),
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: compact ? 100 : 148),
-                child: _label(post.category, categoryColor, compact: compact),
+                child: _label(post.category, categoryColor, compact: compact, dense: dense),
               ),
-              PopupMenuButton<String>(
+              SizedBox(
+                width: spacing.menuSize,
+                height: spacing.menuSize,
+                child: PopupMenuButton<String>(
                 tooltip: 'Post options',
                 icon: const Icon(Icons.more_horiz_rounded, size: 20, color: ink),
                 padding: EdgeInsets.zero,
@@ -1643,20 +1641,18 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                       ),
                   ],
                 ],
+                ),
               ),
             ],
           ),
-          if (post.isMine || post.needsSupport || post.followUpStatus != 'Open')
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Wrap(spacing: 4, runSpacing: 3, children: [
-                if (post.isMine) _label('My Post', paleSage, compact: true),
-                if (post.needsSupport) _label('Needs support', blush, compact: true),
-                if (post.followUpStatus != 'Open') _label(post.followUpStatus, const Color(0xFFDDE9DA), compact: true),
-              ]),
-            ),
-          const SizedBox(height: 4),
-          InkWell(
+      badges: (post.isMine || post.needsSupport || post.followUpStatus != 'Open')
+          ? Wrap(spacing: 4, runSpacing: 3, children: [
+                if (post.isMine) _label('My Post', paleSage, compact: true, dense: dense),
+                if (post.needsSupport) _label('Needs support', blush, compact: true, dense: dense),
+                if (post.followUpStatus != 'Open') _label(post.followUpStatus, const Color(0xFFDDE9DA), compact: true, dense: dense),
+              ])
+          : null,
+      content: InkWell(
             key: ValueKey('open-conversation-${post.id}'),
             onTap: () => _openReplies(post),
             borderRadius: BorderRadius.circular(8),
@@ -1665,8 +1661,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
               child: VillagePostPreviewText(text: post.question),
             ),
           ),
-          const SizedBox(height: 2),
-          Row(
+      actions: Row(
             children: [
               TextButton.icon(
                 style: actionStyle,
@@ -1683,16 +1678,18 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                   maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
               ),
               const Spacer(),
-              IconButton(
+              SizedBox(
+                width: spacing.menuSize,
+                height: spacing.actionHeight,
+                child: IconButton(
                 tooltip: post.saved ? 'Remove saved post' : 'Save post',
                 onPressed: () => _toggleSaved(post),
                 visualDensity: VisualDensity.compact,
                 icon: Icon(post.saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: sage, size: 20),
+                ),
               ),
             ],
           ),
-        ],
-      ),
     );
   }
 
@@ -1742,9 +1739,9 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     );
   }
 
-  Widget _label(String text, Color color, {bool compact = false}) {
+  Widget _label(String text, Color color, {bool compact = false, bool dense = false}) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9, vertical: compact ? 4 : 5),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9, vertical: dense ? const VillagePostCardSpacing(dense: true).badgeVerticalPadding : compact ? 4 : 5),
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(20),
