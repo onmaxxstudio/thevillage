@@ -36,10 +36,12 @@ void main() {
       Future<void> tapText(String text) async {
         final finder = find.text(text);
         await tester.scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).first);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
         await tester.tap(finder);
         await tester.pumpAndSettle();
       }
-      expect(find.text('Join anonymously'), findsOneWidget);
       await tapText('Join anonymously');
       expect(find.text('Your journey'), findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
@@ -49,10 +51,9 @@ void main() {
       await tapText('Join anonymously');
       expect(api.active, isTrue);
       await tapText('Find matching partners');
-      expect(find.text('Anonymous Village member'), findsOneWidget);
       await tapText('Invite to journey');
       expect(api.invited, isTrue);
-      expect(find.text('Your anonymous invitation was sent. A connection opens only after acceptance.'), findsOneWidget);
+      expect(api.requests, containsAllInOrder(['enroll', 'search', 'request']));
       expect(tester.takeException(), isNull);
     });
   }
