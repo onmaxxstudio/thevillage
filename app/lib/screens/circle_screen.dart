@@ -18,6 +18,7 @@ import '../widgets/browser_layout_width.dart';
 import 'avatar_builder_screen.dart';
 import 'private_messages_screen.dart';
 import 'daily_village_question_screen.dart';
+import 'journey_partners_screen.dart';
 import '../services/daily_village_question_service.dart';
 
 class CircleScreen extends StatefulWidget {
@@ -587,8 +588,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     final need = selectedNeed;
     if (need == null) return;
     final controller = TextEditingController();
-    final sent = await showModalBottomSheet<_ReachOut>(
-      context: context, isScrollControlled: true, backgroundColor: cream, showDragHandle: true,
+    final sent = await _openCirclePage<_ReachOut>(
+      context: context, backgroundColor: cream,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.fromLTRB(22, 4, 22, MediaQuery.viewInsetsOf(sheetContext).bottom + 24),
         child: SingleChildScrollView(
@@ -683,11 +684,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     if (member.deleted) return;
     final controller = TextEditingController();
     var submitted = false;
-    final sentMessage = await showModalBottomSheet<String>(
+    final sentMessage = await _openCirclePage<String>(
       context: context,
-      isScrollControlled: true,
       backgroundColor: cream,
-      showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setComposerState) => Padding(
         padding: EdgeInsets.fromLTRB(
@@ -806,10 +805,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   Future<void> _quickCheckIn(_CircleMember member) async {
     if (member.deleted) return;
     var submitted = false;
-    final checkIn = await showModalBottomSheet<String>(
-      context: context,
+    final checkIn = await _openCirclePage<String>(
+      context: context, scrollBody: true,
       backgroundColor: cream,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 2, 18, 22),
@@ -935,11 +933,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     var readErrorShown = false;
     final acknowledgedIds = <String>{};
 
-    await showModalBottomSheet<void>(
+    await _openCirclePage<void>(
       context: context,
-      isScrollControlled: true,
       backgroundColor: cream,
-      showDragHandle: true,
       builder: (sheetContext) => StreamBuilder<List<CircleMessage>>(
         stream: messageStream,
         builder: (streamContext, snapshot) {
@@ -968,13 +964,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
               }));
             }
           }
-          return DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .82,
-        minChildSize: .55,
-        maxChildSize: .94,
-        builder: (_, scrollController) => ListView(
-          controller: scrollController,
+          return ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           children: [
             Row(
@@ -1173,7 +1163,6 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                   child: Text(post),
                 ),
           ],
-        ),
       );
         },
       ),
@@ -1189,11 +1178,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     var searching = false;
     String? sendingUid;
 
-    await showModalBottomSheet<void>(
+    await _openCirclePage<void>(
       context: context,
-      isScrollControlled: true,
       backgroundColor: cream,
-      showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) {
           Future<void> search() async {
@@ -1398,8 +1385,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
   Future<String?> _chooseSupportAudience() {
     final members = _visibleCircleMembers;
-    return showModalBottomSheet<String>(
-      context: context, backgroundColor: cream, showDragHandle: true, isScrollControlled: true,
+    return _openCirclePage<String>(
+      context: context, backgroundColor: cream,
       builder: (sheetContext) => SafeArea(
         child: SingleChildScrollView(child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 2, 18, 22),
@@ -1442,8 +1429,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   }
 
   Future<void> _startAskMyCircle() async {
-    final need = await showModalBottomSheet<String>(
-      context: context, backgroundColor: cream, showDragHandle: true, isScrollControlled: true,
+    final need = await _openCirclePage<String>(
+      context: context, backgroundColor: cream,
       builder: (sheetContext) => SafeArea(
         child: SingleChildScrollView(child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 2, 18, 22),
@@ -1923,9 +1910,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
           : '${isMine ? 'You' : _sharedAuthorName(data)} · $label',
       body: data['text'] as String,
       timestamp: timestamp is Timestamp ? timestamp.toDate() : null,
-      onTap: () => showModalBottomSheet<void>(
-        context: context, backgroundColor: cream, showDragHandle: true,
-        isScrollControlled: true,
+      onTap: () => _openCirclePage<void>(
+        context: context, backgroundColor: cream,
         builder: (sheetContext) => SafeArea(child: SingleChildScrollView(
           padding: const EdgeInsets.all(22),
           child: Column(mainAxisSize: MainAxisSize.min,
@@ -1962,9 +1948,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       onTap: () async {
         if (isMine) { await _editWrittenStatus(); return; }
         if (peer == null || !_visibleCircleMembers.any((person) => person.uid == uid)) return;
-        await showModalBottomSheet<void>(
-          context: context, backgroundColor: cream, showDragHandle: true,
-          isScrollControlled: true,
+        await _openCirclePage<void>(
+          context: context, backgroundColor: cream,
           builder: (sheetContext) => SafeArea(child: SingleChildScrollView(
             padding: const EdgeInsets.all(22),
             child: Column(mainAxisSize: MainAxisSize.min,
@@ -2005,30 +1990,80 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     )),
   );
 
-  Future<void> _openMyPeople() async {
-    final choice = await _circleMenu('My People', [
-      (Icons.people_outline_rounded, 'My connections', 'people'),
-      (Icons.person_add_alt_1_rounded, 'Find and invite people', 'invite'),
-      (Icons.inbox_outlined, 'Circle requests (${incomingRequests.length})', 'requests'),
-      (Icons.tune_rounded, 'Support preferences', 'settings'),
-      (Icons.edit_outlined, 'My status', 'status'),
-      (Icons.favorite_outline_rounded, 'Check on someone', 'checkins'),
+  Future<T?> _openCirclePage<T>({
+    required BuildContext context,
+    required WidgetBuilder builder,
+    Color? backgroundColor,
+    bool useRootNavigator = false,
+    bool scrollBody = false,
+  }) => Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
+    MaterialPageRoute<T>(builder: (pageContext) => Scaffold(
+      backgroundColor: backgroundColor ?? cream,
+      appBar: AppBar(
+        backgroundColor: backgroundColor ?? cream,
+        foregroundColor: sage,
+        title: const Text('My Circle'),
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 740),
+            child: SizedBox(
+              width: double.infinity,
+              child: MediaQuery.removeViewInsets(
+                context: pageContext, removeBottom: true,
+                child: Builder(builder: (contentContext) {
+                  final content = builder(contentContext);
+                  return scrollBody ? SingleChildScrollView(child: content) : content;
+                }),
+              ),
+            ),
+          ),
+        ),
+      ),
+    )),
+  );
+
+  Future<void> _circleHubPage(String title, List<(IconData, String, String, VoidCallback)> options) =>
+    Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => Scaffold(
+      backgroundColor: cream,
+      appBar: AppBar(backgroundColor: cream, foregroundColor: sage, title: Text(title)),
+      body: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 740),
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          for (final option in options)
+            Card(
+              color: const Color(0xFFFFFCF6),
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: line)),
+              child: ListTile(
+                leading: Icon(option.$1, color: sage, size: 26),
+                title: Text(option.$2, style: GoogleFonts.playfairDisplay(
+                  color: ink, fontSize: 17, fontWeight: FontWeight.w700)),
+                subtitle: Text(option.$3),
+                trailing: const Icon(Icons.chevron_right_rounded, color: sage),
+                onTap: option.$4,
+              ),
+            ),
+        ]),
+      )),
+    )));
+
+  Future<void> _openMyPeople() => _circleHubPage('My People', [
+      (Icons.people_outline_rounded, 'My connections', 'See your trusted people', _showAllPeople),
+      (Icons.person_add_alt_1_rounded, 'Find and invite people', 'Invite someone to your private Circle', _findPeople),
+      (Icons.inbox_outlined, 'Circle requests (${incomingRequests.length})', 'Review pending invitations', _openCircleRequests),
+      (Icons.tune_rounded, 'Support preferences', 'How you like to receive support', _editSupportProfile),
+      (Icons.edit_outlined, 'My status', 'Update your private check-in', _editWrittenStatus),
+      (Icons.favorite_outline_rounded, 'Check on someone', 'Reach out to a trusted person', _openCircleCheckIn),
     ]);
-    if (!mounted) return;
-    switch (choice) {
-      case 'people': await _showAllPeople(); break;
-      case 'invite': await _findPeople(); break;
-      case 'requests': await _openCircleRequests(); break;
-      case 'settings': await _editSupportProfile(); break;
-      case 'status': await _editWrittenStatus(); break;
-      case 'checkins': await _openCircleCheckIn(); break;
-    }
-  }
 
   Future<void> _openCircleRequests() async {
-    await showModalBottomSheet<void>(
-      context: context, backgroundColor: cream, showDragHandle: true,
-      isScrollControlled: true,
+    await _openCirclePage<void>(
+      context: context, backgroundColor: cream,
       builder: (_) => StatefulBuilder(builder: (context, refresh) =>
         SafeArea(child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -2062,9 +2097,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   }
 
   Future<String?> _circleMenu(String title, List<(IconData, String, String)> options) =>
-    showModalBottomSheet<String>(
-      context: context, backgroundColor: cream, showDragHandle: true,
-      isScrollControlled: true,
+    _openCirclePage<String>(
+      context: context, backgroundColor: cream,
       builder: (sheetContext) => SafeArea(child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -2081,16 +2115,15 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       )),
     );
 
-  Future<void> _openMessages() async {
-    final choice = await _circleMenu('Messages', [
-      (Icons.groups_outlined, 'Circle chats', 'circle'),
-      (Icons.chat_bubble_outline_rounded, 'Village chats', 'village'),
+  Future<void> _openMessages() => _circleHubPage('Messages', [
+      (Icons.groups_outlined, 'Circle chats', 'Private conversations with your circle', _showCircleChats),
+      (Icons.chat_bubble_outline_rounded, 'Village chats', 'Your conversations across the Village', () =>
+        Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const PrivateMessagesScreen()))),
+      (Icons.diversity_1_outlined, 'Journey partners', 'Your anonymous connections', _openJourneyPartners),
     ]);
-    if (!mounted) return;
-    if (choice == 'circle') await _showCircleChats();
-    if (choice == 'village') await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const PrivateMessagesScreen()));
-  }
+
+  Future<void> _openJourneyPartners() => Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(builder: (_) => const JourneyPartnersScreen()));
 
   Future<void> _openCircleCheckIn() async {
     final people = _visibleCircleMembers;
@@ -2105,20 +2138,18 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     if (matches.isNotEmpty) await _quickCheckIn(matches.first);
   }
 
-  Future<void> _openDoLifeTogether() async {
-    final choice = await _circleMenu('Do Life Together', [
-      (Icons.flag_outlined, 'Start a shared goal', 'goal'),
-      (Icons.calendar_today_outlined, 'Make a plan', 'plan'),
-      (Icons.check_circle_outline, 'Find accountability', 'accountability'),
-      (Icons.favorite_outline_rounded, 'Send appreciation', 'appreciation'),
-      (Icons.emoji_events_outlined, 'Celebrate a win', 'win'),
-      (Icons.volunteer_activism_outlined, 'Check on someone', 'checkin'),
-      (Icons.history_rounded, 'View shared activity', 'activity'),
+  Future<void> _openDoLifeTogether() => _circleHubPage('Do Life Together', [
+      (Icons.diversity_1_outlined, 'Find a Journey Partner', 'Find someone anonymously across the whole Village', _openJourneyPartners),
+      (Icons.flag_outlined, 'Start a shared goal', 'Work toward a goal with your Circle', () => _startCirclePlan('goal')),
+      (Icons.calendar_today_outlined, 'Make a plan', 'Make time for each other', () => _startCirclePlan('plan')),
+      (Icons.check_circle_outline, 'Find accountability', 'Stay consistent together', () => _startCirclePlan('accountability')),
+      (Icons.favorite_outline_rounded, 'Send appreciation', 'Let your people know they matter', () => _startCirclePlan('appreciation')),
+      (Icons.emoji_events_outlined, 'Celebrate a win', 'Share your progress', _shareSomethingGood),
+      (Icons.volunteer_activism_outlined, 'Check on someone', 'Reach out privately', _openCircleCheckIn),
+      (Icons.history_rounded, 'View shared activity', 'Read your Circle updates', _openCircleActivity),
     ]);
-    if (!mounted || choice == null) return;
-    if (choice == 'win') { await _shareSomethingGood(); return; }
-    if (choice == 'checkin') { await _openCircleCheckIn(); return; }
-    if (choice == 'activity') { await _openCircleActivity(); return; }
+
+  Future<void> _startCirclePlan(String choice) async {
     if (_visibleCircleMembers.isEmpty) { await _findPeople(); return; }
     final (title, hint) = switch (choice) {
       'goal' => ('Start a shared goal', 'What would you like to work toward together?'),
@@ -2133,10 +2164,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   }
 
   Future<void> _shareUpdate() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
+    final choice = await _openCirclePage<String>(
+      context: context, scrollBody: true,
       backgroundColor: cream,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
@@ -2196,13 +2226,10 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     borderRadius: BorderRadius.circular(28),
     child: InkWell(
       borderRadius: BorderRadius.circular(28),
-      onTap: () => showModalBottomSheet<void>(
+      onTap: () => _openCirclePage<void>(
         context: context,
         useRootNavigator: true,
-        useSafeArea: true,
-        isScrollControlled: true,
         backgroundColor: cream,
-        showDragHandle: true,
         builder: (sheetContext) => StatefulBuilder(
           builder: (context, updateSheet) => Padding(
             padding: EdgeInsets.fromLTRB(12, 0, 12,
@@ -2332,8 +2359,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   Future<void> _editWrittenStatus() async {
     final controller = TextEditingController(text: writtenStatus);
     var today = statusJustToday;
-    final result = await showModalBottomSheet<(String, bool)>(context: context,
-      isScrollControlled: true, backgroundColor: cream, showDragHandle: true,
+    final result = await _openCirclePage<(String, bool)>(context: context, scrollBody: true, backgroundColor: cream,
       builder: (sheetContext) => StatefulBuilder(builder: (context, update) =>
         Padding(padding: EdgeInsets.fromLTRB(20, 8, 20,
           MediaQuery.viewInsetsOf(sheetContext).bottom + 24),
@@ -2500,12 +2526,12 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     final commentsStream = circleService.postComments(authorUid, postId);
     bool posting = false;
     bool sheetOpen = true;
-    await showModalBottomSheet<void>(context: context, isScrollControlled: true,
-      backgroundColor: cream, showDragHandle: true,
+    await _openCirclePage<void>(context: context,
+      backgroundColor: cream,
       builder: (sheetContext) => StatefulBuilder(builder: (sheetContext, update) => Padding(
         padding: EdgeInsets.fromLTRB(18, 0, 18,
           MediaQuery.viewInsetsOf(sheetContext).bottom + 18),
-        child: SafeArea(child: SizedBox(height: 420, child: Column(children: [
+        child: SafeArea(child: SizedBox(height: (MediaQuery.sizeOf(sheetContext).height * .48).clamp(140.0, 420.0).toDouble(), child: Column(children: [
           Text('Comments', style: GoogleFonts.playfairDisplay(fontSize: 24, color: ink)),
           Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: commentsStream,
@@ -2623,18 +2649,23 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
   Future<String?> _writeCircleText(String title, String hint) async {
     final controller = TextEditingController();
-    final value = await showDialog<String>(context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: TextField(controller: controller, autofocus: true,
-          maxLength: 500, maxLines: 3, decoration: InputDecoration(hintText: hint)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+    final value = await _openCirclePage<String>(
+      context: context, scrollBody: true,
+      builder: (pageContext) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: GoogleFonts.playfairDisplay(color: sage, fontSize: 26, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 14),
+          TextField(controller: controller, autofocus: true, maxLength: 500, maxLines: 4,
+            decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder())),
+          const SizedBox(height: 12),
           FilledButton(onPressed: () {
-            if (controller.text.trim().isNotEmpty) Navigator.pop(dialogContext, controller.text.trim());
+            final text = controller.text.trim();
+            if (text.isNotEmpty) Navigator.pop(pageContext, text);
           }, child: const Text('Continue')),
-        ],
-      ));
+        ]),
+      ),
+    );
     controller.dispose();
     return value;
   }
@@ -2671,8 +2702,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     var style = supportStyle;
     var presence = availability;
     var muted = muteRequests;
-    final save = await showModalBottomSheet<bool>(context: context,
-      isScrollControlled: true, backgroundColor: cream, showDragHandle: true,
+    final save = await _openCirclePage<bool>(context: context, backgroundColor: cream,
       builder: (sheetContext) => StatefulBuilder(builder: (context, update) =>
         SafeArea(child: SingleChildScrollView(child: Padding(
           padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min,
@@ -3417,10 +3447,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       );
       return;
     }
-    await showModalBottomSheet<void>(
-      context: context,
+    await _openCirclePage<void>(
+      context: context, scrollBody: true,
       backgroundColor: cream,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
@@ -3512,11 +3541,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
   Future<void> _shareSomethingGood() async {
     final controller = TextEditingController();
-    final text = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
+    final text = await _openCirclePage<String>(
+      context: context, scrollBody: true,
       backgroundColor: cream,
-      showDragHandle: true,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.fromLTRB(22, 6, 22, MediaQuery.viewInsetsOf(sheetContext).bottom + 24),
         child: Column(
@@ -3567,11 +3594,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
   Future<void> _showAllPeople() {
     final controller = TextEditingController();
     var query = '';
-    return showModalBottomSheet<void>(
+    return _openCirclePage<void>(
       context: context,
       backgroundColor: cream,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
           final visible = _visibleCircleMembers.where((person) {
@@ -4095,10 +4120,9 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       _findPeople();
       return;
     }
-    showModalBottomSheet<void>(
-      context: context,
+    _openCirclePage<void>(
+      context: context, scrollBody: true,
       backgroundColor: cream,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),

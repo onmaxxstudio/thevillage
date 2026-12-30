@@ -9,6 +9,7 @@ const {archivePeerCircleContent,verifyPeerCircleContent}=require('./archive-peer
 const {adoptMemberCommunities,verifyMemberCommunityAdoption}=require('./adopt-member-communities');
 const {cleanupArchivedPostReceipts,verifyKnownSharedCleanup}=require('./shared-cleanup-verification');
 const {cleanupPrivateStorage,cleanupPrivateData,verifyPrivateCleanup,deleteAuthentication}=require('./private-cleanup-phases');
+const {cleanupJourneyData,verifyJourneyCleanup}=require('./journey-partners');
 
 
 async function buildGeneralOperations({db,auth,bucket,documentIdField,projectNumber,guard}){
@@ -44,9 +45,13 @@ async function buildGeneralOperations({db,auth,bucket,documentIdField,projectNum
       await cleanupArchivedPostReceipts({...ctx,db});
     }),
     cleanupPrivateStorage:checked(ctx=>cleanupPrivateStorage({...ctx,bucket,expectedBucketName:BUCKET})),
-    cleanupPrivateData:checked(ctx=>cleanupPrivateData({...ctx,db})),
+    cleanupPrivateData:checked(async ctx=>{
+      await cleanupJourneyData({...ctx,db});
+      await cleanupPrivateData({...ctx,db});
+    }),
     verifyCleanup:checked(async ctx=>{
       await verifyPrivateCleanup({...ctx,db,bucket,expectedBucketName:BUCKET});
+      await verifyJourneyCleanup({...ctx,db});
       await verifyKeyedReactions({...ctx,db});
       await verifyPeerCircleContent({...ctx,db});
       await verifyMemberCommunityAdoption({...ctx,db});

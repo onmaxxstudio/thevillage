@@ -106,6 +106,10 @@ jobs:
         working-directory: app
         run: flutter test --platform chrome test/village_reply_field_test.dart
 
+      - name: Test Journey Partner layouts
+        working-directory: app
+        run: flutter test test/journey_partners_screen_test.dart
+
       - name: Analyze Flutter app
         working-directory: app
         run: flutter analyze --no-fatal-warnings --no-fatal-infos

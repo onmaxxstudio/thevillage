@@ -181,7 +181,7 @@ void main() {
       }
 
       Future<void> dismiss() async {
-        await tester.tapAt(const Offset(4, 4));
+        await tester.pageBack();
         await tester.pump(const Duration(milliseconds: 400));
       }
 
@@ -245,7 +245,13 @@ void main() {
         await visible(find.text('Doing better this week'));
         expect(tester.takeException(), isNull);
         expect(find.text('From your people'), findsNothing);
+        await tapText('Do Life Together');
+        await visible(find.text('Find a Journey Partner'));
+        expect(find.byType(BottomSheet), findsNothing);
+        await tester.pageBack();
+        await tester.pump(const Duration(milliseconds: 400));
         await tapText('Messages');
+        expect(find.byType(BottomSheet), findsNothing);
         await tapText('Circle chats');
         await peerSend('Unread ${size.width}');
         await visible(find.byIcon(Icons.mark_chat_unread_rounded));
@@ -352,12 +358,14 @@ void main() {
         );
         expect(history.where((m) => m.text.startsWith('History ')).length, 105);
         await service.markMessagesRead(bobUid);
-        expect(
-          (await service.messages(bobUid).first).where(
-            (m) => m.recipientUid == aliceUid && m.readAt == null,
-          ),
-          isEmpty,
-        );
+        // Read the authoritative server snapshot after the write. The first
+        // stream emission immediately after re-auth can be a stale SDK cache.
+        final unreadOnServer = await db.collection('conversations')
+            .doc(service.conversationId(bobUid)).collection('messages')
+            .where('recipientUid', isEqualTo: aliceUid)
+            .where('readAt', isNull: true)
+            .get(const GetOptions(source: Source.server));
+        expect(unreadOnServer.docs, isEmpty);
       });
     },
     timeout: const Timeout(Duration(minutes: 4)),
