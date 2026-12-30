@@ -98,7 +98,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       final catalog = [
         ...villageCommunities.map((base) {
           final item = overrides[base.id];
-          if (item == null) return base;
+          if (item == null || base.id == lifeTogetherId) return base;
           return VillageCommunity(base.id, item.text('name', base.name),
               item.text('description', base.description),
               item.text('category', base.category), item.text('imageUrl', base.imageUrl));
@@ -124,7 +124,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
     final terms = <String>{
       if (identity == 'man') 'men',
       if (identity == 'woman') 'women',
-      if (selectedGoals.contains('Friendship')) 'friendship',
+      if (selectedGoals.contains('Friendship')) ...['friendship', lifeTogetherId],
       if (selectedGoals.contains('Support')) 'wellness',
       if (selectedGoals.contains('Advice')) 'relationships',
       if (selectedGoals.contains('Growth')) 'new_beginnings',
@@ -158,7 +158,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
           : identity == 'Prefer not to say' ? '' : identity;
       if (community != null) {
         await hub.joinCommunity(community.id);
-        if (publish && !posted) {
+        if (publish && !posted && community.id != lifeTogetherId) {
           await postService.publish(
             question: text,
             category: community.category,
@@ -433,6 +433,11 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       TextButton(onPressed: saving ? null : () => setState(() => all = !all),
         child: Text(all ? 'Show fewer' : 'View all communities')),
       const SizedBox(height: 12),
+      if (selected?.id == lifeTogetherId) ...[
+        const Text('Create your anonymous journey request after joining Life Together.'),
+        const SizedBox(height: 12),
+        _button('Join Life Together', () => _finish(join: true)),
+      ] else ...[
       const Text('What do you need today? (Optional)', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
       TextField(controller: post, maxLength: 1500, minLines: 2, maxLines: 4,
@@ -444,6 +449,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       const SizedBox(height: 14),
       _button('Join & Post', () => _finish(join: true, publish: true)),
       TextButton(onPressed: saving ? null : () => _finish(join: true), child: const Text('Join without posting')),
+      ],
       TextButton(onPressed: saving ? null : () => _finish(), child: const Text('Skip for now')),
     ];
   }

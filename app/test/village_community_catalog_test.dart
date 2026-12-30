@@ -34,9 +34,9 @@ void main() {
     expect(currentCommunityName(null, 'Caregivers'), community.name);
     expect(currentCommunityName('custom', 'Caregivers'), 'Caregivers');
   });
-  test('all 14 directory communities have distinct carousel messages', () {
+  test('all 15 directory communities have distinct carousel messages', () {
     expect(communityCarouselTaglines.keys, unorderedEquals(communityDirectoryOrder));
-    expect(communityCarouselTaglines.values.toSet().length, 14);
+    expect(communityCarouselTaglines.values.toSet().length, 15);
     for (final line in communityCarouselTaglines.values) {
       expect(line.length, inInclusiveRange(1, 28));
       expect(line, isNot('A PLACE TO BELONG'));
@@ -58,7 +58,7 @@ void main() {
       extraOrder: ['men', 'other-space'],
     );
     expect(sorted.map((community) => community.name), [
-      'Women', 'Men', 'Moms', 'Dads', 'Relationships', 'Friendship',
+      'Women', 'Men', 'Moms', 'Dads', 'Relationships', 'Friendship', 'Life Together',
       'Wellness', 'Personal Growth', 'Career & Purpose', 'Financial Wellness',
       'Faith', 'Grief & Healing', 'New Beginnings', 'Caring for Loved Ones',
       'Other space', 'New member space',

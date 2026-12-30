@@ -19,11 +19,14 @@ String? currentCommunityName(String? id, String? name) {
   return name;
 }
 
+const lifeTogetherId = 'life_together';
+const lifeTogetherCover = 'https://askthevillage.app/community-covers/life-together.webp';
 const villageCommunities = <VillageCommunity>[
     VillageCommunity('men', 'Men', 'Honest advice about relationships, fatherhood, purpose, friendship, pressure, and emotional wellbeing.', 'Men', 'https://mln3bxmeodme.i.optimole.com/cb:1pY8.fd30/w:800/h:800/q:mauto/f:best/https://blackmensbrotherhood.com/wp-content/uploads/2024/03/Group-of-black-men-unity-together.png'),
     VillageCommunity('relationships', 'Relationships', 'For the conversations you cannot always have with people you know.', 'Relationships', 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('women', 'Women', 'Support, perspective, and connection through every season of womanhood.', 'Life & Growth', 'https://static.vecteezy.com/system/resources/previews/075/686/275/non_2x/a-group-of-beautiful-black-women-smiling-free-photo.jpg'),
     VillageCommunity('moms', 'Moms', 'Real talk and practical support for motherhood.', 'Parenting', 'https://askthevillage.app/community-covers/moms-20261226.jpg'),
+    VillageCommunity(lifeTogetherId, 'Life Together', 'Find a journey partner or a small group to work toward a shared goal.', 'Life & Growth', lifeTogetherCover),
     VillageCommunity('friendship', 'Friendship', 'Navigate closeness, change, conflict, and connection.', 'Friendship', 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('faith', 'Faith', 'A welcoming space for prayer, encouragement, spiritual growth, and walking through life together.', 'Faith', 'https://images.unsplash.com/photo-1447069387593-a5de0862481e?auto=format&fit=crop&w=1200&q=85'),
     VillageCommunity('wellness', 'Wellness', 'Support for mental and physical health, fitness, self-care, and healthy habits.', 'Mental Health', 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=85'),
@@ -43,6 +46,7 @@ const communityCarouselTaglines = <String, String>{
   'moms': 'MOTHERHOOD, NOT ALONE',
   'admin_RnOvgVEYgZCq6bp2PSds': 'FATHERHOOD WITH PURPOSE',
   'friendship': 'BUILD LASTING FRIENDSHIPS',
+  lifeTogetherId: 'FIND YOUR PEOPLE. GROW.',
   'wellness': 'NOURISH MIND AND BODY',
   'personal_growth': 'BECOMING YOUR BEST SELF',
   'career': 'FIND WORK WITH PURPOSE',
@@ -66,7 +70,7 @@ String communityCarouselTagline(VillageCommunity community) {
 const communityDirectoryOrder = <String>[
   'women', 'men',
   'moms', 'admin_RnOvgVEYgZCq6bp2PSds',
-  'relationships', 'friendship',
+  'relationships', 'friendship', lifeTogetherId,
   'wellness', 'personal_growth',
   'career', 'love',
   'faith', 'grief',
@@ -93,6 +97,7 @@ const communityStarterQuestions = <String, List<String>>{
   'moms': ['What is one thing you wish more people understood about motherhood?', 'How do you handle a day when everything feels overwhelming?', 'What small routine has made family life easier?'],
   'admin_RnOvgVEYgZCq6bp2PSds': ['What is one lesson fatherhood has taught you about patience?', 'How do you stay connected with your children when life gets busy?', 'What support would make being a dad feel less lonely?'],
   'relationships': ['What helps you feel heard during a disagreement?', 'How do you make time for connection when schedules are busy?', 'What does a useful apology sound like to you?'],
+  lifeTogetherId: ['What goal would you love to work toward with someone?', 'What kind of accountability would help you stay consistent?', 'Would you prefer a partner or a small group for your next journey?'],
   'friendship': ['What helps you maintain friendships when life changes?', 'How do you make a new friend as an adult?', 'What does a dependable friendship look like to you?'],
   'wellness': ['What small habit helps you feel grounded?', 'What does rest look like when your schedule is full?', 'How do you find movement you actually enjoy?'],
   'personal_growth': ['What is one belief about yourself you are ready to reconsider?', 'What would you try if you did not need to be perfect?', 'What small promise to yourself do you want to keep?'],

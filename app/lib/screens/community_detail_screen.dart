@@ -9,6 +9,7 @@ import '../services/private_message_service.dart';
 import 'private_messages_screen.dart';
 import '../widgets/village_avatar.dart';
 import 'ask_village_screen.dart';
+import 'journey_partners_screen.dart';
 import 'village_feed_screen.dart';
 
 class CommunityDetailScreen extends StatefulWidget {
@@ -58,7 +59,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.id != lifeTogetherId) _load();
   }
 
   Future<void> _loadMembership() async {
@@ -144,6 +145,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.id == lifeTogetherId) return const JourneyPartnersScreen();
     return Scaffold(
       backgroundColor: cream,
       body: SafeArea(
