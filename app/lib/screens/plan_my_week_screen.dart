@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/circle_service.dart';
 import '../widgets/planner_viewport.dart';
 import '../widgets/planner_month_calendar.dart';
+import '../widgets/planner_art.dart';
 import '../widgets/growth_reference_art.dart';
 
 class _MealRecipe {
@@ -282,7 +283,7 @@ class PlanMyWeekScreen extends StatefulWidget {
 }
 
 class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
-  static const cream = Color(0xFFFFFAF1), sage = Color(0xFF355C3B);
+  static const cream = PlannerPalette.cream, sage = PlannerPalette.forest;
   static const ink = Color(0xFF172019), line = Color(0xFFE6DFD2);
   static const colors = [Color(0xFFE8EBDD), Color(0xFFF5E5E1),
     Color(0xFFF5EDD9), Color(0xFFEDE5F0), Color(0xFFE8F0EC), Color(0xFFF6E9E4)];
@@ -1003,12 +1004,12 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
 
   Widget _plannerModeTabs() => Container(
     padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(color: const Color(0xFFF5EDD9),
-      border: Border.all(color: line), borderRadius: BorderRadius.circular(30)),
+    decoration: BoxDecoration(color: PlannerPalette.tab,
+      border: Border.all(color: const Color(0xFFD9C9AD)), borderRadius: BorderRadius.circular(30)),
     child: Row(children: [
       _modeButton('Week', !_monthView, () => _setPlannerMode(false)),
       _modeButton('Month', _monthView, () => _setPlannerMode(true)),
-      _modeButton('Review', false, () {
+      _modeButton('Monthly Review', false, () {
         _setPlannerMode(true);
         setState(() => section = 'Monthly Review');
       }),
@@ -1016,6 +1017,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   );
 
   Widget _modeButton(String label, bool active, VoidCallback action) => Expanded(
+    flex: label == 'Monthly Review' ? 3 : 2,
     child: Semantics(selected: active, child: Material(
       color: active ? sage : Colors.transparent,
       borderRadius: BorderRadius.circular(26),
@@ -1075,23 +1077,35 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       _monthBar(),
       PlannerMonthCalendar(month: _visibleMonth, selectedDay: selectedDay,
         daysWithPlans: _monthPlanDays, onSelect: _selectCalendarDay),
-      const Divider(color: line, height: 22),
+      Row(children: [
+        const Expanded(child: Divider(color: PlannerPalette.oliveLine, height: 18)),
+        const PlannerArt(PlannerIllustration.botanical, size: 42),
+      ]),
       if (_monthLoading || _monthError != null) _monthStatus()
       else ...[
-        Material(color: colors[0], borderRadius: BorderRadius.circular(16),
+        Material(color: PlannerPalette.intention, borderRadius: BorderRadius.circular(16),
           child: InkWell(borderRadius: BorderRadius.circular(16),
             onTap: () => _openMonthlyEditor(true),
-            child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-              const Icon(Icons.spa_outlined, size: 34, color: sage),
-              const SizedBox(width: 12),
+            child: Padding(padding: const EdgeInsets.all(11), child: Row(children: [
+              const PlannerArt(PlannerIllustration.sprig, size: 58),
+              const SizedBox(width: 8),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Monthly intention', style: GoogleFonts.playfairDisplay(
-                  fontSize: 18, fontWeight: FontWeight.w600, color: ink)),
+                Text('Monthly intention', style: const TextStyle(fontFamily: 'VillagePlusDisplay',
+                  fontSize: 19, fontWeight: FontWeight.w700, color: ink)),
                 const SizedBox(height: 5),
-                Text(_monthlyIntention.isEmpty ? 'Set an intention for this month' : _monthlyIntention,
-                  maxLines: 3, overflow: TextOverflow.ellipsis),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(color: const Color(0xFFF6F5E9),
+                    border: Border.all(color: const Color(0xFFB0BA98)),
+                    borderRadius: BorderRadius.circular(10)),
+                  child: Row(children: [
+                    Expanded(child: Text(_monthlyIntention.isEmpty ? 'Set an intention for this month' : _monthlyIntention,
+                      maxLines: 3, overflow: TextOverflow.ellipsis)),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.edit_outlined, color: sage, size: 18),
+                  ]),
+                ),
               ])),
-              const Icon(Icons.edit_outlined, color: sage, size: 20),
             ])))),
         const SizedBox(height: 14),
         _plannerHeading(today ? 'One thing today' : '${_month(selectedDay.month)} ${selectedDay.day}',
@@ -1099,33 +1113,41 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
             setState(() => daySelected = true);
             _openTaskPage();
           }, icon: const Icon(Icons.add, size: 18), label: const Text('Add task'))),
-        if (dayTasks.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8),
-          child: Text('Nothing planned for this day yet.', style: TextStyle(color: sage))),
-        for (final i in dayTasks.take(4))
-          CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true,
-            controlAffinity: ListTileControlAffinity.leading, activeColor: sage,
-            title: Text(tasks[i]['title']?.toString() ?? '',
-              style: TextStyle(decoration: tasks[i]['done'] == true ? TextDecoration.lineThrough : null)),
-            value: tasks[i]['done'] == true, onChanged: (_) => _toggle(tasks, i)),
-        if (dayTasks.length > 4)
-          TextButton(onPressed: () {
-            setState(() => daySelected = true);
-            _openTaskPage();
-          }, child: const Text('See all tasks')),
-        if (notes[_key(selectedDay)] is String)
-          Padding(padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text(notes[_key(selectedDay)] as String)),
-        if (meals[_key(selectedDay)] is String)
-          Padding(padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text('Meals: ${meals[_key(selectedDay)]}')),
-        const Divider(color: line),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (dayTasks.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('Nothing planned for this day yet.', style: TextStyle(color: sage))),
+            for (final i in dayTasks.take(4))
+              CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true,
+                controlAffinity: ListTileControlAffinity.leading, activeColor: sage,
+                title: Text(tasks[i]['title']?.toString() ?? '',
+                  style: TextStyle(decoration: tasks[i]['done'] == true ? TextDecoration.lineThrough : null)),
+                value: tasks[i]['done'] == true, onChanged: (_) => _toggle(tasks, i)),
+            if (dayTasks.length > 4)
+              TextButton(onPressed: () {
+                setState(() => daySelected = true);
+                _openTaskPage();
+              }, child: const Text('See all tasks')),
+            if (notes[_key(selectedDay)] is String)
+              Padding(padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(notes[_key(selectedDay)] as String)),
+            if (meals[_key(selectedDay)] is String)
+              Padding(padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text('Meals: ${meals[_key(selectedDay)]}')),
+          ])),
+          if (MediaQuery.textScalerOf(context).scale(16) <= 21) ...[
+            const SizedBox(width: 5),
+            const PlannerArt(PlannerIllustration.tea, size: 92),
+          ],
+        ]),
+        const Divider(color: PlannerPalette.oliveLine),
         _plannerHeading('Looking ahead'),
         if (upcoming.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8),
           child: Text('No upcoming dated tasks this month.', style: TextStyle(color: sage))),
         for (final task in upcoming.take(3))
           ListTile(contentPadding: EdgeInsets.zero, dense: true,
             leading: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(color: colors[0], borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: PlannerPalette.intention, borderRadius: BorderRadius.circular(16)),
               child: Text(MaterialLocalizations.of(context).formatShortMonthDay(
                 DateTime.parse(task['day'].toString())), style: const TextStyle(color: sage))),
             title: Text(task['title']?.toString() ?? ''),
@@ -1175,14 +1197,14 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
 
   Widget _plannerShortcuts() {
     final tiles = [
-      _overviewAction(icon: Icons.restaurant_outlined, title: 'Meals & groceries',
-        detail: '', tint: colors[2], onTap: () => setState(() => section = 'Meal Planner')),
-      _overviewAction(icon: Icons.assignment_outlined, title: 'Tasks & appointments',
-        detail: '', tint: colors[0], onTap: () => setState(() => section = 'Tasks & Schedule')),
-      _overviewAction(icon: Icons.people_outline, title: 'Share with Circle',
-        detail: '', tint: colors[3], onTap: () => setState(() => section = 'Shared Planning')),
-      _overviewAction(icon: Icons.auto_stories_outlined, title: 'Weekly reflection',
-        detail: '', tint: colors[4], onTap: () => setState(() => section = 'Weekly Review')),
+      PlannerShortcutCard(illustration: PlannerIllustration.groceries, title: 'Meals & groceries',
+        tint: PlannerPalette.peach, onTap: () => setState(() => section = 'Meal Planner')),
+      PlannerShortcutCard(illustration: PlannerIllustration.calendar, title: 'Tasks & appointments',
+        tint: PlannerPalette.sage, onTap: () => setState(() => section = 'Tasks & Schedule')),
+      PlannerShortcutCard(illustration: PlannerIllustration.circle, title: 'Share with Circle',
+        tint: PlannerPalette.lavender, onTap: () => setState(() => section = 'Shared Planning')),
+      PlannerShortcutCard(illustration: PlannerIllustration.reflection, title: 'Weekly reflection',
+        tint: PlannerPalette.blue, onTap: () => setState(() => section = 'Weekly Review')),
     ];
     return Column(children: [
       LayoutBuilder(builder: (context, constraints) {
@@ -1193,13 +1215,13 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
         }
         return Column(children: [
           for (var i = 0; i < tiles.length; i += 2)
-            Padding(padding: const EdgeInsets.only(bottom: 8), child: IntrinsicHeight(child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [Expanded(child: tiles[i]), const SizedBox(width: 8), Expanded(child: tiles[i+1])]))),
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [Expanded(child: tiles[i]), const SizedBox(width: 8), Expanded(child: tiles[i+1])])),
         ]);
       }),
-      _overviewAction(icon: Icons.calendar_month_outlined, title: 'Monthly Review',
-        detail: 'Reflect and reset for the month ahead', tint: colors[2],
+      PlannerShortcutCard(illustration: PlannerIllustration.review, title: 'Monthly Review',
+        detail: 'Reflect and reset for the month ahead', tint: PlannerPalette.review,
         onTap: () { _setPlannerMode(true); setState(() => section = 'Monthly Review'); }),
     ]);
   }
@@ -1408,25 +1430,6 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       else
         for (var i = 0; i < goals.length; i++) _row(goals, i),
     ]));
-
-  Widget _overviewAction({required IconData icon, required String title,
-    required String detail, required Color tint, required VoidCallback onTap}) =>
-    Material(color: tint, borderRadius: BorderRadius.circular(16),
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16),
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          child: Row(children: [
-            CircleAvatar(radius: 18, backgroundColor: Colors.white,
-              child: Icon(icon, color: sage, size: 19)),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: GoogleFonts.playfairDisplay(fontSize: 16,
-                  color: ink, fontWeight: FontWeight.w600)),
-                if (detail.isNotEmpty) Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: ink)),
-              ])),
-            const Icon(Icons.chevron_right, color: sage),
-          ]))));
 
   Widget _days() => Column(children: [
     Row(children: [for (var i = 0; i < 7; i++)

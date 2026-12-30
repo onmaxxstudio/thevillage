@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'planner_art.dart';
 
 DateTime plannerDate(DateTime date) => DateTime(date.year, date.month, date.day);
 DateTime plannerAddDays(DateTime date, int days) =>
@@ -31,7 +32,7 @@ class PlannerMonthCalendar extends StatelessWidget {
   final DateTime month, selectedDay;
   final Set<String> daysWithPlans;
   final ValueChanged<DateTime> onSelect;
-  static const forest = Color(0xFF355C3B);
+  static const forest = PlannerPalette.forest;
   static const ink = Color(0xFF172019);
 
   @override
