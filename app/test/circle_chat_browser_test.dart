@@ -137,7 +137,7 @@ void main() {
           'createdAt': FieldValue.serverTimestamp(),
         });
         await peerDb.collection('circles').doc(bobUid).collection('settings').doc('profile').set({
-          'statusText': 'Doing better this week',
+          'statusText': '[circle-need]Encouragement\nDoing better this week',
           'statusUpdatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       });
@@ -244,6 +244,11 @@ void main() {
         await visible(find.text('Manage your circle'));
         await visible(find.text('My private circle win'));
         await visible(find.text('Doing better this week'));
+        await visible(find.text('Your Circle Today'));
+        await visible(find.text('1 person checked in'));
+        await visible(find.text('1 could use some love'));
+        expect(find.byKey(ValueKey('circle-today-$bobUid')), findsOneWidget);
+        expect(find.text('My People (1)'), findsNothing);
         // Compare the actual native Circle text with the Home dashboard's
         // rendered type, not merely the unscaled source font sizes.
         final circleContext = tester.element(find.byType(CircleScreen));
@@ -324,7 +329,7 @@ void main() {
         await visible(find.text(reply));
         await dismiss();
         await tapText('@ChatBob');
-        await tapText('Check In');
+        await tapText('Send Love');
         await tapText('Thinking of you');
         await tester.runAsync(() async {
           await service

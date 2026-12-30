@@ -999,13 +999,27 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                 stream: circleService.supportProfile(member.uid!),
                 builder: (context, snapshot) {
                   final profile = snapshot.data?.data();
-                  if (profile == null) return const SizedBox.shrink();
+                  if (profile == null || snapshot.data!.metadata.isFromCache ||
+                      _membersFailed || !_visibleCircleMembers.any((person) => person.uid == member.uid)) {
+                    return const SizedBox.shrink();
+                  }
+                  final status = _todaySharedStatus(profile, DateTime.now());
+                  if (status == null && profile['supportStyle'] is! String &&
+                      profile['availability'] is! String) return const SizedBox.shrink();
                   return Card(color: paleSage, child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('How to support ${member.name}: ${profile['supportStyle']}'),
-                        Text('Availability: ${profile['availability']}'),
+                        if (status != null) ...[
+                          Text('Shared today', style: _homeType.title.copyWith(color: sage)),
+                          if (status.text.isNotEmpty) Text(status.text),
+                          if (status.need != null) Text('Needs: ${status.need}'),
+                          const SizedBox(height: 8),
+                        ],
+                        if (profile['supportStyle'] is String)
+                          Text('How to support ${member.name}: ${profile['supportStyle']}'),
+                        if (profile['availability'] is String)
+                          Text('Availability: ${profile['availability']}'),
                       ]),
                   ));
                 }),
@@ -1036,7 +1050,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
                       side: const BorderSide(color: sage),
                     ),
                     icon: const Icon(Icons.favorite_outline_rounded),
-                    label: const Text('Check In'),
+                    label: const Text('Send Love'),
                   ),
                 ),
               ],
@@ -1610,20 +1624,8 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
         style: typography.subtitle.copyWith(color: sage)),
       const SizedBox(height: 8),
       _circleOrbit(),
-      Center(child: TextButton(
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          minimumSize: const Size(44, 40),
-        ),
-        onPressed: _openMyPeople,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(_membersLoaded || _isTestCircle
-              ? 'My People (${_visibleCircleMembers.length})' : 'My People',
-            style: typography.title.copyWith(color: ink)),
-          const Icon(Icons.chevron_right_rounded, color: sage, size: 18),
-        ]),
-      )),
-      const SizedBox(height: 8),
+      _circleTodaySummary(),
+      const SizedBox(height: 10),
       _circlePulse(),
       const SizedBox(height: 10),
       _circleActions(),
@@ -1653,6 +1655,107 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
       ],
     ]);
   }
+
+  // This overview reads only the existing, permission-checked shared Circle
+  // profiles. A badge never comes from the private daily wellness journal.
+  ({String text, String? need})? _todaySharedStatus(
+      Map<String, dynamic>? data, DateTime now) {
+    if (data == null) return null;
+    final updated = data['statusUpdatedAt'];
+    if (updated is! Timestamp ||
+        !DateUtils.isSameDay(updated.toDate().toLocal(), now.toLocal())) {
+      return null;
+    }
+    final expiry = data['statusExpiresAt'];
+    if (expiry is Timestamp && !expiry.toDate().isAfter(now)) return null;
+    final raw = data['statusText'];
+    if (raw is! String) return null;
+    final status = CircleService.readWrittenStatus(raw);
+    final text = status.text.trim();
+    final need = status.need?.trim();
+    if (text.isEmpty && (need == null || need.isEmpty)) return null;
+    return (text: text, need: need == null || need.isEmpty ? null : need);
+  }
+
+  Widget _circleTodaySummary() =>
+      ValueListenableBuilder<Map<String, Map<String, dynamic>>>(
+        valueListenable: _checkIns,
+        builder: (context, checkIns, _) {
+          final now = DateTime.now();
+          var checkedIn = 0;
+          var needsSupport = 0;
+          if (_membersLoaded && !_membersFailed) {
+            for (final member in _visibleCircleMembers) {
+              if (member.uid == null || _isTestMember(member)) continue;
+              final status = _todaySharedStatus(checkIns[member.uid], now);
+              if (status == null) continue;
+              checkedIn++;
+              if (status.need != null) needsSupport++;
+            }
+          }
+          return Material(
+            color: paleSage,
+            borderRadius: BorderRadius.circular(15),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: FirebaseAuth.instance.currentUser == null
+                  ? null : () => _openCircleActivity(),
+              child: Stack(children: [
+                Positioned(right: -8, top: -12,
+                  child: IgnorePointer(child: Image.asset(
+                    'assets/images/welcome_branch.png', width: 74,
+                    color: sage.withValues(alpha: .13),
+                  ))),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  child: Row(children: [
+                    const Icon(Icons.groups_2_outlined, color: sage, size: 30),
+                    Container(width: 1, height: 35,
+                      margin: const EdgeInsets.symmetric(horizontal: 10),
+                      color: sage.withValues(alpha: .22)),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Your Circle Today',
+                          style: _homeType.title.copyWith(color: ink)),
+                        const SizedBox(height: 5),
+                        if (checkedIn == 0)
+                          Text(_membersFailed ? 'Shared check-ins are unavailable.'
+                            : !_membersLoaded && FirebaseAuth.instance.currentUser != null
+                                ? 'Loading shared check-ins…'
+                                : 'Shared check-ins and support requests appear here.',
+                            style: _homeType.subtitle.copyWith(color: sage))
+                        else Wrap(
+                          spacing: 12, runSpacing: 5,
+                          children: [
+                            _circleTodayDetail(Icons.check_circle_rounded,
+                              checkedIn == 1 ? '1 person checked in'
+                                  : '$checkedIn people checked in', sage),
+                            if (needsSupport > 0)
+                              _circleTodayDetail(Icons.favorite_border_rounded,
+                                '$needsSupport could use some love',
+                                const Color(0xFF9B4C44)),
+                          ],
+                        ),
+                      ],
+                    )),
+                    const SizedBox(width: 5),
+                    const Icon(Icons.chevron_right_rounded, color: sage, size: 17),
+                  ]),
+                ),
+              ]),
+            ),
+          );
+        },
+      );
+
+  Widget _circleTodayDetail(IconData icon, String label, Color color) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, color: color, size: 15),
+        const SizedBox(width: 4),
+        Flexible(child: Text(label,
+          style: _homeType.subtitle.copyWith(color: ink))),
+      ]);
 
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _actionableActivity(
       List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
@@ -3132,7 +3235,7 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
 
             return SizedBox(
               width: double.infinity,
-              height: (constraints.maxWidth * .57).clamp(170.0, 320.0).toDouble(),
+              height: (constraints.maxWidth * .55).clamp(170.0, 310.0).toDouble(),
               child: FittedBox(
                 fit: BoxFit.contain,
                 child: SizedBox(
@@ -3313,24 +3416,50 @@ class _CircleScreenState extends State<CircleScreen> with SingleTickerProviderSt
     String? uid,
     VoidCallback onTap,
   ) {
-    return Tooltip(
-      message: name,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(44),
-        child: Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white,
-            border: Border.all(color: line, width: 1.5),
-            boxShadow: const [
-              BoxShadow(color: Color(0x16000000), blurRadius: 7, offset: Offset(0, 3)),
-            ],
-          ),
-          child: VillageAvatar(uid: uid, radius: 28),
+    return ValueListenableBuilder<Map<String, Map<String, dynamic>>>(
+      valueListenable: _checkIns,
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white,
+          border: Border.all(color: line, width: 1.5),
+          boxShadow: const [
+            BoxShadow(color: Color(0x16000000), blurRadius: 7, offset: Offset(0, 3)),
+          ],
         ),
+        child: VillageAvatar(uid: uid, radius: 28),
       ),
+      builder: (context, checkIns, avatar) {
+        final status = _membersFailed || !_membersLoaded || uid == null
+            ? null : _todaySharedStatus(checkIns[uid], DateTime.now());
+        final needsSupport = status?.need != null;
+        final label = status == null ? name : needsSupport
+            ? '$name requested support today' : '$name checked in today';
+        return Tooltip(
+          message: label,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(44),
+            child: Stack(clipBehavior: Clip.none, children: [
+              avatar!,
+              if (status != null)
+                Positioned(right: -2, bottom: -2,
+                  child: Container(
+                    key: ValueKey('circle-today-$uid'),
+                    width: 23, height: 23,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: needsSupport ? const Color(0xFF9B4C44) : sage,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: Icon(needsSupport ? Icons.favorite_rounded : Icons.check_rounded,
+                      color: Colors.white, size: 13),
+                  )),
+            ]),
+          ),
+        );
+      },
     );
   }
 
