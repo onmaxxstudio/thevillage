@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/admin_content_service.dart';
 import '../services/village_community_catalog.dart';
 import '../widgets/home_typography.dart';
+import '../widgets/life_experience_icon.dart';
 import 'journey_partners_screen.dart';
 
 enum LifeExperience {
@@ -182,7 +183,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
         child: Row(children: [
           Container(width: 42, height: 42,
             decoration: const BoxDecoration(color: pale, shape: BoxShape.circle),
-            child: Icon(icon, color: green, size: 23)),
+            child: LifeExperienceIcon(icon: icon, color: green, size: 23)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, style: type.title.copyWith(color: green)),

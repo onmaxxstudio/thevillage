@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'life_experience_icon.dart';
 
 /// The original Home banner, now with two equally prominent destinations.
 class VillageAwaitsBanner extends StatelessWidget {
@@ -178,13 +179,13 @@ class VillageAwaitsBanner extends StatelessWidget {
         child: fitted
           ? Center(child: FittedBox(fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 21, color: cream),
+                LifeExperienceIcon(icon: icon, size: 21, color: cream),
                 const SizedBox(width: 5),
                 Text(title, maxLines: 1, style: const TextStyle(
                   color: cream, fontSize: 12, fontWeight: FontWeight.w600)),
               ])))
           : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 21, color: cream),
+              LifeExperienceIcon(icon: icon, size: 21, color: cream),
               const SizedBox(width: 5),
               Flexible(child: Text(title, textAlign: TextAlign.center,
                 style: const TextStyle(color: cream, fontSize: 12, fontWeight: FontWeight.w600))),
