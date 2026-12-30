@@ -1,8 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:ask_the_village/widgets/planner_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ask_the_village/widgets/planner_month_calendar.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('watercolor artwork is bundled as WebP', () async {
+    final bytes = await rootBundle.load(PlannerArt.asset);
+    expect(bytes.lengthInBytes, greaterThan(10000));
+    expect(String.fromCharCodes(bytes.buffer.asUint8List(bytes.offsetInBytes + 8, 4)), 'WEBP');
+  });
+
+  for (final width in [320.0, 390.0, 768.0, 1280.0]) {
+    testWidgets('watercolor shortcut cards fit and remain actionable at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var taps = 0;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620),
+          child: Row(children: [
+            Expanded(child: PlannerShortcutCard(
+              illustration: PlannerIllustration.groceries,
+              title: 'Meals & groceries', tint: PlannerPalette.peach,
+              onTap: () => taps++)),
+            const SizedBox(width: 8),
+            Expanded(child: PlannerShortcutCard(
+              illustration: PlannerIllustration.calendar,
+              title: 'Tasks & appointments', tint: PlannerPalette.sage,
+              onTap: () => taps++)),
+          ]),
+        ),
+      ))));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Meals & groceries'));
+      expect(taps, 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('month calendar handles Sunday start and leap years', () {
     final feb = plannerMonthCells(DateTime(2026, 2));
     expect(feb.length, 28);
