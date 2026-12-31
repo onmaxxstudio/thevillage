@@ -248,9 +248,9 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           overviewTextMultiplier >
                       1.3;
               final compact = phone && visibleWidth < 600 && !stacked;
-              final referencePhone = phone;
-              // Match the supplied 675 x 162 phone reference while retaining
-              // the existing compact layout on narrower screens.
+              final referencePhone = phone && visibleWidth >= 600;
+              // Match the supplied 675 x 162 phone reference; keep the denser
+              // layout for compact phone widths.
               final photoWidth = stacked
                   ? 0.0
                   : referencePhone
