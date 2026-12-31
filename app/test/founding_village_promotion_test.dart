@@ -30,7 +30,7 @@ void main() {
       body: FoundingVillageBanner(end: foundingVillageDefaultEnd),
     )));
     expect(tester.takeException(), isNull);
-    expect(find.text('Village Plus is free'), findsOneWidget);
+    expect(find.text('Free access to Village Plus for 3 months'), findsOneWidget);
     expect(find.textContaining('No credit card'), findsOneWidget);
     expect(find.byType(FilledButton), findsNothing);
   });
