@@ -10,6 +10,43 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ask_the_village/navigation/village_navigation_scope.dart';
 
 void main() {
+  testWidgets('Feed composer retains the app navigation bar and returns to the feed', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    int? selected;
+    await tester.pumpWidget(MaterialApp(home: VillageNavigationScope(
+      selectedIndex: 3,
+      onSelect: (index) => selected = index,
+      onOpenMenu: () {},
+      child: Scaffold(
+        body: Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (context) => Scaffold(
+            body: Center(child: TextButton(
+              onPressed: () => openShareVillageComposer(context),
+              child: const Text('Open feed composer'),
+            )),
+          )),
+        ),
+        bottomNavigationBar: VillageSocialNavigation(
+          selectedIndex: 3, onSelect: (index) => selected = index,
+        ),
+      ),
+    )));
+    await tester.tap(find.text('Open feed composer'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareVillageScreen), findsOneWidget);
+    expect(find.byType(VillageSocialNavigation), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('social-tab-0')));
+    expect(selected, 0);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open feed composer'), findsOneWidget);
+    expect(find.byType(ShareVillageScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [320.0, 390.0, 768.0]) {
     testWidgets('Root composer has centered intro and draft header at $width', (tester) async {
       tester.view.devicePixelRatio = 1;
