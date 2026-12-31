@@ -6,9 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/admin_content_service.dart';
 import '../services/village_community_catalog.dart';
-import '../services/notification_service.dart';
 import '../widgets/home_typography.dart';
 import '../widgets/life_experience_icon.dart';
+import '../widgets/village_tab_header.dart';
 import 'journey_partners_screen.dart';
 import 'life_experience_hosting.dart';
 import 'notifications_screen.dart';
@@ -153,23 +153,15 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
     final metrics = HomeOverviewTypography.of(context);
     return Scaffold(
       backgroundColor: cream,
-      appBar: AppBar(backgroundColor: cream, foregroundColor: green,
-        centerTitle: true, elevation: 0, scrolledUnderElevation: 0,
-        title: Text('Life Together', style: HomeOverviewTypography.header(context, native: true, tablet: metrics.canvasWidth >= 700, color: green)),
-        actions: [
-          ValueListenableBuilder<int>(
-            valueListenable: NotificationService.unreadCount,
-            builder: (context, count, _) => IconButton(
-              tooltip: 'Notifications',
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(builder: (_) => const NotificationsScreen())),
-              icon: Badge(isLabelVisible: count > 0, backgroundColor: gold,
-                child: const Icon(Icons.notifications_none_rounded, color: green)),
-            ),
-          ),
-          const SizedBox(width: 5),
-        ]),
-      body: SafeArea(
+      body: Column(children: [
+        VillageTabHeader(
+          title: 'Life Together',
+          onMenu: () => Navigator.maybePop(context),
+          onBack: () => Navigator.maybePop(context),
+          onNotifications: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(builder: (_) => const NotificationsScreen())),
+        ),
+        Expanded(child: SafeArea(
         top: false,
         child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
@@ -199,7 +191,12 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
                         if (selected != null)
                           Row(children: [
                             Expanded(child: Text(selected!.label, style: type.subtitle.copyWith(color: green, fontWeight: FontWeight.w700))),
-                            TextButton(onPressed: () => setState(() => selected = null), child: const Text('Show all')),
+                            TextButton(
+                              onPressed: () => setState(() => selected = null),
+                              style: TextButton.styleFrom(
+                                foregroundColor: gold,
+                                textStyle: type.subtitle.copyWith(fontWeight: FontWeight.w600)),
+                              child: const Text('Show all')),
                           ]),
                         if (selected == LifeExperience.watchParties)
                           Padding(padding: const EdgeInsets.only(bottom: 8),
@@ -218,7 +215,8 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
             },
           ),
         )),
-      ),
+      )),
+      ]),
     );
   }
 
@@ -262,25 +260,36 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
   }
 
   Widget _discovery(HomeCardTypography type) => LayoutBuilder(builder: (context, constraints) {
-    final cardWidth = (constraints.maxWidth * .252).clamp(86.0, 220.0).toDouble();
-    final photoHeight = cardWidth * .83;
     final heading = type.title.copyWith(color: green, height: 1.12);
-    final body = type.subtitle.copyWith(color: const Color(0xFF172019), height: 1.26);
-    double textHeight(String value, TextStyle style, double available) {
-      final painter = TextPainter(text: TextSpan(text: value, style: style),
-        textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context))
-        ..layout(maxWidth: available.clamp(1.0, double.infinity).toDouble());
-      final height = painter.height;
+    final viewport = constraints.maxWidth;
+    final iconSize = (viewport * .038).clamp(12.0, 21.0).toDouble();
+    // Measure the longest unbroken word, including the first-line symbol.
+    // Keep the shared Home font size; widen cards only when a narrow screen or
+    // accessibility setting actually needs the room. Extra room covers late
+    // font loading and rounding differences on Safari.
+    double wordWidth(String word) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: heading),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
       painter.dispose();
-      return height;
+      return width;
     }
-    final iconSize = (cardWidth * .15).clamp(13.0, 22.0).toDouble();
-    double labelHeight = 0;
+    double minimumWidth = 86;
     for (final choice in _choices.take(5)) {
-      final measured = textHeight(choice.label, heading, cardWidth - 14 - iconSize - 3) +
-        textHeight(choice.description, body, cardWidth - 14) + 18;
-      if (measured > labelHeight) labelHeight = measured;
+      final words = choice.label.split(' ');
+      for (var i = 0; i < words.length; i++) {
+        final requiredWidth = wordWidth(words[i]) + 16 + (i == 0 ? iconSize + 3 : 0);
+        if (requiredWidth > minimumWidth) minimumWidth = requiredWidth;
+      }
     }
+    final preferredWidth = (viewport * .252).clamp(86.0, 220.0).toDouble();
+    final cardWidth = (minimumWidth > preferredWidth ? minimumWidth : preferredWidth)
+        .clamp(1.0, viewport).toDouble();
+    final photoHeight = cardWidth * .83;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(child: Text('Find your kind of together', style: lifeSectionTitle(context))),
@@ -295,20 +304,30 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
         ),
       ]),
       const SizedBox(height: 2),
-      SizedBox(height: photoHeight + labelHeight, child: ScrollConfiguration(
+      ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {
           ...ScrollConfiguration.of(context).dragDevices, PointerDeviceKind.mouse,
         }),
-        child: ListView.separated(
+        child: SingleChildScrollView(
           key: const ValueKey('life-experiences-carousel'),
           controller: _featuredController,
           scrollDirection: Axis.horizontal,
-          itemCount: 5,
-          separatorBuilder: (_, __) => const SizedBox(width: 5),
-          itemBuilder: (_, index) => SizedBox(width: cardWidth,
-            child: _photoCard(_choices[index], type, photoHeight, iconSize)),
+          // A short, fixed list of five cards can use their actual intrinsic
+          // heights rather than guessing text metrics. All cards stay equal
+          // height, even after a web font arrives or the user changes zoom.
+          child: IntrinsicHeight(
+            child: Row(mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var index = 0; index < 5; index++) ...[
+                  if (index > 0) const SizedBox(width: 5),
+                  SizedBox(width: cardWidth,
+                    child: _photoCard(_choices[index], type, photoHeight, iconSize)),
+                ],
+              ]),
+          ),
         ),
-      )),
+      ),
       SizedBox(height: 26, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (var i = 0; i < 3; i++)
           Semantics(button: true, label: 'Featured activities page ${i + 1}', selected: _featuredPage == i,
@@ -331,6 +350,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       ? 'assets/images/life_feature_gather.webp'
       : 'assets/images/life_option3_${choice.photo}.webp';
     return Material(
+      key: ValueKey('life-card-${choice.photo}'),
       color: _active(choice) ? pale : const Color(0xFFF4EBD8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11),
         side: BorderSide(color: _active(choice) ? green : line)),
@@ -340,14 +360,24 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
           Image.asset(asset, height: photoHeight, fit: BoxFit.cover, excludeFromSemantics: true,
             errorBuilder: (_, __, ___) => Image.asset(
               'assets/images/life_feature_${choice.photo}.webp', height: photoHeight, fit: BoxFit.cover)),
-          Padding(padding: const EdgeInsets.fromLTRB(7, 7, 7, 1),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              LifeExperienceIcon(icon: choice.icon, color: gold, size: iconSize),
-              const SizedBox(width: 3),
-              Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, height: 1.12))),
-            ])),
-          Padding(padding: const EdgeInsets.fromLTRB(7, 1, 7, 4),
-            child: Text(choice.description, style: type.subtitle.copyWith(color: const Color(0xFF172019), height: 1.26))),
+          Padding(padding: const EdgeInsets.fromLTRB(6, 7, 6, 2),
+            child: Text.rich(
+              TextSpan(children: [
+                WidgetSpan(alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 3),
+                    child: LifeExperienceIcon(icon: choice.icon, color: gold, size: iconSize),
+                  )),
+                TextSpan(text: choice.label),
+              ]),
+              key: ValueKey('life-card-title-${choice.photo}'),
+              semanticsLabel: choice.label,
+              style: type.title.copyWith(color: green, height: 1.12),
+            )),
+          Padding(padding: const EdgeInsets.fromLTRB(6, 1, 6, 7),
+            child: Text(choice.description,
+              key: ValueKey('life-card-description-${choice.photo}'),
+              style: type.subtitle.copyWith(color: const Color(0xFF172019), height: 1.26))),
         ])),
     );
   }

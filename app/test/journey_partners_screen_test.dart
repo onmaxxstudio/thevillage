@@ -4,6 +4,9 @@ import 'package:ask_the_village/screens/life_together_screen.dart';
 import 'package:ask_the_village/services/admin_content_service.dart';
 import 'package:ask_the_village/widgets/home_typography.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:ask_the_village/widgets/village_tab_header.dart';
+import 'package:ask_the_village/widgets/growth_reference_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeJourneyApi implements JourneyPartnerGateway {
@@ -73,11 +76,15 @@ void main() {
       )));
       await tester.pumpAndSettle();
       for (final label in ['Life is better together.', 'Find your people. Make memories.',
-        'Book Clubs', 'Watch Parties', 'Meetups', 'Shared Activities',
         'Journey Partners', 'Find an experience', 'Host an experience', 'View all']) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.text('Village Gatherings'), findsWidgets);
+      expect(find.byType(VillageTabHeader), findsOneWidget);
+      expect(find.byType(GrowthLeafSprig), findsNWidgets(2));
+      expect(find.text('Ask the Village'), findsOneWidget);
+      expect(find.byTooltip('Back'), findsOneWidget);
+      expect(find.byTooltip('Notifications'), findsOneWidget);
       expect(tester.getTopLeft(find.text('Find your kind of together')).dy,
         lessThan(tester.getTopLeft(find.text('Happening in the Village')).dy));
       expect(tester.getTopLeft(find.text('Happening in the Village')).dy,
@@ -87,9 +94,16 @@ void main() {
       final typography = HomeCardTypography.forNativeOverview(
         tester.element(find.text('Find your kind of together')));
       for (final label in ['Find your kind of together', 'More ways to connect',
-        'Happening in the Village', 'Book Clubs', 'Meetups', 'Good things start with someone.']) {
+        'Happening in the Village', 'Good things start with someone.']) {
         expect(tester.widget<Text>(find.text(label)).style!.fontSize,
           typography.title.fontSize, reason: 'Match Home typography for $label');
+      }
+      for (final photo in ['book', 'watch', 'meet', 'activity', 'gather']) {
+        final title = find.byKey(ValueKey('life-card-title-$photo'));
+        expect(title, findsOneWidget);
+        expect(tester.widget<Text>(title).style!.fontSize, typography.title.fontSize);
+        expect(tester.widget<Text>(find.byKey(ValueKey('life-card-description-$photo'))).style!.fontSize,
+          typography.subtitle.fontSize);
       }
       final empty = find.text('No upcoming experiences yet. Be the person who brings the Village together.');
       expect(tester.widget<Text>(empty).style!.fontSize, typography.subtitle.fontSize);
@@ -110,7 +124,7 @@ void main() {
       final carousel = find.byKey(const ValueKey('life-experiences-carousel'));
       await tester.ensureVisible(carousel);
       await tester.pumpAndSettle();
-      final controller = tester.widget<ListView>(carousel).controller!;
+      final controller = tester.widget<SingleChildScrollView>(carousel).controller!;
       expect(controller.offset, closeTo(0, .01));
       await tester.drag(carousel, Offset(-tester.getSize(carousel).width * .8, 0));
       await tester.pumpAndSettle();
@@ -141,6 +155,63 @@ void main() {
       expect(find.text('Publish experience'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  // Reproduce the phone screenshot (including a scrolled/selected card)
+  // and verify that actual rendered words and descriptions remain inside.
+  for (final width in [320.0, 375.0, 390.0, 430.0, 768.0, 1440.0]) {
+    for (final scale in [1.0, 1.5]) {
+      testWidgets('Life Together words never split or clip at $width / $scale', (tester) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: LifeTogetherScreen(
+            events: Stream<List<ManagedContentItem>>.value(const []),
+            gateway: FakeDiscoveryApi(),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        final carousel = find.byKey(const ValueKey('life-experiences-carousel'));
+        await tester.ensureVisible(carousel);
+        await tester.pumpAndSettle();
+        for (final photo in ['book', 'watch', 'meet', 'activity', 'gather']) {
+          final card = find.byKey(ValueKey('life-card-$photo'));
+          final title = find.byKey(ValueKey('life-card-title-$photo'));
+          final description = find.byKey(ValueKey('life-card-description-$photo'));
+          final cardRect = tester.getRect(card);
+          final titleRect = tester.getRect(title);
+          final descriptionRect = tester.getRect(description);
+          expect(titleRect.left, greaterThanOrEqualTo(cardRect.left));
+          expect(titleRect.right, lessThanOrEqualTo(cardRect.right));
+          expect(descriptionRect.bottom, lessThanOrEqualTo(cardRect.bottom - 1),
+            reason: 'Full description visible for $photo');
+          final titleText = tester.widget<Text>(title).textSpan!.toPlainText();
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(of: title, matching: find.byType(RichText)).first);
+          for (final word in RegExp(r'[A-Za-z]+').allMatches(titleText)) {
+            final boxes = paragraph.getBoxesForSelection(TextSelection(
+              baseOffset: word.start, extentOffset: word.end));
+            expect(boxes, isNotEmpty);
+            expect(boxes.map((box) => box.top).toSet().length, 1,
+              reason: 'Keep ${word.group(0)} together on one line at $width / $scale');
+          }
+        }
+        final controller = tester.widget<SingleChildScrollView>(carousel).controller!;
+        controller.jumpTo(controller.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        final gather = find.byKey(const ValueKey('life-card-gather'));
+        await tester.tap(gather);
+        await tester.pumpAndSettle();
+        expect(find.text('Show all'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 
   for (final width in [320.0, 390.0, 768.0, 1440.0]) {

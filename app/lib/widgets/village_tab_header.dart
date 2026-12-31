@@ -15,11 +15,13 @@ class VillageTabHeader extends StatelessWidget {
     required this.onMenu,
     required this.onNotifications,
     this.showBrand = true,
+    this.onBack,
   });
 
   final String title;
   final bool showBrand;
   final VoidCallback onMenu, onNotifications;
+  final VoidCallback? onBack;
   static const forest = Color(0xFF103A23);
   static const cream = Color(0xFFFFFAF1);
 
@@ -71,11 +73,23 @@ class VillageTabHeader extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: showBrand ? CrossAxisAlignment.end : CrossAxisAlignment.center,
                   children: [
-                    VillageMenuButton(
-                      onPressed: onMenu,
-                      iconSize: 30 * icons,
-                      color: forest,
-                    ),
+                    if (onBack != null)
+                      SizedBox(
+                        width: 48, height: 48,
+                        child: IconButton(
+                          tooltip: 'Back',
+                          onPressed: onBack,
+                          padding: EdgeInsets.zero,
+                          icon: Icon(Icons.arrow_back_rounded,
+                            size: 30 * icons, color: forest),
+                        ),
+                      )
+                    else
+                      VillageMenuButton(
+                        onPressed: onMenu,
+                        iconSize: 30 * icons,
+                        color: forest,
+                      ),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
