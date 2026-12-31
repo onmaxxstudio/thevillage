@@ -242,11 +242,20 @@ class FoundingVillageBanner extends StatelessWidget {
                     colors: [Colors.white, Colors.white, Colors.transparent],
                     stops: [0, .72, 1],
                   ).createShader(rect),
-                  child: Image.asset(
-                    'assets/images/village_plus_calm_retreat.webp',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.center,
-                    excludeFromSemantics: true,
+                  child: ClipRect(
+                    child: Transform.scale(
+                      // Focus this narrow banner crop on the coffee cup and
+                      // upper part of the photo, keeping the notebook out of
+                      // the focal area while preserving the existing banner.
+                      scale: 1.7,
+                      alignment: Alignment.topRight,
+                      child: Image.asset(
+                        'assets/images/village_plus_calm_retreat.webp',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topRight,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
                   ),
                 ),
               ),
