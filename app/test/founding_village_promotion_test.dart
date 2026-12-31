@@ -2,6 +2,7 @@ import 'package:ask_the_village/services/founding_village_promotion.dart';
 import 'package:ask_the_village/services/daily_village_question_service.dart';
 import 'package:ask_the_village/widgets/founding_village_banner.dart';
 import 'package:ask_the_village/widgets/home_overview_layout.dart';
+import 'package:ask_the_village/widgets/home_typography.dart';
 import 'package:ask_the_village/widgets/village_home_rotator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -239,6 +240,18 @@ void main() {
     final renderedWidth =
         tester.getTopRight(banner).dx - tester.getTopLeft(banner).dx;
     expect(renderedHeight, closeTo(renderedWidth * .24, 2));
+    final context = tester.element(banner);
+    final featureWidth = (tester.getSize(banner).width - 12) / 2;
+    final typography = HomeCardTypography(context, featureWidth);
+    final heading = tester.widget<Text>(find.text('The Village Question'));
+    final body = tester.widget<Text>(find.text('What helps you grow?'));
+    final cta = tester.widget<Text>(find.text('Share Your Perspective'));
+    expect(heading.style!.fontSize, typography.title.fontSize);
+    expect(heading.style!.fontFamily, typography.title.fontFamily);
+    expect(body.style!.fontSize, typography.subtitle.fontSize);
+    expect(body.style!.fontFamily, typography.subtitle.fontFamily);
+    expect(cta.style!.fontSize, typography.subtitle.fontSize);
+    expect(cta.style!.fontFamily, typography.subtitle.fontFamily);
     final photo = tester.widget<Image>(
       find.descendant(of: banner, matching: find.byType(Image)),
     );
