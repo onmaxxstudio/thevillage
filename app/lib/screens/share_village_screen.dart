@@ -9,6 +9,22 @@ import '../navigation/village_navigation_scope.dart';
 import '../services/village_post_service.dart';
 import '../widgets/village_board_layout.dart';
 
+/// Open the composer inside the signed-in tab navigator so the shared
+/// navigation stays visible. Standalone feeds can still use the root navigator.
+Future<bool?> openShareVillageComposer(
+  BuildContext context, {
+  String? initialType,
+  String? initialCommunityId,
+}) {
+  final inAppShell = VillageNavigationScope.maybeOf(context) != null;
+  return Navigator.of(context, rootNavigator: !inAppShell).push<bool>(
+    MaterialPageRoute<bool>(builder: (_) => ShareVillageScreen(
+      initialType: initialType,
+      initialCommunityId: initialCommunityId,
+    )),
+  );
+}
+
 /// A lightweight social composer. Existing public-post and anonymous-owner
 /// transactions remain the sole publishing path.
 class ShareVillageScreen extends StatefulWidget {
