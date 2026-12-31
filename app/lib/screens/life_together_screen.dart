@@ -52,6 +52,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
   static const cream = Color(0xFFFFFAF1);
   static const green = Color(0xFF073C24);
   static const line = Color(0xFFE3D8C9);
+  double get _scale => lifeTogetherScale(context);
   static const pale = Color(0xFFE8EBDD);
   late LifeExperience? selected = widget.initialExperience;
   late final Stream<List<ManagedContentItem>> events =
@@ -64,9 +65,9 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
     _DiscoveryChoice(LifeExperience.bookClub, 'Book Club', Icons.menu_book_outlined, 'book'),
     _DiscoveryChoice(LifeExperience.watchParties, 'Watch Parties', Icons.movie_outlined, 'watch'),
     _DiscoveryChoice(LifeExperience.meetups, 'Meetups', Icons.coffee_outlined, 'meet'),
-    _DiscoveryChoice(LifeExperience.activities, 'Shared Activities', Icons.palette_outlined, 'activity'),
-    _DiscoveryChoice(LifeExperience.gatherings, 'Village Gatherings', Icons.calendar_month_outlined, 'gather'),
-    _DiscoveryChoice(null, 'Journey Partners', Icons.groups_outlined, 'journey'),
+    _DiscoveryChoice(LifeExperience.activities, 'Shared Activities', Icons.directions_bike_outlined, 'activity'),
+    _DiscoveryChoice(LifeExperience.gatherings, 'Village Gatherings', Icons.groups_outlined, 'gather'),
+    _DiscoveryChoice(null, 'Journey Partners', Icons.eco_outlined, 'journey'),
   ];
 
   @override
@@ -115,8 +116,8 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
     final type = HomeCardTypography.forNativeOverview(context);
     return Scaffold(
       backgroundColor: cream,
-      appBar: AppBar(backgroundColor: cream, foregroundColor: green,
-        title: Text('Life Together', style: HomeOverviewTypography.header(context, native: true))),
+      appBar: AppBar(backgroundColor: cream, foregroundColor: green, centerTitle: true,
+        title: Text('Life Together', style: HomeOverviewTypography.header(context, native: true).copyWith(fontSize: 23 * _scale))),
       body: SafeArea(
         child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
@@ -128,19 +129,17 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
               final visible = all.where((event) => selected == null ||
                   lifeExperienceFor(event) == selected).toList();
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                padding: EdgeInsets.fromLTRB(13 * _scale, 20 * _scale, 13 * _scale, 32),
                 children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Padding(padding: EdgeInsets.only(top: 3),
-                      child: Icon(Icons.diversity_1_outlined, color: Color(0xFFAD8845), size: 30)),
-                    const SizedBox(width: 10),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Life is better together.', style: type.title.copyWith(
-                        color: green, fontSize: (type.title.fontSize! * 1.28).clamp(19.0, 29.0).toDouble())),
-                      const SizedBox(height: 6),
-                      Text('Make real connections through things you love.',
-                        style: type.subtitle.copyWith(height: 1.35)),
-                    ])),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Padding(padding: EdgeInsets.only(left: 4 * _scale),
+                      child: Icon(Icons.diversity_1_outlined, color: const Color(0xFFB79A59), size: 42 * _scale)),
+                    SizedBox(height: 3 * _scale),
+                    Text('Life is better together.', style: type.title.copyWith(
+                      color: green, fontSize: 30 * _scale, height: 1.12)),
+                    SizedBox(height: 6 * _scale),
+                    Text('Make real connections through things you love.',
+                      style: lifeTogetherBodyStyle(context, type).copyWith(fontSize: 13.5 * _scale)),
                   ]),
                   LifeExperienceHosting(
                     gateway: widget.gateway,
@@ -193,15 +192,15 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       // Reserve enough room for the longest label at the current text scale.
       // Keep the existing two-card sizing and compact tiles below the carousel.
       final cardWidth = single ? constraints.maxWidth : (constraints.maxWidth - 8) / 2;
-      final photoHeight = (cardWidth * .66).clamp(84.0, 170.0).toDouble();
-      final titleStyle = type.title.copyWith(color: green, height: 1.12);
+      final photoHeight = (cardWidth * .82).clamp(84.0, 240.0).toDouble();
+      final titleStyle = lifeTogetherSectionStyle(context, type);
       double heightFor(_DiscoveryChoice choice) {
         final painter = TextPainter(
           text: TextSpan(text: choice.label, style: titleStyle),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
-        )..layout(maxWidth: (cardWidth - 42).clamp(1.0, double.infinity).toDouble());
-        final height = photoHeight + 24 + (painter.height < 17 ? 17.0 : painter.height) + 2;
+        )..layout(maxWidth: (cardWidth - (28 * _scale + 22)).clamp(1.0, double.infinity).toDouble());
+        final height = photoHeight + 20 * _scale + (painter.height < 17 ? 17.0 : painter.height) + 4;
         painter.dispose();
         return height;
       }
@@ -249,7 +248,8 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
             onPressed: () => _moveFeatured(1),
             icon: const Icon(Icons.chevron_right, color: green, size: 20)),
         ]),
-        Text('Explore more', style: type.title.copyWith(color: green)),
+        SizedBox(height: 3 * _scale),
+        Text('Explore more', style: lifeTogetherSectionStyle(context, type)),
         const SizedBox(height: 8),
         pair(more.take(2).toList(), false),
         const SizedBox(height: 8),
@@ -270,16 +270,16 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         LayoutBuilder(builder: (context, constraints) => Image.asset(
           'assets/images/life_feature_${choice.photo}.webp',
-          height: (constraints.maxWidth * .66).clamp(84.0, 170.0).toDouble(),
+          height: (constraints.maxWidth * .82).clamp(84.0, 240.0).toDouble(),
           fit: BoxFit.cover, excludeFromSemantics: true,
           errorBuilder: (_, __, ___) => Container(
-            height: (constraints.maxWidth * .66).clamp(84.0, 170.0).toDouble(),
+            height: (constraints.maxWidth * .82).clamp(84.0, 240.0).toDouble(),
             color: pale, alignment: Alignment.center,
             child: LifeExperienceIcon(icon: choice.icon, color: green, size: 32)),
         )),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        Padding(padding: EdgeInsets.symmetric(horizontal: 14 * _scale, vertical: 10 * _scale),
           child: Row(children: [
-            Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, height: 1.12))),
+            Expanded(child: Text(choice.label, style: lifeTogetherSectionStyle(context, type))),
             const SizedBox(width: 3),
             Icon(_active(choice) ? Icons.check_circle_outline : Icons.arrow_forward,
               color: const Color(0xFFAD8845), size: 17),
@@ -293,15 +293,15 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       side: BorderSide(color: _active(choice) ? green : line)),
     clipBehavior: Clip.antiAlias,
     child: InkWell(onTap: () => _choose(choice),
-      child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 62),
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+      child: ConstrainedBox(constraints: BoxConstraints(minHeight: 51 * _scale),
+        child: Padding(padding: EdgeInsets.symmetric(horizontal: 12 * _scale, vertical: 6 * _scale),
           child: Row(children: [
-            Container(width: 34, height: 34, decoration: const BoxDecoration(color: pale, shape: BoxShape.circle),
-              child: LifeExperienceIcon(icon: choice.icon, color: green, size: 19)),
-            const SizedBox(width: 7),
-            Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, height: 1.12))),
+            Container(width: 36 * _scale, height: 36 * _scale, decoration: const BoxDecoration(color: pale, shape: BoxShape.circle),
+              child: LifeExperienceIcon(icon: choice.icon, color: green, size: 23 * _scale)),
+            SizedBox(width: 12 * _scale),
+            Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, fontSize: 14 * _scale, height: 1.12))),
             const SizedBox(width: 2),
-            Icon(_active(choice) ? Icons.check_circle_outline : Icons.chevron_right_rounded,
+            Icon(_active(choice) ? Icons.check_circle_outline : Icons.arrow_forward,
               color: const Color(0xFFAD8845), size: 17),
           ])))),
   );
