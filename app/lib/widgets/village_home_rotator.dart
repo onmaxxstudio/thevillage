@@ -8,6 +8,7 @@ import 'home_overview_layout.dart';
 import 'home_typography.dart';
 import 'village_plus_banner.dart';
 import 'village_plus_photo.dart';
+import 'village_responsive_layout.dart';
 
 /// Keeps the Village Question and the current Plus promotion in one carousel.
 class VillageHomeRotator extends StatefulWidget {
@@ -233,6 +234,18 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           overviewTextMultiplier >
                       1.3;
               final compact = phone && visibleWidth < 600 && !stacked;
+              // Match the same title and body styles as the neighboring Home
+              // feature cards, in their shared canvas coordinates. Do not
+              // independently convert font sizes to fixed screen pixels.
+              final columns = VillageResponsiveLayout.homeColumns(
+                context,
+                bounds.maxWidth,
+              );
+              final featureWidth =
+                  (bounds.maxWidth - 12 * (columns - 1)) / columns;
+              final homeTypography = !stacked
+                  ? HomeCardTypography(context, featureWidth)
+                  : null;
               // Approved reference: 675 x 162, or 24% of card width.
               final photoWidth = stacked
                   ? 0.0
@@ -277,17 +290,17 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                       child: Text(
                         'Share Your Perspective',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize:
-                              (compact
-                                  ? 11
-                                  : phone
-                                  ? 12
-                                  : 15) *
-                              fontUnit,
-                          height: 1.1,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style:
+                            homeTypography?.subtitle.copyWith(
+                              color: forest,
+                              fontWeight: FontWeight.w700,
+                              height: 1.1,
+                            ) ??
+                            TextStyle(
+                              fontSize: (phone ? 12 : 15) * fontUnit,
+                              height: 1.1,
+                              fontWeight: FontWeight.w700,
+                            ),
                       ),
                     ),
                     SizedBox(width: 3 * unit),
@@ -297,13 +310,15 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
               );
               final title = Text(
                 'The Village Question',
-                style: TextStyle(
-                  fontFamily: 'VillagePlusDisplay',
-                  color: Colors.white,
-                  fontSize: (phone ? 17 : 34) * fontUnit,
-                  height: 1.12,
-                  fontWeight: FontWeight.bold,
-                ),
+                style:
+                    homeTypography?.title.copyWith(color: Colors.white) ??
+                    TextStyle(
+                      fontFamily: 'VillagePlusDisplay',
+                      color: Colors.white,
+                      fontSize: (phone ? 17 : 34) * fontUnit,
+                      height: 1.12,
+                      fontWeight: FontWeight.bold,
+                    ),
               );
               final question = Column(
                 mainAxisSize: MainAxisSize.min,
@@ -321,17 +336,15 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                   Text(
                     _currentQuestion?.question ??
                         'Come with a question. Leave with a perspective.',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize:
-                          (compact
-                              ? 10.5
-                              : phone
-                              ? 12
-                              : 16) *
-                          fontUnit,
-                      height: 1.2,
-                    ),
+                    style:
+                        homeTypography?.subtitle.copyWith(
+                          color: Colors.white,
+                        ) ??
+                        TextStyle(
+                          color: Colors.white,
+                          fontSize: (phone ? 12 : 16) * fontUnit,
+                          height: 1.2,
+                        ),
                   ),
                 ],
               );
