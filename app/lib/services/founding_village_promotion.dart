@@ -2,8 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
-/// Midnight Eastern: Jan 1 is EST; Apr 1 is EDT. End is exclusive.
-final foundingVillageStart = DateTime.utc(2027, 1, 1, 5);
+/// Midnight Eastern: Dec 31 is EST; Apr 1 is EDT. End is exclusive.
+final foundingVillageStart = DateTime.utc(2026, 12, 31, 5);
 final foundingVillageDefaultEnd = DateTime.utc(2027, 4, 1, 4);
 
 DateTime? foundingVillageEnd({
