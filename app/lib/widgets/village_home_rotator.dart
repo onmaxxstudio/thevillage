@@ -431,7 +431,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                   SizedBox(width: 18 * unit),
                                   Container(
                                     width: 1.5 * unit,
-                                    height: 92 * unit,
+                                    height: visibleWidth * (92.0 / 675.0) * unit,
                                     color: gold.withValues(alpha: .9),
                                   ),
                                   SizedBox(width: 20 * unit),
