@@ -938,12 +938,15 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     if (_monthView && changed) unawaited(_loadMonth(clear: true));
   }
 
-  void _setPlannerMode(bool month) {
+  void _setPlannerMode(bool month, {bool monthlyReview = false}) {
+    if (_monthSaving) return;
     final changed = plannerMonthId(_visibleMonth) != plannerMonthId(selectedDay);
     setState(() {
       _monthView = month;
+      section = monthlyReview ? 'Monthly Review' : 'Overview';
       _visibleMonth = DateTime(selectedDay.year, selectedDay.month);
-      if (month) daySelected = true;
+      daySelected = month;
+      _draftTaskDay = month ? selectedDay : null;
     });
     if (month) _loadMonth(clear: changed);
   }
@@ -1002,31 +1005,11 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     return days;
   }
 
-  Widget _plannerModeTabs() => Container(
-    padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(color: PlannerPalette.tab,
-      border: Border.all(color: PlannerPalette.gold), borderRadius: BorderRadius.circular(30)),
-    child: Row(children: [
-      _modeButton('Week', !_monthView, () => _setPlannerMode(false)),
-      _modeButton('Month', _monthView, () => _setPlannerMode(true)),
-      _modeButton('Monthly Review', false, () {
-        _setPlannerMode(true);
-        setState(() => section = 'Monthly Review');
-      }),
-    ]),
-  );
-
-  Widget _modeButton(String label, bool active, VoidCallback action) => Expanded(
-    flex: label == 'Monthly Review' ? 3 : 2,
-    child: Semantics(selected: active, child: Material(
-      color: active ? sage : Colors.transparent,
-      borderRadius: BorderRadius.circular(26),
-      child: InkWell(onTap: action, borderRadius: BorderRadius.circular(26),
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-          child: Center(child: Text(label, textAlign: TextAlign.center,
-            style: TextStyle(color: active ? Colors.white : sage,
-              fontWeight: FontWeight.w600))))),
-    )),
+  Widget _plannerModeTabs() => PlannerModeTabs(
+    selected: section == 'Monthly Review' ? PlannerOverviewMode.review
+      : _monthView ? PlannerOverviewMode.month : PlannerOverviewMode.week,
+    onChanged: (mode) => _setPlannerMode(mode != PlannerOverviewMode.week,
+      monthlyReview: mode == PlannerOverviewMode.review),
   );
 
   Widget _monthBar() => Row(children: [
@@ -1222,7 +1205,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       }),
       PlannerShortcutCard(illustration: PlannerIllustration.review, title: 'Monthly Review',
         detail: 'Reflect and reset for the month ahead', tint: PlannerPalette.review,
-        onTap: () { _setPlannerMode(true); setState(() => section = 'Monthly Review'); }),
+        onTap: () => _setPlannerMode(true, monthlyReview: true)),
     ]);
   }
 
@@ -1300,9 +1283,8 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       final d = DateTime.tryParse(dayKey);
       return d != null && !d.isBefore(start) && d.isBefore(start.add(const Duration(days: 7)));
     }).toList();
-    final complete = weekTasks.where((t) => t['done'] == true).length;
     final selectedDayTasks = tasks.where((t) => t['day'] == _key(selectedDay)).toList();
-    final selectedDayComplete = selectedDayTasks.where((t) => t['done'] == true).length;
+    final showPlannerHeader = section == 'Overview' || section == 'Monthly Review';
     return PopScope(
       canPop: section == 'Overview' && !_monthSaving,
       onPopInvokedWithResult: (didPop, result) {
@@ -1312,7 +1294,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
       },
       child: PlannerViewport(child: Scaffold(
         backgroundColor: cream,
-        appBar: section == 'Overview'
+        appBar: showPlannerHeader
              ? (VillageRootTabLayout.hasHeader(context) ? null : _plannerHeader())
              : AppBar(backgroundColor: cream, foregroundColor: ink, elevation: 0,
           leading: section == 'Overview' ? null : IconButton(
@@ -1347,8 +1329,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
                 _weekBar(),
                 _days(),
                 const SizedBox(height: 12),
-                _weeklySummary(daySelected ? selectedDayComplete : complete,
-                  daySelected ? selectedDayTasks.length : weekTasks.length,
+                _weeklySummary(daySelected ? selectedDayTasks : weekTasks,
                   title: daySelected ? _weekday(selectedDay) : 'Your week'),
                 const SizedBox(height: 12),
                 _weeklyFocus(),
@@ -1356,6 +1337,8 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
               ],
               _plannerShortcuts(),
             ] else if (section == 'Monthly Review') ...[
+              _plannerModeTabs(),
+              const SizedBox(height: 8),
               _monthBar(), _monthlyReviewPage(),
             ] else if (section == 'Monthly Intention') _monthlyEditor(true)
             else if (section == 'Edit Monthly Review') _monthlyEditor(false)
@@ -1391,31 +1374,35 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     }, child: const Text('Today', style: TextStyle(color: sage))),
   ]);
 
-  Widget _weeklySummary(int done, int total, {String title = 'Your week'}) =>
-    _card(Row(children: [
-    SizedBox(width: 42, height: 42, child: Stack(alignment: Alignment.center, children: [
-      CircularProgressIndicator(value: total == 0 ? 0 : done / total,
-        strokeWidth: 4, color: PlannerPalette.gold, backgroundColor: const Color(0xFFDCC28C)),
-      Icon(total == 0 ? Icons.calendar_today_outlined : Icons.check,
-        color: sage, size: 17),
-    ])),
-    const SizedBox(width: 12),
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: GoogleFonts.playfairDisplay(
-          fontSize: 17, fontWeight: FontWeight.w600, color: ink)),
-        Text('$total tasks planned · $done completed',
-          style: const TextStyle(fontSize: 12, color: ink)),
-        if (total == 0) const Text('Add your first task to start planning.',
-          style: TextStyle(fontSize: 11, color: sage)),
-      ])),
-    const SizedBox(width: 6),
-    OutlinedButton.icon(
-      onPressed: _openTaskPage,
-      style: OutlinedButton.styleFrom(side: const BorderSide(color: PlannerPalette.gold)),
-      icon: const Icon(Icons.add, color: sage),
-      label: const Text('Add task', style: TextStyle(color: sage))),
-  ]));
+  Widget _weeklySummary(List<Map<String, dynamic>> visibleTasks,
+      {String title = 'Your week'}) => _card(PlannerTaskSummary(
+    title: title,
+    titleStyle: GoogleFonts.playfairDisplay(
+      fontSize: 17, fontWeight: FontWeight.w600, color: ink),
+    done: visibleTasks.where((task) => task['done'] == true).length,
+    total: visibleTasks.length,
+    onAdd: _openTaskPage,
+    taskRows: [
+      for (final task in visibleTasks)
+        CheckboxListTile(
+          key: ObjectKey(task),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          controlAffinity: ListTileControlAffinity.leading,
+          activeColor: sage,
+          title: Text(task['title'] as String? ?? '',
+            style: TextStyle(decoration: task['done'] == true
+              ? TextDecoration.lineThrough : null)),
+          subtitle: daySelected ? null : Text(_taskDayLabel(task),
+            style: const TextStyle(fontSize: 12, color: sage)),
+          value: task['done'] == true,
+          onChanged: (_) {
+            final index = tasks.indexOf(task);
+            if (index >= 0) _toggle(tasks, index);
+          },
+        ),
+    ],
+  ));
 
   Widget _weeklyFocus() => _card(Column(crossAxisAlignment: CrossAxisAlignment.start,
     children: [
