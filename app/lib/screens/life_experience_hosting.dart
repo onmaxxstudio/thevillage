@@ -45,7 +45,7 @@ String _error(Object error) {
 }
 
 class LifeExperienceHosting extends StatefulWidget {
-  const LifeExperienceHosting({super.key, this.selectedCategory, this.gateway, this.onFind, this.official, this.hasOfficial = false, this.discovery, this.upcomingKey});
+  const LifeExperienceHosting({super.key, this.selectedCategory, this.gateway, this.onFind, this.official, this.hasOfficial = false, this.discovery, this.upcomingKey, this.more, this.officialReady = true});
   final String? selectedCategory;
   final LifeExperienceGateway? gateway;
   final VoidCallback? onFind;
@@ -54,6 +54,8 @@ class LifeExperienceHosting extends StatefulWidget {
   // The discovery layout is supplied by the Life Together overview.
   // Standalone callers retain their existing controls and layout.
   final Widget? discovery;
+  final Widget? more;
+  final bool officialReady;
   final Key? upcomingKey;
   @override
   State<LifeExperienceHosting> createState() => _LifeExperienceHostingState();
@@ -275,6 +277,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
     if (!_signedIn) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (widget.discovery != null) widget.discovery!,
       if (widget.official != null) widget.official!,
+      if (widget.more != null) widget.more!,
     ]);
     final type = HomeCardTypography.forNativeOverview(context);
     final upcoming = _rows(_home?['upcoming']).where((row) =>
@@ -282,47 +285,62 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
     final mine = _rows(_home?['mine']);
     final review = _rows(_home?['review']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(height: widget.discovery != null ? 22 : 12),
+      SizedBox(height: widget.discovery != null ? 9 : 12),
       LayoutBuilder(builder: (context, constraints) {
+        if (widget.discovery != null) {
+          final textStyle = type.subtitle.copyWith(fontWeight: FontWeight.w600);
+          final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(11));
+          final find = FilledButton.icon(
+            onPressed: widget.onFind,
+            style: FilledButton.styleFrom(
+              backgroundColor: _green, foregroundColor: Colors.white,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              textStyle: textStyle, shape: shape),
+            icon: const Icon(Icons.explore_outlined, size: 19),
+            label: const Text('Find an experience', textAlign: TextAlign.center));
+          final host = OutlinedButton.icon(
+            onPressed: _busy || _home == null ? null : () => _host(),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _green, disabledForegroundColor: _green.withValues(alpha: .55),
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              textStyle: textStyle, shape: shape,
+              side: const BorderSide(color: _green)),
+            icon: const Icon(Icons.add_circle_outline, size: 19),
+            label: const Text('Host an experience', textAlign: TextAlign.center));
+          if (constraints.maxWidth < 290 || MediaQuery.textScalerOf(context).scale(1) > 1.35) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              find, const SizedBox(height: 6), host,
+            ]);
+          }
+          return Row(children: [
+            Expanded(child: find), const SizedBox(width: 8), Expanded(child: host),
+          ]);
+        }
         final find = OutlinedButton.icon(onPressed: widget.onFind,
           icon: const Icon(Icons.explore_outlined), label: const Text('Find an experience', textAlign: TextAlign.center));
         final host = FilledButton.icon(onPressed: _busy || _home == null ? null : () => _host(),
           style: FilledButton.styleFrom(backgroundColor: _green),
           icon: const Icon(Icons.add_circle_outline), label: const Text('Host an experience', textAlign: TextAlign.center));
-        if (widget.discovery != null) {
-          return SizedBox(width: constraints.maxWidth, child: Wrap(alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6,
-            children: [
-              Padding(padding: const EdgeInsets.only(left: 4),
-                child: Text('Browse activities', style: lifeSectionTitle(context))),
-              FilledButton.icon(onPressed: _busy || _home == null ? null : () => _host(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _green, foregroundColor: Colors.white,
-                  disabledBackgroundColor: _green.withValues(alpha: .65),
-                  disabledForegroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 7),
-                  minimumSize: const Size(168, 34),
-                  visualDensity: VisualDensity.standard,
-                  shape: const StadiumBorder(),
-                  textStyle: type.subtitle.copyWith(fontWeight: FontWeight.w500)),
-                icon: const Icon(Icons.add_circle_outline, size: 16),
-                label: const Text('Host an experience')),
-            ]));
-        }
         return constraints.maxWidth < 380
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [find, host])
           : Row(children: [Expanded(child: find), const SizedBox(width: 8), Expanded(child: host)]);
       }),
       if (widget.discovery != null) ...[
-        const SizedBox(height: 10), widget.discovery!, const SizedBox(height: 27),
+        const SizedBox(height: 8), widget.discovery!, const SizedBox(height: 3),
       ],
       if (_busy) const LinearProgressIndicator(),
       if (_message != null) Padding(padding: const EdgeInsets.only(top: 8),
         child: Text(_message!, style: type.subtitle)),
       if (_home == null && !_busy) TextButton(onPressed: () => _run(() => _api.call('home')), child: const Text('Retry hosting')),
       if (widget.discovery != null)
-        Padding(key: widget.upcomingKey, padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text('Upcoming experiences', style: lifeSectionTitle(context)))
+        Padding(key: widget.upcomingKey, padding: const EdgeInsets.only(bottom: 8),
+          child: Row(children: [
+            const Icon(Icons.calendar_month_outlined, color: Color(0xFF967316), size: 22),
+            const SizedBox(width: 6),
+            Expanded(child: Text('Happening in the Village', style: lifeSectionTitle(context))),
+          ]))
       else
         Row(key: widget.upcomingKey, children: [
           Expanded(child: Text('Upcoming experiences', style: type.title.copyWith(color: _green))),
@@ -330,21 +348,47 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
         ]),
       if (widget.official != null) widget.official!,
       if (_home != null) ...[
-        if (upcoming.isEmpty && !widget.hasOfficial)
+        if (upcoming.isEmpty && !widget.hasOfficial && widget.officialReady && !_busy)
           if (widget.discovery != null)
-            Padding(padding: const EdgeInsets.only(top: 18, bottom: 5),
-              child: Center(child: Column(children: [
-                const SizedBox(width: 34, height: 30,
-                  child: CustomPaint(painter: _SproutPainter())),
-                const SizedBox(height: 9),
-                Text('No experiences scheduled here yet.', textAlign: TextAlign.center,
-                  style: type.subtitle.copyWith(color: const Color(0xFF4A584D), height: 1.35)),
-              ])))
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: const Color(0xFFECE9D5),
+                borderRadius: BorderRadius.circular(14)),
+              child: Row(children: [
+                SizedBox(width: 68, child: Stack(alignment: Alignment.center, children: [
+                  const Icon(Icons.calendar_today_rounded, color: _green, size: 42),
+                  const Positioned(bottom: 6, child: Icon(Icons.favorite, color: Color(0xFF967316), size: 17)),
+                ])),
+                Container(width: 1, height: 55, color: const Color(0xFFB8B89C)),
+                const SizedBox(width: 13),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Good things start with someone.', style: type.title.copyWith(color: _green, height: 1.12)),
+                  const SizedBox(height: 3),
+                  Text('No upcoming experiences yet. Be the person who brings the Village together.',
+                    style: type.subtitle.copyWith(height: 1.32)),
+                  const SizedBox(height: 4),
+                  FilledButton(
+                    onPressed: _busy ? null : () => _host(),
+                    style: FilledButton.styleFrom(backgroundColor: _green,
+                      foregroundColor: Colors.white, minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: type.subtitle.copyWith(fontWeight: FontWeight.w600)),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(child: Text('Start something')), SizedBox(width: 5),
+                      Icon(Icons.arrow_forward, size: 15),
+                    ])),
+                ])),
+              ])),
           else
             Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('No experiences scheduled here yet.', style: type.subtitle)),
         for (final row in upcoming) _card(row),
         if (_home?['truncated'] == true)
           Text('Showing a limited set of upcoming experiences.', style: type.subtitle),
+        if (widget.more != null) ...[
+          const SizedBox(height: 5), widget.more!,
+        ],
         if (widget.discovery != null)
           Center(child: TextButton(
             onPressed: () => setState(() => _showManagement = !_showManagement),
@@ -369,32 +413,11 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
           if (review.isEmpty) const ListTile(title: Text('Nothing to review')),
           for (final row in review) _card(row, moderation: true),
         ]),
+      ] else if (widget.more != null) ...[
+        const SizedBox(height: 8), widget.more!,
       ],
     ]);
   }
-}
-
-class _SproutPainter extends CustomPainter {
-  const _SproutPainter();
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 40, size.height / 35);
-    final pen = Paint()
-      ..color = const Color(0xFF7E8C79)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(Path()..moveTo(20, 32)..cubicTo(20, 24, 21, 17, 29, 10), pen);
-    canvas.drawPath(Path()..moveTo(22, 20)..cubicTo(19, 9, 29, 3, 37, 3)
-      ..cubicTo(36, 13, 30, 20, 22, 20)..close(), pen);
-    canvas.drawPath(Path()..moveTo(20, 25)..cubicTo(10, 25, 4, 18, 3, 10)
-      ..cubicTo(13, 10, 20, 16, 20, 25)..close(), pen);
-    canvas.restore();
-  }
-  @override
-  bool shouldRepaint(covariant _SproutPainter oldDelegate) => false;
 }
 
 class _HostForm extends StatefulWidget {

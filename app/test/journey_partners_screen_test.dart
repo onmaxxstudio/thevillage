@@ -72,24 +72,29 @@ void main() {
         events: Stream<List<ManagedContentItem>>.value(const []), gateway: FakeDiscoveryApi(),
       )));
       await tester.pumpAndSettle();
-      for (final label in ['Book Club', 'Watch Parties', 'Meetups', 'Shared Activities',
-        'Village Gatherings', 'Journey Partners']) {
+      for (final label in ['Life is better together.', 'Find your people. Make memories.',
+        'Book Clubs', 'Watch Parties', 'Meetups', 'Shared Activities',
+        'Journey Partners', 'Find an experience', 'Host an experience', 'View all']) {
         expect(find.text(label), findsOneWidget);
       }
-      expect(tester.getTopLeft(find.text('Book Club')).dy,
-        lessThan(tester.getTopLeft(find.text('Upcoming experiences')).dy));
-      expect(tester.getTopLeft(find.text('Explore more')).dy,
-        lessThan(tester.getTopLeft(find.text('Upcoming experiences')).dy));
-      expect(find.text('Host an experience'), findsOneWidget);
+      expect(find.text('Village Gatherings'), findsWidgets);
+      expect(tester.getTopLeft(find.text('Find your kind of together')).dy,
+        lessThan(tester.getTopLeft(find.text('Happening in the Village')).dy));
+      expect(tester.getTopLeft(find.text('Happening in the Village')).dy,
+        lessThan(tester.getTopLeft(find.text('More ways to connect')).dy));
+      expect(tester.getTopLeft(find.text('Find an experience')).dy,
+        lessThan(tester.getTopLeft(find.text('Find your kind of together')).dy));
       final typography = HomeCardTypography.forNativeOverview(
-        tester.element(find.text('Browse activities')));
-      for (final label in ['Browse activities', 'Explore more', 'Upcoming experiences', 'Book Club', 'Meetups']) {
+        tester.element(find.text('Find your kind of together')));
+      for (final label in ['Find your kind of together', 'More ways to connect',
+        'Happening in the Village', 'Book Clubs', 'Meetups', 'Good things start with someone.']) {
         expect(tester.widget<Text>(find.text(label)).style!.fontSize,
           typography.title.fontSize, reason: 'Match Home typography for $label');
       }
-      expect(tester.widget<Text>(find.text('No experiences scheduled here yet.')).style!.fontSize,
-        typography.subtitle.fontSize);
-      expect(find.text('No experiences scheduled here yet.'), findsOneWidget);
+      final empty = find.text('No upcoming experiences yet. Be the person who brings the Village together.');
+      expect(tester.widget<Text>(empty).style!.fontSize, typography.subtitle.fontSize);
+      expect(empty, findsOneWidget);
+      expect(find.text('Start something'), findsOneWidget);
       expect(find.text('Manage experiences'), findsOneWidget);
       expect(find.byTooltip('Refresh experiences'), findsNothing);
       await tester.ensureVisible(find.text('Manage experiences'));
@@ -102,33 +107,26 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hide management'));
       await tester.pumpAndSettle();
-      final next = find.byTooltip('Next featured activities');
-      await tester.ensureVisible(next);
-      await tester.pumpAndSettle();
-      await tester.tap(next);
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.text('Meetups')).dy,
-        lessThan(tester.getTopLeft(find.text('Book Club')).dy));
       final carousel = find.byKey(const ValueKey('life-experiences-carousel'));
-      final controller = tester.widget<PageView>(carousel).controller!;
-      expect(controller.page, closeTo(1, .01));
+      await tester.ensureVisible(carousel);
+      await tester.pumpAndSettle();
+      final controller = tester.widget<ListView>(carousel).controller!;
+      expect(controller.offset, closeTo(0, .01));
       await tester.drag(carousel, Offset(-tester.getSize(carousel).width * .8, 0));
       await tester.pumpAndSettle();
-      expect(controller.page, closeTo(2, .01));
-      expect(tester.getTopLeft(find.text('Village Gatherings').first).dy,
-        lessThan(tester.getTopLeft(find.text('Book Club').first).dy));
+      expect(controller.offset, greaterThan(0));
       await tester.drag(carousel, Offset(tester.getSize(carousel).width * .8, 0));
       await tester.pumpAndSettle();
-      expect(controller.page, closeTo(1, .01));
-      final previous = find.byTooltip('Previous featured activities');
-      await tester.ensureVisible(previous);
+      expect(controller.offset, closeTo(0, .01));
+      await tester.ensureVisible(find.text('View all'));
       await tester.pumpAndSettle();
-      await tester.tap(previous);
+      await tester.tap(find.text('View all'));
       await tester.pumpAndSettle();
-      expect(controller.page, closeTo(0, .01));
-      await tester.ensureVisible(find.text('Watch Parties'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Watch Parties'));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      final modalWatch = find.descendant(of: find.byType(BottomSheet),
+        matching: find.text('Watch Parties'));
+      await tester.ensureVisible(modalWatch);
+      await tester.tap(modalWatch);
       await tester.pumpAndSettle();
       expect(find.textContaining('authorized streaming service'), findsOneWidget);
       expect(find.text('Show all'), findsOneWidget);
