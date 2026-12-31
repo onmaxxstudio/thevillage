@@ -115,7 +115,10 @@ void main() {
           expect(questionTitle.fontWeight, HomeCardTypography.titleWeight);
           expect(questionBody.fontSize, HomeCardTypography.subtitleSize);
           expect(questionBody.fontWeight, HomeCardTypography.subtitleWeight);
-          expect(questionAction.fontSize, HomeCardTypography.subtitleSize);
+          expect(
+            questionAction.fontSize,
+            width < 600 && scale == 1 ? 11 : HomeCardTypography.subtitleSize,
+          );
           expect(questionAction.fontWeight, HomeCardTypography.titleWeight);
           expect(tester.takeException(), isNull);
           await tester.pump(const Duration(seconds: 15));
@@ -257,6 +260,18 @@ void main() {
     final renderedWidth =
         tester.getTopRight(banner).dx - tester.getTopLeft(banner).dx;
     expect(renderedHeight, closeTo(renderedWidth * .24, 2));
+    expect(
+      tester.widget<Text>(find.text('The Village Question')).style!.fontSize,
+      HomeCardTypography.titleSize,
+    );
+    expect(
+      tester.widget<Text>(find.text('What helps you grow?')).style!.fontSize,
+      HomeCardTypography.subtitleSize,
+    );
+    expect(
+      tester.widget<Text>(find.text('Share Your Perspective')).style!.fontSize,
+      HomeCardTypography.subtitleSize,
+    );
     final photo = tester.widget<Image>(
       find.descendant(of: banner, matching: find.byType(Image)),
     );

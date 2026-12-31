@@ -277,7 +277,12 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         'Share Your Perspective',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: HomeCarouselTypography.actionSize,
+                          // The unfitted narrow layout has less room than
+                          // Home's fitted canvas. Keep the approved compact
+                          // CTA footprint without changing the Home size.
+                          fontSize: compact && scale == 1
+                              ? 11
+                              : HomeCarouselTypography.actionSize,
                           height: 1.1,
                           fontWeight: HomeCarouselTypography.actionWeight,
                         ),
