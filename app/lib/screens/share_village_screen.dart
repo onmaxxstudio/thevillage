@@ -9,6 +9,22 @@ import '../navigation/village_navigation_scope.dart';
 import '../services/village_post_service.dart';
 import '../widgets/village_board_layout.dart';
 
+/// Open the composer inside the signed-in tab navigator so the shared
+/// navigation stays visible. Standalone feeds can still use the root navigator.
+Future<bool?> openShareVillageComposer(
+  BuildContext context, {
+  String? initialType,
+  String? initialCommunityId,
+}) {
+  final inAppShell = VillageNavigationScope.maybeOf(context) != null;
+  return Navigator.of(context, rootNavigator: !inAppShell).push<bool>(
+    MaterialPageRoute<bool>(builder: (_) => ShareVillageScreen(
+      initialType: initialType,
+      initialCommunityId: initialCommunityId,
+    )),
+  );
+}
+
 /// A lightweight social composer. Existing public-post and anonymous-owner
 /// transactions remain the sole publishing path.
 class ShareVillageScreen extends StatefulWidget {
@@ -231,12 +247,12 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(13, 7, 13, 16),
             children: [
-              Text('What’s happening in your life?',
-                textAlign: widget.rootTab ? TextAlign.center : TextAlign.start,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              Text('Share a story, ask a question, vent or get advice. Your village is here to listen.',
-                textAlign: widget.rootTab ? TextAlign.center : TextAlign.start,
-                style: const TextStyle(fontSize: 13, height: 1.25)),
+              const Text('What’s happening in your life?',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const Text('Share a story, ask a question, vent or get advice. Your village is here to listen.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, height: 1.25)),
               const SizedBox(height: 9),
               TextField(
                 enabled: !busy,

@@ -976,11 +976,10 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   }
 
   Future<void> _createVillagePost() async {
-    final shared = await Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => ShareVillageScreen(
-        initialType: conversationType,
-        initialCommunityId: communityFilter,
-      )),
+    final shared = await openShareVillageComposer(
+      context,
+      initialType: conversationType,
+      initialCommunityId: communityFilter,
     );
     if (shared == true && mounted) {
       setState(() {
