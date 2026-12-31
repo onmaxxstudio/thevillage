@@ -121,7 +121,11 @@ void main() {
             tester.getSize(find.byType(FoundingVillageBanner)),
           );
           if (width == 390 && scale == 1) {
-            expect(initial.height, closeTo(initial.width * .24, 2));
+            // The standalone carousel has larger, unscaled dots. Its
+            // content may grow slightly; the actual fitted homepage is
+            // checked against the exact reference ratio below.
+            expect(initial.height, greaterThanOrEqualTo(initial.width * .24));
+            expect(initial.height, lessThanOrEqualTo(initial.width * .24 + 6));
           }
           expect(tester.takeException(), isNull);
           await tester.pump(const Duration(seconds: 15));
