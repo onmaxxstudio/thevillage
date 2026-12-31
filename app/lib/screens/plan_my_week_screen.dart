@@ -284,7 +284,7 @@ class PlanMyWeekScreen extends StatefulWidget {
 
 class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   static const cream = PlannerPalette.cream, sage = PlannerPalette.forest;
-  static const ink = Color(0xFF172019), line = Color(0xFFE6DFD2);
+  static const ink = Color(0xFF172019), line = Color(0xFFDCC9A9);
   static const colors = [Color(0xFFE8EBDD), Color(0xFFF5E5E1),
     Color(0xFFF5EDD9), Color(0xFFEDE5F0), Color(0xFFE8F0EC), Color(0xFFF6E9E4)];
   late DateTime weekStart, selectedDay, _visibleMonth;
@@ -1005,7 +1005,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
   Widget _plannerModeTabs() => Container(
     padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(color: PlannerPalette.tab,
-      border: Border.all(color: const Color(0xFFD9C9AD)), borderRadius: BorderRadius.circular(30)),
+      border: Border.all(color: PlannerPalette.gold), borderRadius: BorderRadius.circular(30)),
     child: Row(children: [
       _modeButton('Week', !_monthView, () => _setPlannerMode(false)),
       _modeButton('Month', _monthView, () => _setPlannerMode(true)),
@@ -1395,7 +1395,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     _card(Row(children: [
     SizedBox(width: 42, height: 42, child: Stack(alignment: Alignment.center, children: [
       CircularProgressIndicator(value: total == 0 ? 0 : done / total,
-        strokeWidth: 4, color: sage, backgroundColor: const Color(0xFFECE8DE)),
+        strokeWidth: 4, color: PlannerPalette.gold, backgroundColor: const Color(0xFFDCC28C)),
       Icon(total == 0 ? Icons.calendar_today_outlined : Icons.check,
         color: sage, size: 17),
     ])),
@@ -1412,6 +1412,7 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     const SizedBox(width: 6),
     OutlinedButton.icon(
       onPressed: _openTaskPage,
+      style: OutlinedButton.styleFrom(side: const BorderSide(color: PlannerPalette.gold)),
       icon: const Icon(Icons.add, color: sage),
       label: const Text('Add task', style: TextStyle(color: sage))),
   ]));
