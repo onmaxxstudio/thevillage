@@ -86,7 +86,7 @@ class FoundingVillageBanner extends StatelessWidget {
           const Text('THE FOUNDING VILLAGE', style: TextStyle(
             color: gold, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
           const SizedBox(height: 8),
-          const Text('Village Plus is free', style: TextStyle(
+          const Text('Free access to Village Plus for 3 months', style: TextStyle(
             color: cream, fontFamily: 'VillagePlusDisplay', fontSize: 26, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Text('Complimentary access through ${foundingVillageThrough(context, end)}.',
