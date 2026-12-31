@@ -12,7 +12,8 @@ import '../widgets/village_board_layout.dart';
 /// A lightweight social composer. Existing public-post and anonymous-owner
 /// transactions remain the sole publishing path.
 class ShareVillageScreen extends StatefulWidget {
-  const ShareVillageScreen({super.key, this.initialType, this.initialCommunityId});
+  const ShareVillageScreen({super.key, this.initialType, this.initialCommunityId, this.rootTab = false});
+  final bool rootTab;
   final String? initialType;
   final String? initialCommunityId;
 
@@ -198,7 +199,7 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
     }
   }
 
-  Widget _draftMenu() => PopupMenuButton<String>(
+  Widget _draftMenu({double? iconSize, Color? color}) => PopupMenuButton<String>(
     tooltip: 'Draft options',
     enabled: !busy,
     onSelected: _draftAction,
@@ -206,13 +207,14 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
       PopupMenuItem(value: 'save', child: Text('Save draft')),
       PopupMenuItem(value: 'restore', child: Text('Restore draft')),
     ],
-    icon: const Icon(Icons.note_alt_outlined),
+    icon: Icon(Icons.note_alt_outlined, size: iconSize, color: color),
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final form = Scaffold(
     backgroundColor: cream,
-    appBar: VillageRootTabLayout.hasHeader(context) ? null : AppBar(
+    appBar: widget.rootTab || VillageRootTabLayout.hasHeader(context) ? null : AppBar(
       backgroundColor: cream,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
@@ -229,13 +231,12 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(13, 7, 13, 16),
             children: [
-              if (VillageRootTabLayout.hasHeader(context))
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  TextButton.icon(onPressed: busy ? null : () => _back(), icon: const Icon(Icons.arrow_back_rounded), label: const Text('The Village')),
-                  _draftMenu(),
-                ]),
-              const Text('What’s happening in your life?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              const Text('Share a story, ask a question, vent or get advice. Your village is here to listen.', style: TextStyle(fontSize: 13, height: 1.25)),
+              Text('What’s happening in your life?',
+                textAlign: widget.rootTab ? TextAlign.center : TextAlign.start,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              Text('Share a story, ask a question, vent or get advice. Your village is here to listen.',
+                textAlign: widget.rootTab ? TextAlign.center : TextAlign.start,
+                style: const TextStyle(fontSize: 13, height: 1.25)),
               const SizedBox(height: 9),
               TextField(
                 enabled: !busy,
@@ -348,7 +349,16 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
         ),
       ),
     ),
-  );
+    );
+    if (!widget.rootTab) return form;
+    return VillageRootTabLayout(
+      title: 'Share with the Village',
+      onMenu: VillageNavigationScope.of(context).onOpenMenu,
+      trailingBuilder: (iconSize) =>
+          _draftMenu(iconSize: iconSize, color: VillageTabHeader.forest),
+      child: form,
+    );
+  }
 }
 
 class _PrivacyPoint extends StatelessWidget {
