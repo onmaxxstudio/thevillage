@@ -248,33 +248,48 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           overviewTextMultiplier >
                       1.3;
               final compact = phone && visibleWidth < 600 && !stacked;
-              // Approved reference: 675 x 162, or 24% of card width.
+              final referencePhone = phone && visibleWidth >= 600;
+              // Match the supplied 675 x 162 phone reference while retaining
+              // the existing compact layout on narrower screens.
               final photoWidth = stacked
                   ? 0.0
-                  : phone
+                  : referencePhone
                   ? bounds.maxWidth * .20
+                  : compact
+                  ? bounds.maxWidth * .24
+                  : phone
+                  ? bounds.maxWidth * .22
                   : 215.0;
               final leading = stacked
                   ? 12.0 * unit
-                  : phone
+                  : referencePhone || compact
                   ? bounds.maxWidth * .20
+                  : phone
+                  ? photoWidth - 4 * unit
                   : photoWidth - 4 * unit;
-              final trailing = (phone ? visibleWidth * .05 : 30.0) * unit;
+              final trailing =
+                  (referencePhone ? visibleWidth * .05 : phone ? 12.0 : 30.0) *
+                  unit;
               final bottom = widget.canRotate
                   ? (15.0 * unit).clamp(29.0, double.infinity).toDouble()
                   : 12.0 * unit;
               final minimumHeight =
-                  (phone ? visibleWidth * .24 : 134.0) * unit;
+                  (compact || referencePhone
+                      ? visibleWidth * .24
+                      : phone
+                      ? 116.0
+                      : 134.0) *
+                  unit;
               final button = FilledButton(
                 onPressed: () => _openQuestion(context),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFFFF8E9),
                   foregroundColor: forest,
                   padding: EdgeInsets.symmetric(
-                    horizontal: (phone ? 6 : 14) * unit,
+                    horizontal: (referencePhone ? 6 : phone ? 7 : 14) * unit,
                     vertical: 8 * unit,
                   ),
-                  minimumSize: Size(0, (phone ? 54 : 44) * unit),
+                  minimumSize: Size(0, (referencePhone ? 54 : 44) * unit),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: VisualDensity.standard,
                   shape: const StadiumBorder(),
@@ -307,9 +322,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                 style: TextStyle(
                   fontFamily: 'VillagePlusDisplay',
                   color: Colors.white,
-                  fontSize: phone && (scale < 1 || visibleWidth >= 600)
-                      ? 24
-                      : HomeCarouselTypography.titleSize,
+                  fontSize: referencePhone ? 24 : HomeCarouselTypography.titleSize,
                   height: 1.12,
                   fontWeight: HomeCarouselTypography.titleWeight,
                 ),
@@ -412,7 +425,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           : Row(
                               children: [
                                 Expanded(child: question),
-                                if (phone) ...[
+                                if (referencePhone) ...[
                                   SizedBox(width: 18 * unit),
                                   Container(
                                     width: 1.5 * unit,
@@ -421,13 +434,15 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                   ),
                                   SizedBox(width: 20 * unit),
                                 ] else
-                                  SizedBox(width: 24 * unit),
+                                  SizedBox(width: (phone ? 8 : 24) * unit),
                                 SizedBox(
-                                  width: phone
-                                      ? (visibleWidth * .245)
-                                          .clamp(106.0, 190.0)
-                                          .toDouble() *
-                                            unit
+                                  width: referencePhone
+                                      ? visibleWidth * .245 * unit
+                                      : phone
+                                      ? (visibleWidth * .29)
+                                            .clamp(106.0, 160.0)
+                                            .toDouble() *
+                                          unit
                                       : 190.0 * unit,
                                   child: button,
                                 ),
