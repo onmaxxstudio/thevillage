@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../screens/village_plus_screen.dart';
+import 'home_typography.dart';
 
 const _forest = Color(0xFF073C24);
 const _gold = Color(0xFFE8C575);
@@ -76,9 +77,9 @@ class _BannerArtwork extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'VillagePlusDisplay',
                 color: Colors.white,
-                fontSize: desktop ? 37 : 30,
+                fontSize: HomeCarouselTypography.titleSize,
                 height: 1.16,
-                fontWeight: FontWeight.bold,
+                fontWeight: HomeCarouselTypography.titleWeight,
               ),
             ),
           ),
@@ -86,7 +87,12 @@ class _BannerArtwork extends StatelessWidget {
           if (!compact)
             const Text(
               'Deeper support. Exclusive tools. Monthly workshops. And more.',
-              style: TextStyle(color: Colors.white, fontSize: 12, height: 1.35),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: HomeCarouselTypography.captionSize,
+                height: 1.35,
+                fontWeight: HomeCarouselTypography.bodyWeight,
+              ),
             ),
         ],
       );
@@ -100,9 +106,9 @@ class _BannerArtwork extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'VillagePlusDisplay',
                 color: _gold,
-                fontSize: desktop ? 36 : 30,
+                fontSize: HomeCarouselTypography.titleSize,
                 height: 1.12,
-                fontWeight: FontWeight.bold,
+                fontWeight: HomeCarouselTypography.titleWeight,
               ),
             ),
             const SizedBox(height: 3),
@@ -157,7 +163,8 @@ class _BannerArtwork extends StatelessWidget {
                           'Deeper support. Exclusive tools.\nMonthly workshops. And more.',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 12,
+                            fontSize: HomeCarouselTypography.bodySize,
+                            fontWeight: HomeCarouselTypography.bodyWeight,
                             height: 1.4,
                           ),
                         ),

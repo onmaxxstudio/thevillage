@@ -2,6 +2,7 @@ import 'package:ask_the_village/services/founding_village_promotion.dart';
 import 'package:ask_the_village/services/daily_village_question_service.dart';
 import 'package:ask_the_village/widgets/founding_village_banner.dart';
 import 'package:ask_the_village/widgets/home_overview_layout.dart';
+import 'package:ask_the_village/widgets/home_typography.dart';
 import 'package:ask_the_village/widgets/village_home_rotator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -107,6 +108,18 @@ void main() {
           final initial = tester.getSize(find.byType(VillageHomeRotator));
           expect(find.text('The Village Question'), findsOneWidget);
           expect(find.text('What helps you grow?'), findsOneWidget);
+          final questionTitle = tester.widget<Text>(find.text('The Village Question')).style!;
+          final questionBody = tester.widget<Text>(find.text('What helps you grow?')).style!;
+          final questionAction = tester.widget<Text>(find.text('Share Your Perspective')).style!;
+          expect(questionTitle.fontSize, HomeCardTypography.titleSize);
+          expect(questionTitle.fontWeight, HomeCardTypography.titleWeight);
+          expect(questionBody.fontSize, HomeCardTypography.subtitleSize);
+          expect(questionBody.fontWeight, HomeCardTypography.subtitleWeight);
+          expect(
+            questionAction.fontSize,
+            width < 600 && scale == 1 ? 11 : HomeCardTypography.subtitleSize,
+          );
+          expect(questionAction.fontWeight, HomeCardTypography.titleWeight);
           expect(tester.takeException(), isNull);
           await tester.pump(const Duration(seconds: 15));
           expect(tester.widget<Opacity>(slide).opacity, 1);
@@ -115,6 +128,14 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('Explore Village Plus'), findsOneWidget);
+          final plusTitle = tester.widget<Text>(
+            find.text('Free access to Village Plus for 3 months'),
+          ).style!;
+          final plusAction = tester.widget<Text>(find.text('Explore Village Plus')).style!;
+          expect(plusTitle.fontSize, HomeCardTypography.titleSize);
+          expect(plusTitle.fontWeight, HomeCardTypography.titleWeight);
+          expect(plusAction.fontSize, HomeCardTypography.subtitleSize);
+          expect(plusAction.fontWeight, HomeCardTypography.titleWeight);
           expect(find.textContaining('March 31, 2027'), findsOneWidget);
           expect(
             tester.getSize(find.byType(VillageHomeRotator)),
@@ -239,6 +260,18 @@ void main() {
     final renderedWidth =
         tester.getTopRight(banner).dx - tester.getTopLeft(banner).dx;
     expect(renderedHeight, closeTo(renderedWidth * .24, 2));
+    expect(
+      tester.widget<Text>(find.text('The Village Question')).style!.fontSize,
+      HomeCardTypography.titleSize,
+    );
+    expect(
+      tester.widget<Text>(find.text('What helps you grow?')).style!.fontSize,
+      HomeCardTypography.subtitleSize,
+    );
+    expect(
+      tester.widget<Text>(find.text('Share Your Perspective')).style!.fontSize,
+      HomeCardTypography.subtitleSize,
+    );
     final photo = tester.widget<Image>(
       find.descendant(of: banner, matching: find.byType(Image)),
     );

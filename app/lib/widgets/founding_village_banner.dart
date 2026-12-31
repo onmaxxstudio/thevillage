@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../services/founding_village_promotion.dart';
 import '../services/daily_village_question_service.dart';
+import 'home_typography.dart';
 
 /// Keeps the campaign UI current without changing subscription claims.
 class FoundingVillageStatus extends StatefulWidget {
@@ -85,6 +86,26 @@ class FoundingVillageBanner extends StatelessWidget {
       final wide = bounds.maxWidth >= 680 && scale <= 1.5;
       final showPhoto = wide || (bounds.maxWidth >= 300 && scale <= 1.3);
       final photoWidth = showPhoto ? bounds.maxWidth * (wide ? .38 : .25) : 0.0;
+      Widget bannerText(String text, TextStyle original, TextStyle home) {
+        if (!reserveCarouselDots) return Text(text, style: original);
+        return Stack(
+          children: [
+            ExcludeSemantics(
+              child: Opacity(
+                opacity: 0,
+                child: RichText(
+                  text: TextSpan(
+                    text: text,
+                    style: DefaultTextStyle.of(context).style.merge(original),
+                  ),
+                  textScaler: MediaQuery.textScalerOf(context),
+                ),
+              ),
+            ),
+            Text(text, style: original.merge(home)),
+          ],
+        );
+      }
       return Container(
         key: const ValueKey('founding-village-banner'),
         width: double.infinity,
@@ -131,14 +152,26 @@ class FoundingVillageBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Free access to Village Plus for 3 months',
-                  style: TextStyle(
+                bannerText(
+                  'Free access to Village Plus for 3 months',
+                  TextStyle(
                     color: cream, fontFamily: 'VillagePlusDisplay',
                     fontSize: wide ? 29 : 23, height: 1.13,
-                    fontWeight: FontWeight.bold)),
+                    fontWeight: FontWeight.bold),
+                  const TextStyle(
+                    fontSize: HomeCarouselTypography.titleSize,
+                    fontWeight: HomeCarouselTypography.titleWeight,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text('Complimentary access through ${foundingVillageThrough(context, end)}.',
-                  style: const TextStyle(color: cream, fontSize: 14, height: 1.25)),
+                bannerText(
+                  'Complimentary access through ${foundingVillageThrough(context, end)}.',
+                  const TextStyle(color: cream, fontSize: 14, height: 1.25),
+                  const TextStyle(
+                    fontSize: HomeCarouselTypography.bodySize,
+                    fontWeight: HomeCarouselTypography.bodyWeight,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 const Text('No credit card. No automatic charges for promotional access.',
                   style: TextStyle(color: cream, fontSize: 12, height: 1.25)),
@@ -153,7 +186,15 @@ class FoundingVillageBanner extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       shape: const StadiumBorder(),
                     ),
-                    child: const Text('Explore Village Plus'),
+                    child: Text(
+                      'Explore Village Plus',
+                      style: reserveCarouselDots
+                          ? const TextStyle(
+                              fontSize: HomeCarouselTypography.actionSize,
+                              fontWeight: HomeCarouselTypography.actionWeight,
+                            )
+                          : null,
+                    ),
                   ),
                 ],
               ],

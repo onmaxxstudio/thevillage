@@ -1,5 +1,6 @@
 import 'package:ask_the_village/screens/village_plus_screen.dart';
 import 'package:ask_the_village/widgets/village_plus_banner.dart';
+import 'package:ask_the_village/widgets/home_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +23,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Village Plus'), findsOneWidget);
+        final titleStyle = tester.widget<Text>(find.text('Village Plus')).style!;
+        expect(titleStyle.fontSize, HomeCardTypography.titleSize);
+        expect(titleStyle.fontWeight, HomeCardTypography.titleWeight);
         expect(find.text('\$4.99'), findsOneWidget);
         await tester.tap(find.byType(InkWell));
         await tester.pumpAndSettle();
