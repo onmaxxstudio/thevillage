@@ -82,4 +82,82 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final width in [320.0, 390.0, 768.0, 1280.0]) {
+    testWidgets('planner tabs have equal size and switch selection at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var selected = PlannerOverviewMode.week;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620),
+            child: StatefulBuilder(builder: (context, setState) => PlannerModeTabs(
+              selected: selected, onChanged: (mode) => setState(() => selected = mode))),
+          ),
+        ),
+      ))));
+      await tester.pumpAndSettle();
+      final week = find.byKey(const ValueKey('planner-mode-week'));
+      final month = find.byKey(const ValueKey('planner-mode-month'));
+      final review = find.byKey(const ValueKey('planner-mode-review'));
+      expect(tester.getSize(week).width, closeTo(tester.getSize(month).width, .01));
+      expect(tester.getSize(week).width, closeTo(tester.getSize(review).width, .01));
+      expect(tester.getSize(week).height, closeTo(tester.getSize(review).height, .01));
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      expect(selected, PlannerOverviewMode.review);
+      expect(tester.widget<Material>(review).color, PlannerPalette.forest);
+      await tester.tap(month);
+      await tester.pumpAndSettle();
+      expect(selected, PlannerOverviewMode.month);
+      await tester.tap(week);
+      await tester.pumpAndSettle();
+      expect(selected, PlannerOverviewMode.week);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('task summary expands, checks items and collapses at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var completed = false;
+      var addTaps = 0;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(
+        child: Padding(padding: const EdgeInsets.all(33),
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 590),
+            child: StatefulBuilder(builder: (context, setState) => PlannerTaskSummary(
+              title: 'Your week', titleStyle: const TextStyle(fontSize: 17),
+              done: completed ? 1 : 0, total: 2, onAdd: () => addTaps++,
+              taskRows: [
+                CheckboxListTile(title: const Text('First task'),
+                  value: completed, onChanged: (value) => setState(() => completed = value!)),
+                CheckboxListTile(title: const Text('Second task'),
+                  value: false, onChanged: (_) {}),
+              ],
+            )),
+          ),
+        ),
+      ))));
+      await tester.pumpAndSettle();
+      final disclosure = find.byKey(const ValueKey('planner-task-disclosure'));
+      expect(find.text('2 tasks planned · 0 completed'), findsOneWidget);
+      expect(find.text('First task'), findsNothing);
+      await tester.tap(disclosure);
+      await tester.pumpAndSettle();
+      expect(find.text('First task'), findsOneWidget);
+      expect(find.text('Second task'), findsOneWidget);
+      await tester.tap(find.text('First task'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 tasks planned · 1 completed'), findsOneWidget);
+      await tester.tap(disclosure);
+      await tester.pumpAndSettle();
+      expect(find.text('First task'), findsNothing);
+      await tester.tap(find.text('Add task'));
+      expect(addTaps, 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
