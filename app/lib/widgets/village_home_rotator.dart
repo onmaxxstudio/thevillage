@@ -422,7 +422,10 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                   SizedBox(width: 24 * unit),
                                 SizedBox(
                                   width: phone
-                                      ? visibleWidth * .245 * unit
+                                      ? visibleWidth * .245
+                                          .clamp(106.0, 190.0)
+                                          .toDouble() *
+                                            unit
                                       : 190.0 * unit,
                                   child: button,
                                 ),
