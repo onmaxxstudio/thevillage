@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../services/founding_village_promotion.dart';
+import 'founding_village_banner.dart';
 
 class VillagePlusJoinButton extends StatefulWidget {
   const VillagePlusJoinButton({super.key, required this.onReturn});
@@ -39,6 +41,11 @@ class _VillagePlusJoinButtonState extends State<VillagePlusJoinButton> with Widg
     if (_startingCheckout) return;
     setState(() => _startingCheckout = true);
     try {
+      if (await activeFoundingVillageEnd() != null) {
+        if (mounted) widget.onReturn();
+        return;
+      }
+      if (!mounted) return;
       final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
           .httpsCallable('createVillagePlusCheckout')
           .call();
@@ -71,8 +78,8 @@ class _VillagePlusJoinButtonState extends State<VillagePlusJoinButton> with Widg
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: _startingCheckout ? null : _startCheckout,
+    return FoundingVillageStatus(builder: (context, end) => FilledButton(
+      onPressed: _startingCheckout ? null : end != null ? widget.onReturn : _startCheckout,
       style: FilledButton.styleFrom(
         backgroundColor: const Color(0xFF003B23),
         foregroundColor: const Color(0xFFFFFAF1),
@@ -83,7 +90,7 @@ class _VillagePlusJoinButtonState extends State<VillagePlusJoinButton> with Widg
               width: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : const Text('Join Now'),
-    );
+          : Text(end != null ? 'Free Village Plus' : 'Join Now'),
+    ));
   }
 }
