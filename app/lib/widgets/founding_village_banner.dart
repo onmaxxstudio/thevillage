@@ -62,7 +62,7 @@ String foundingVillageThrough(BuildContext context, DateTime end) {
   return MaterialLocalizations.of(context).formatFullDate(lastDay);
 }
 
-/// The Calm Retreat: real photography, cream typography panel, and a compact
+/// The Calm Retreat: real photography, forest-green typography panel, and a compact
 /// responsive layout. Keep a single banner in the homepage carousel.
 class FoundingVillageBanner extends StatelessWidget {
   const FoundingVillageBanner({
@@ -79,7 +79,7 @@ class FoundingVillageBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     const green = Color(0xFF073C24);
     const cream = Color(0xFFF8F4E6);
-    const line = Color(0xFFE4D7B8);
+    const line = Color(0xFFC2A66B);
     return LayoutBuilder(builder: (context, bounds) {
       final scale = MediaQuery.textScalerOf(context).scale(1);
       final wide = bounds.maxWidth >= 680 && scale <= 1.5;
@@ -90,7 +90,10 @@ class FoundingVillageBanner extends StatelessWidget {
         width: double.infinity,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: cream,
+          gradient: const LinearGradient(
+            colors: [Color(0xFF164F36), green, Color(0xFF062D1C)],
+            stops: [0, .48, 1],
+          ),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: line),
         ),
@@ -130,22 +133,22 @@ class FoundingVillageBanner extends StatelessWidget {
               children: [
                 Text('Free access to Village Plus for 3 months',
                   style: TextStyle(
-                    color: green, fontFamily: 'VillagePlusDisplay',
+                    color: cream, fontFamily: 'VillagePlusDisplay',
                     fontSize: wide ? 29 : 23, height: 1.13,
                     fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text('Complimentary access through ${foundingVillageThrough(context, end)}.',
-                  style: const TextStyle(color: green, fontSize: 14, height: 1.25)),
+                  style: const TextStyle(color: cream, fontSize: 14, height: 1.25)),
                 const SizedBox(height: 4),
                 const Text('No credit card. No automatic charges for promotional access.',
-                  style: TextStyle(color: green, fontSize: 12, height: 1.25)),
+                  style: TextStyle(color: cream, fontSize: 12, height: 1.25)),
                 if (onExplore != null) ...[
                   const SizedBox(height: 7),
                   FilledButton(
                     onPressed: onExplore,
                     style: FilledButton.styleFrom(
-                      backgroundColor: green,
-                      foregroundColor: cream,
+                      backgroundColor: cream,
+                      foregroundColor: green,
                       minimumSize: const Size(0, 40),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       shape: const StadiumBorder(),

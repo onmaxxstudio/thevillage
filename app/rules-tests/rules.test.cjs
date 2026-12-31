@@ -432,3 +432,27 @@ test('Life Together private host, location and RSVP records are callable-only, e
     await assertFails(setDoc(doc(db, 'life_experience_host_limits/'+uid), {ids: []}));
   }
 });
+
+test('regular members can query published Village Questions without exposing future or draft questions', async () => {
+  const { collection, query, where, orderBy, limit, getDocs } = require('firebase/firestore');
+  const now = Date.now();
+  const past = Timestamp.fromMillis(now - 3600000);
+  const cutoff = Timestamp.fromMillis(now - 120000);
+  const future = Timestamp.fromMillis(now + 3600000);
+  const base = 'village_daily_questions/';
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, base + 'previous'), {status:'published', publishAt:past, question:'Previous'});
+    await setDoc(doc(db, base + 'future'), {status:'published', publishAt:future, question:'Future'});
+    await setDoc(doc(db, base + 'draft'), {status:'draft', publishAt:past, question:'Draft'});
+  });
+  const db = env.authenticatedContext('ordinary-member').firestore();
+  const result = await assertSucceeds(getDocs(query(collection(db, 'village_daily_questions'),
+    where('status', '==', 'published'), where('publishAt', '<=', cutoff),
+    orderBy('publishAt', 'desc'), limit(1))));
+  require('node:assert/strict').deepEqual(result.docs.map(d => d.id), ['previous']);
+  await assertFails(getDoc(doc(db, base + 'future')));
+  await assertFails(getDoc(doc(db, base + 'draft')));
+  const guest = env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(guest, base + 'previous')));
+});

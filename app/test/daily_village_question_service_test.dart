@@ -2,6 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ask_the_village/services/daily_village_question_service.dart';
 
 void main() {
+  test('publication query cutoff tolerates small client clock skew', () {
+    final now = DateTime.utc(2026, 12, 31, 13, 0);
+    expect(DailyVillageQuestionService.publicationCutoff(now),
+        DateTime.utc(2026, 12, 31, 12, 58));
+  });
+
   group('Reset Village Question archive', () {
     final legacy = DateTime.utc(2026, 12, 26, 5);
     final first = DateTime.utc(2026, 12, 28, 5);

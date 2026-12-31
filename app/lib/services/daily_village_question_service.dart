@@ -40,10 +40,16 @@ class DailyVillageQuestionService {
     }
   }
 
+  // Use a conservative client cutoff so ordinary members' query is bounded
+  // before the server's request.time even with small device clock skew.
+  // Firestore still enforces publication time and blocks future/draft reads.
+  static DateTime publicationCutoff(DateTime now) =>
+      now.toUtc().subtract(const Duration(minutes: 2));
+
   Query<Map<String, dynamic>> _publishedQuestions() =>
       _db.collection('village_daily_questions')
           .where('status', isEqualTo: 'published')
-          .where('publishAt', isLessThanOrEqualTo: Timestamp.now())
+          .where('publishAt', isLessThanOrEqualTo: Timestamp.fromDate(publicationCutoff(DateTime.now())))
           .orderBy('publishAt', descending: true);
 
   Stream<QuerySnapshot<Map<String, dynamic>>> watchCurrent() =>

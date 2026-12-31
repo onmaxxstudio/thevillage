@@ -236,7 +236,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                 )),
                               ]),
                               const SizedBox(height: 2),
-                              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                              Flexible(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                                 stream: _currentQuestion,
                                 builder: (context, snapshot) {
                                   final docs = snapshot.data?.docs;
@@ -254,7 +254,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                       fontSize: compact ? 12 : (phoneWidth ? 14 : 16), height: 1.2),
                                   );
                                 },
-                              ),
+                              )),
                               if (compact) ...[
                                 const SizedBox(height: 4),
                                 perspectiveButton,
@@ -317,12 +317,10 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           height: 8,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: widget.promotionalEnd != null && !showQuestion
-                                ? (showQuestion == isQuestionDot ? forest : const Color(0xFFB7A06C))
-                                : (showQuestion == isQuestionDot ? gold : Colors.white.withValues(alpha: .5)),
+                            color: showQuestion == isQuestionDot
+                                ? gold : Colors.white.withValues(alpha: .5),
                             border: Border.all(
-                              color: widget.promotionalEnd != null && !showQuestion
-                                  ? const Color(0xFFB7A06C) : Colors.white.withValues(alpha: .75),
+                              color: Colors.white.withValues(alpha: .75),
                               width: .7,
                             ),
                           ),

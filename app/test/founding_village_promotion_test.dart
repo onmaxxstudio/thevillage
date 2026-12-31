@@ -1,5 +1,6 @@
 import 'package:ask_the_village/services/founding_village_promotion.dart';
 import 'package:ask_the_village/widgets/founding_village_banner.dart';
+import 'package:ask_the_village/widgets/village_home_rotator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,4 +35,45 @@ void main() {
     expect(find.textContaining('No credit card'), findsOneWidget);
     expect(find.byType(FilledButton), findsNothing);
   });
+
+  for (final width in [320.0, 390.0, 1100.0]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('complimentary carousel remains compact and rotates at $width / $scale',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 1400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: Scaffold(body: SingleChildScrollView(
+            child: VillageHomeRotator(
+              isPlusMember: width == 1100 || scale == 2,
+              promotionalEnd: foundingVillageDefaultEnd,
+              questionStream: const Stream.empty(),
+            ),
+          )),
+        ));
+        await tester.pump();
+        final slide = find.byKey(const ValueKey('village-plus-carousel-slide'));
+        expect(tester.widget<Opacity>(slide).opacity, 0);
+        final initial = tester.getSize(find.byType(VillageHomeRotator));
+        expect(find.text('The Village Question'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 15));
+        expect(tester.widget<Opacity>(slide).opacity, 1);
+        expect(find.text('Free access to Village Plus for 3 months'), findsOneWidget);
+        expect(find.text('Explore Village Plus'), findsOneWidget);
+        expect(find.textContaining('March 31, 2027'), findsOneWidget);
+        expect(tester.getSize(find.byType(VillageHomeRotator)), initial);
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 15));
+        expect(tester.widget<Opacity>(slide).opacity, 0);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
 }
