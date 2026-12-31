@@ -3,6 +3,7 @@ import 'monthly_focus_screen.dart';
 import 'monthly_gathering_screen.dart';
 import 'monthly_gathering_schedule.dart';
 import 'december_challenge_screen.dart';
+import 'founding_village_banner.dart';
 
 /// Premium-only experiences are distinct from the free tools below this panel.
 /// Buttons show previews until enrollment and the event schedule are available.
@@ -19,7 +20,7 @@ class VillagePlusPremiumSection extends StatelessWidget {
     height: 1.12,
   );
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => FoundingVillageStatus(builder: (context, end) => LayoutBuilder(
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 600;
       final large = MediaQuery.textScalerOf(context).scale(14) > 19;
@@ -112,7 +113,7 @@ class VillagePlusPremiumSection extends StatelessWidget {
                 colors: [Color(0xFFFFE88A), Color(0xFFF2C649)],
               ),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
@@ -123,7 +124,7 @@ class VillagePlusPremiumSection extends StatelessWidget {
                 SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    'VILLAGE PLUS',
+                    end != null ? 'VILLAGE PLUS · FREE' : 'VILLAGE PLUS',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Color(0xFF092E1D),
@@ -139,7 +140,7 @@ class VillagePlusPremiumSection extends StatelessWidget {
         ),
       );
     },
-  );
+  ));
 
   Widget _experience(
     BuildContext context,
