@@ -380,7 +380,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
                       Icon(Icons.arrow_forward, size: 15),
                     ])),
                 ])),
-              ])),
+              ]))
           else
             Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('No experiences scheduled here yet.', style: type.subtitle)),
         for (final row in upcoming) _card(row),
