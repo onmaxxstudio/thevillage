@@ -80,6 +80,21 @@ void main() {
       expect(tester.getTopLeft(find.text('Explore more')).dy,
         lessThan(tester.getTopLeft(find.text('Upcoming experiences')).dy));
       expect(find.text('Host an experience'), findsOneWidget);
+      final browse = tester.getRect(find.text('Browse activities'));
+      final host = tester.getRect(find.byKey(const ValueKey('life-together-host-button')));
+      expect((browse.center.dy - host.center.dy).abs(), lessThan(12));
+      expect(host.left, greaterThan(browse.left));
+      final sprout = find.byKey(const ValueKey('life-together-empty-sprout'));
+      expect(sprout, findsOneWidget);
+      final manage = find.byKey(const ValueKey('life-together-manage-button'));
+      expect(manage, findsOneWidget);
+      expect((tester.getCenter(sprout).dx - tester.getCenter(manage).dx).abs(), lessThan(2));
+      await tester.ensureVisible(manage);
+      await tester.tap(manage);
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing to review'), findsOneWidget);
+      await tester.tap(manage);
+      await tester.pumpAndSettle();
       final next = find.byTooltip('Next featured activities');
       await tester.ensureVisible(next);
       await tester.tap(next);
