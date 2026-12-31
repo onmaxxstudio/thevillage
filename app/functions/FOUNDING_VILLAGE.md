@@ -1,6 +1,6 @@
 # Founding Village 2027
 
-Complimentary access applies to registered members from 2027-01-01 00:00 ET
+Complimentary access applies to registered members from 2026-12-31 00:00 ET
 (05:00 UTC) until 2027-04-01 00:00 ET (04:00 UTC, exclusive). Existing paid
 subscriptions and permanent founder access remain independent. No Stripe
 customer, checkout, subscription, or billing claim is created by the campaign.

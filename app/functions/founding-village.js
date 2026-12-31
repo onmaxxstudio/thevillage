@@ -1,5 +1,5 @@
 'use strict';
-const START = Date.parse('2027-01-01T05:00:00Z');
+const START = Date.parse('2026-12-31T05:00:00Z');
 const DEFAULT_END = Date.parse('2027-04-01T04:00:00Z');
 
 function isFoundingVillageActive(now, config) {

@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const {isFoundingVillageActive, foundingVillageActive} = require('./founding-village');
 const t = Date.parse;
 test('Eastern midnight boundaries and default end are exclusive', () => {
-  assert.equal(isFoundingVillageActive(t('2027-01-01T04:59:59.999Z'), null), false);
-  assert.equal(isFoundingVillageActive(t('2027-01-01T05:00:00Z'), null), true);
+  assert.equal(isFoundingVillageActive(t('2026-12-31T04:59:59.999Z'), null), false);
+  assert.equal(isFoundingVillageActive(t('2026-12-31T05:00:00Z'), null), true);
   assert.equal(isFoundingVillageActive(t('2027-04-01T03:59:59.999Z'), null), true);
   assert.equal(isFoundingVillageActive(t('2027-04-01T04:00:00Z'), null), false);
 });

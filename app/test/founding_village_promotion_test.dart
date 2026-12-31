@@ -8,8 +8,8 @@ void main() {
   DateTime? ends(DateTime now, {bool registered = true, Map<String, dynamic>? config}) =>
       foundingVillageEnd(now: now, registered: registered, configuration: config);
   test('default dates honor Eastern time including DST', () {
-    expect(ends(DateTime.utc(2027, 1, 1, 4, 59, 59)), isNull);
-    expect(ends(DateTime.utc(2027, 1, 1, 5)), foundingVillageDefaultEnd);
+    expect(ends(DateTime.utc(2026, 12, 31, 4, 59, 59)), isNull);
+    expect(ends(DateTime.utc(2026, 12, 31, 5)), foundingVillageDefaultEnd);
     expect(ends(DateTime.utc(2027, 4, 1, 3, 59, 59)), foundingVillageDefaultEnd);
     expect(ends(DateTime.utc(2027, 4, 1, 4)), isNull);
     expect(ends(DateTime.utc(2027, 2, 1), registered: false), isNull);
@@ -30,7 +30,7 @@ void main() {
       body: FoundingVillageBanner(end: foundingVillageDefaultEnd),
     )));
     expect(tester.takeException(), isNull);
-    expect(find.text('Village Plus is free'), findsOneWidget);
+    expect(find.text('Free access to Village Plus for 3 months'), findsOneWidget);
     expect(find.textContaining('No credit card'), findsOneWidget);
     expect(find.byType(FilledButton), findsNothing);
   });
