@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 
 /// The approved monthly-reset mockup's exact pastel family.
 class PlannerPalette {
-  static const cream = Color(0xFFFCF7EE);
-  static const forest = Color(0xFF16481B);
-  static const oliveLine = Color(0xFFAAB59A);
-  static const tab = Color(0xFFF8EEE0);
-  static const intention = Color(0xFFE2E5D1);
-  static const peach = Color(0xFFFCECDB);
-  static const sage = Color(0xFFECEBDA);
-  static const lavender = Color(0xFFF1E7EC);
-  static const blue = Color(0xFFE2E9E8);
-  static const review = Color(0xFFFAF0DE);
+  static const cream = Color(0xFFFFFAF1);
+  static const forest = Color(0xFF234629);
+  static const oliveLine = Color(0xFFB7A780);
+  static const tab = Color(0xFFF6EADB);
+  static const intention = Color(0xFFE4E9DC);
+  static const peach = Color(0xFFF3E6CD);
+  static const sage = Color(0xFFE1E5D3);
+  static const lavender = Color(0xFFDCE3CE);
+  static const blue = Color(0xFFE8EBDD);
+  static const review = Color(0xFF193A25);
+  static const gold = Color(0xFFB78943);
 }
 
 enum PlannerIllustration {
@@ -68,16 +69,17 @@ class PlannerShortcutCard extends StatelessWidget {
             Expanded(child: Column(mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title, style: TextStyle(fontFamily: 'VillagePlusDisplay',
-                  fontSize: compact ? 15 : 17, color: const Color(0xFF172019),
+                  fontSize: compact ? 15 : 17,
+                  color: tint == PlannerPalette.review ? PlannerPalette.cream : const Color(0xFF172019),
                   fontWeight: FontWeight.w700, height: 1.12)),
                 if (detail.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(detail, style: const TextStyle(fontSize: 12,
-                    color: Color(0xFF4F594B))),
+                  Text(detail, style: TextStyle(fontSize: 12,
+                    color: tint == PlannerPalette.review ? const Color(0xFFF5E5C6) : const Color(0xFF4F594B))),
                 ],
               ])),
             const SizedBox(width: 3),
-            const Icon(Icons.chevron_right, color: PlannerPalette.forest, size: 22),
+            Icon(Icons.chevron_right, color: tint == PlannerPalette.review ? PlannerPalette.gold : PlannerPalette.forest, size: 22),
           ]));
         }),
       ),
