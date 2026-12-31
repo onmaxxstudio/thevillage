@@ -23,7 +23,6 @@ import 'profile_screen.dart';
 import 'notifications_screen.dart';
 import 'settings_screen.dart';
 import 'about_contact_screen.dart';
-import 'village_plus_screen.dart';
 import '../widgets/village_home_rotator.dart';
 import '../widgets/home_overview_layout.dart';
 import '../widgets/home_typography.dart';
@@ -378,15 +377,10 @@ class _HomeScreenState extends State<HomeScreen>
 
 
   Widget _buildVillagePlusBanner() => FoundingVillageStatus(
-    builder: (context, end) => Column(children: [
-      if (end != null) ...[
-        FoundingVillageBanner(end: end, onExplore: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const VillagePlusScreen()),
-        )),
-        const SizedBox(height: 12),
-      ],
-      VillageHomeRotator(isPlusMember: _isVillagePlusMember! || end != null),
-    ]),
+    builder: (context, end) => VillageHomeRotator(
+      isPlusMember: _isVillagePlusMember!,
+      promotionalEnd: end,
+    ),
   );
 
   Widget _buildFeatureGrid() {
