@@ -13,14 +13,17 @@ class VillageTabHeader extends StatelessWidget {
     super.key,
     required this.title,
     required this.onMenu,
-    required this.onNotifications,
+    this.onNotifications,
+    this.trailingBuilder,
     this.showBrand = true,
     this.onBack,
   });
 
   final String title;
   final bool showBrand;
-  final VoidCallback onMenu, onNotifications;
+  final VoidCallback onMenu;
+  final VoidCallback? onNotifications;
+  final Widget Function(double iconSize)? trailingBuilder;
   final VoidCallback? onBack;
   static const forest = Color(0xFF103A23);
   static const cream = Color(0xFFFFFAF1);
@@ -131,7 +134,9 @@ class VillageTabHeader extends StatelessWidget {
                     SizedBox(
                       width: 48,
                       height: 48,
-                      child: ValueListenableBuilder<int>(
+                      child: trailingBuilder != null
+                          ? trailingBuilder!(29 * icons)
+                          : ValueListenableBuilder<int>(
                         valueListenable: NotificationService.unreadCount,
                         builder: (context, count, _) => Stack(
                           clipBehavior: Clip.none,
@@ -186,14 +191,17 @@ class VillageRootTabLayout extends StatelessWidget {
     super.key,
     required this.title,
     required this.onMenu,
-    required this.onNotifications,
+    this.onNotifications,
+    this.trailingBuilder,
     required this.child,
     this.showBrand = true,
   });
 
   final String title;
   final bool showBrand;
-  final VoidCallback onMenu, onNotifications;
+  final VoidCallback onMenu;
+  final VoidCallback? onNotifications;
+  final Widget Function(double iconSize)? trailingBuilder;
   final Widget child;
 
   static bool hasHeader(BuildContext context) =>
@@ -204,7 +212,8 @@ class VillageRootTabLayout extends StatelessWidget {
     color: VillageTabHeader.cream,
     child: Column(
       children: [
-        VillageTabHeader(title: title, onMenu: onMenu, onNotifications: onNotifications, showBrand: showBrand),
+        VillageTabHeader(title: title, onMenu: onMenu, onNotifications: onNotifications,
+          trailingBuilder: trailingBuilder, showBrand: showBrand),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,
