@@ -54,7 +54,7 @@ service cloud.firestore {
     }
 
     // This optional server-managed document overrides only the exclusive end.
-    // An invalid override fails closed. With no override the Q1 dates apply.
+    // An invalid override fails closed. With no override the scheduled dates apply.
     match /app_config/founding_village {
       allow get: if signedIn();
       allow list, create, update, delete: if false;
@@ -63,7 +63,7 @@ service cloud.firestore {
     function foundingVillageActive() {
       let config = /databases/$(database)/documents/app_config/founding_village;
       return request.auth.token.firebase.sign_in_provider != 'anonymous' &&
-        request.time >= timestamp.date(2027, 1, 1) + duration.value(5, 'h') &&
+        request.time >= timestamp.date(2026, 12, 31) + duration.value(5, 'h') &&
         ((!exists(config) && request.time < timestamp.date(2027, 4, 1) + duration.value(4, 'h')) ||
           (exists(config) && get(config).data.get('endsAt', null) is timestamp &&
            request.time < get(config).data.endsAt));
