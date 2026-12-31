@@ -5,7 +5,8 @@ import 'package:flutter/rendering.dart';
 // A native image also works in browsers running CanvasKit without WebGL.
 // No pointer events: the existing banner InkWell owns the entire tap target.
 class VillagePlusPhoto extends StatelessWidget {
-  const VillagePlusPhoto({super.key});
+  const VillagePlusPhoto({super.key, this.compact = false});
+  final bool compact;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: HtmlElementView.fromTagName(
@@ -18,10 +19,11 @@ class VillagePlusPhoto extends StatelessWidget {
         image.style
           ..width = '100%'
           ..height = '100%'
-          ..objectFit = 'cover'
+          ..objectFit = compact ? 'contain' : 'cover'
           ..objectPosition = 'left center'
-          ..maskImage = 'linear-gradient(to right, black 35%, transparent 100%)'
-          ..webkitMaskImage = 'linear-gradient(to right, black 35%, transparent 100%)'
+          ..maskImage = 'linear-gradient(to right, black 65%, transparent 100%)'
+          ..webkitMaskImage =
+              'linear-gradient(to right, black 65%, transparent 100%)'
           ..pointerEvents = 'none';
       },
     ),
