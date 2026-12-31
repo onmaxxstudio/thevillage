@@ -92,7 +92,7 @@ void main() {
       final searchField = find.byKey(const ValueKey('life-experience-search'));
       expect(searchField, findsOneWidget);
       final slot = find.byKey(const ValueKey('life-experience-search-slot'));
-      final oldButton = find.descendant(of: slot, matching: find.byType(FilledButton));
+      final oldButton = find.descendant(of: slot, matching: find.byWidgetPredicate((widget) => widget is FilledButton));
       expect(tester.getRect(slot), tester.getRect(oldButton));
       expect(tester.getTopLeft(searchField).dy,
         lessThan(tester.getTopLeft(find.text('Find your kind of together')).dy));
