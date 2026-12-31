@@ -14,8 +14,8 @@ function fakeDb(data) {
     }};
   }
   return {collection(name){return {doc:id=>ref(name+'/'+id),where(field,op,value){
-    assert.equal(op,'==');
-    return {limit:n=>({get:async()=>({docs:Object.keys(data).filter(path=>path.startsWith(name+'/')&&path.split('/').length===2&&data[path][field]===value).slice(0,n).map(snap)})})};
+    assert.ok(['==','array-contains'].includes(op));
+    return {limit:n=>({get:async()=>({docs:Object.keys(data).filter(path=>path.startsWith(name+'/')&&path.split('/').length===2&&(op==='=='?data[path][field]===value:data[path][field]?.includes(value))).slice(0,n).map(snap)})})};
   }}}};
 }
 const long='Neighbor-'+'a'.repeat(32);
@@ -54,3 +54,16 @@ test('unverified short alias does not qualify',async()=>{
   assert.equal(paths(result).includes('village_posts/one'),false);
 });
 test('malformed UID refused',async()=>{await assert.rejects(exportAccountData({db:fakeDb({}),uid:'a/b'}),/UID/);});
+
+
+test('exports own Life Together host details and RSVP without other members or links',async()=>{
+  const data={'life_experiences/hosted':{hostUid:'a',attendees:['b'],title:'Own',location:'https://own.example'},
+    'life_experiences/joined':{hostUid:'b',attendees:['a','c'],title:'Joined',location:'https://private.example',status:'published'},
+    'life_experiences/other':{hostUid:'b',attendees:['c'],title:'Other'}};
+  const result=await exportAccountData({db:fakeDb(data),uid:'a'});
+  assert.deepEqual(paths(result),['life_experiences/hosted','life_experiences/joined']);
+  assert.equal(result.records[0].data.attendees,undefined);
+  assert.equal(result.records[1].data.location,undefined);
+  assert.equal(result.records[1].data.hostUid,undefined);
+  assert.equal(result.records[1].data.rsvp,true);
+});

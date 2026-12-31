@@ -1,4 +1,5 @@
 import 'package:ask_the_village/screens/journey_partners_screen.dart';
+import 'package:ask_the_village/screens/life_experience_hosting.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,7 +28,65 @@ class FakeJourneyApi implements JourneyPartnerGateway {
   }
 }
 
+class FakeExperienceApi implements LifeExperienceGateway {
+  bool joined = false;
+  final bool admin;
+  FakeExperienceApi({this.admin = false});
+  @override
+  Future<ExperienceRow> call(String action, [ExperienceRow fields = const {}]) async {
+    if (action == 'join') joined = true;
+    if (action == 'leave') joined = false;
+    return {
+      'version': 1, 'admin': admin, 'mine': [], 'review': [],
+      'upcoming': [{
+        'id': 'test_event', 'title': 'Sunday Book Club', 'description': 'Read together',
+        'category': 'bookClub', 'scope': 'village', 'format': 'virtual',
+        'startsAt': DateTime.now().add(const Duration(days: 2)).millisecondsSinceEpoch,
+        'duration': 60, 'capacity': 5, 'count': joined ? 1 : 0,
+        'host': '@host', 'status': 'published', 'official': false, 'mine': false,
+        'joined': joined,
+        if (joined) 'location': 'https://example.com/private',
+      }],
+    };
+  }
+}
+
 void main() {
+  for (final width in [320.0, 390.0, 768.0, 1440.0]) {
+    testWidgets('Life Together hosting and RSVP fit width $width', (tester) async {
+      final api = FakeExperienceApi();
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+        child: LifeExperienceHosting(gateway: api, onFind: () {}),
+      ))));
+      await tester.pumpAndSettle();
+      expect(find.text('Host an experience'), findsOneWidget);
+      expect(find.text('Sunday Book Club'), findsOneWidget);
+      expect(find.text('Open meeting link'), findsNothing);
+      await tester.ensureVisible(find.text('RSVP'));
+      await tester.tap(find.text('RSVP'));
+      await tester.pumpAndSettle();
+      expect(api.joined, true);
+      expect(find.text('Open meeting link'), findsOneWidget);
+      expect(find.text('Cancel RSVP'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('member hosting opens a dedicated creation form', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      child: LifeExperienceHosting(gateway: FakeExperienceApi()),
+    ))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Host an experience'));
+    await tester.pumpAndSettle();
+    expect(find.text('Experience name'), findsOneWidget);
+    expect(find.text('Description'), findsOneWidget);
+    expect(find.textContaining('moderator will review'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Life Together posts a group request and invites through existing gateway', (tester) async {
     final api = FakeJourneyApi(lifeReady: true);
     tester.view.physicalSize = const Size(390, 844);
@@ -92,3 +151,4 @@ void main() {
     });
   }
 }
+

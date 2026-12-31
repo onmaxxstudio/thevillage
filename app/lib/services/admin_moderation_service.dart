@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 
 class AdminModerationService {
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
@@ -31,6 +32,12 @@ class AdminModerationService {
     required String targetType,
     required String targetId,
   }) async {
+    if (targetType == 'life_experience') {
+      await FirebaseFunctions.instanceFor(region: 'us-east1').httpsCallable('lifeExperience').call({
+        'action': 'remove', 'id': targetId, 'note': 'Removed following a moderation report.',
+      });
+      return true;
+    }
     if (targetType == 'post') {
       await deletePost(targetId);
       return true;
@@ -86,3 +93,4 @@ class AdminModerationService {
     });
   }
 }
+

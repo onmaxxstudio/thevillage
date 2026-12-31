@@ -6,6 +6,7 @@ import '../services/village_community_catalog.dart';
 import '../widgets/home_typography.dart';
 import '../widgets/life_experience_icon.dart';
 import 'journey_partners_screen.dart';
+import 'life_experience_hosting.dart';
 
 enum LifeExperience {
   bookClub('Book Club', 'Read and reflect together.', Icons.menu_book_outlined),
@@ -86,36 +87,26 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
                         style: type.subtitle.copyWith(color: cream, height: 1.4)),
                     ]),
                   ),
-                  if (selected != null) ...[
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(child: Text(selected?.label ?? 'Upcoming experiences',
-                      style: type.title.copyWith(color: green))),
-                    if (selected != null)
-                      TextButton(onPressed: () => setState(() => selected = null),
-                        child: const Text('Show all')),
-                  ]),
                   if (selected == LifeExperience.watchParties)
-                    Padding(padding: const EdgeInsets.only(bottom: 12),
+                    Padding(padding: const EdgeInsets.only(top: 12),
                       child: Text('Watch through your own authorized streaming service. '
                         'Life Together does not broadcast movies or shows.',
                         style: type.subtitle.copyWith(height: 1.4))),
-                  if (snapshot.hasError)
-                    const Padding(padding: EdgeInsets.all(12),
-                      child: Text('Experiences could not be loaded. Please come back later.'))
-                  else if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
-                    const Padding(padding: EdgeInsets.all(20),
-                      child: Center(child: CircularProgressIndicator()))
-                  else if (visible.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(16)),
-                      child: Text('No experiences have been scheduled here yet. '
-                        'Check back for new events.', style: type.subtitle.copyWith(height: 1.4)),
-                    )
-                  else
-                    for (final event in visible) _eventCard(event, type),
-                  ],
+                  LifeExperienceHosting(selectedCategory: selected?.name,
+                    onFind: () => setState(() => selected = null),
+                    hasOfficial: visible.isNotEmpty,
+                    official: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (selected != null)
+                        Row(children: [
+                          Expanded(child: Text(selected!.label, style: type.subtitle.copyWith(color: green))),
+                          TextButton(onPressed: () => setState(() => selected = null), child: const Text('Show all')),
+                        ]),
+                      if (snapshot.hasError)
+                        const Text('Official experiences could not be loaded.'),
+                      if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
+                        const LinearProgressIndicator(),
+                      for (final event in visible) _eventCard(event, type),
+                    ])),
                   const SizedBox(height: 16),
                   Text('Explore experiences', style: type.title.copyWith(color: green)),
                   const SizedBox(height: 10),
@@ -131,36 +122,6 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
                       'Find an accountability partner or small group.', false,
                       () => Navigator.of(context).push<void>(MaterialPageRoute<void>(
                         builder: (_) => const JourneyPartnersScreen())), type)),
-                  if (selected == null) ...[
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(child: Text(selected?.label ?? 'Upcoming experiences',
-                      style: type.title.copyWith(color: green))),
-                    if (selected != null)
-                      TextButton(onPressed: () => setState(() => selected = null),
-                        child: const Text('Show all')),
-                  ]),
-                  if (selected == LifeExperience.watchParties)
-                    Padding(padding: const EdgeInsets.only(bottom: 12),
-                      child: Text('Watch through your own authorized streaming service. '
-                        'Life Together does not broadcast movies or shows.',
-                        style: type.subtitle.copyWith(height: 1.4))),
-                  if (snapshot.hasError)
-                    const Padding(padding: EdgeInsets.all(12),
-                      child: Text('Experiences could not be loaded. Please come back later.'))
-                  else if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
-                    const Padding(padding: EdgeInsets.all(20),
-                      child: Center(child: CircularProgressIndicator()))
-                  else if (visible.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(color: pale, borderRadius: BorderRadius.circular(16)),
-                      child: Text('No experiences have been scheduled here yet. '
-                        'Check back for new events.', style: type.subtitle.copyWith(height: 1.4)),
-                    )
-                  else
-                    for (final event in visible) _eventCard(event, type),
-                  ],
                 ],
               );
             },
@@ -205,7 +166,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       decoration: BoxDecoration(color: Colors.white,
         borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(lifeExperienceFor(event).label, style: type.subtitle.copyWith(
+        Text('${lifeExperienceFor(event).label} · Official Village event', style: type.subtitle.copyWith(
           color: green, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(event.text('title', 'Village experience'), style: type.title),
@@ -235,3 +196,4 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
     );
   }
 }
+

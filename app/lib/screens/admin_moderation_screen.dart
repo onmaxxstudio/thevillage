@@ -144,7 +144,7 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
                               child: const Text('Resolve'),
                             ),
                           if (status == 'open' &&
-                              (targetType == 'post' || targetType == 'reply'))
+                              (targetType == 'post' || targetType == 'reply' || targetType == 'life_experience'))
                             OutlinedButton(
                               onPressed: () => _deleteReportedTarget(
                                 reportId: doc.id,
@@ -152,7 +152,7 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
                                 targetId: targetId,
                               ),
                               child: Text(
-                                targetType == 'post' ? 'Delete Post' : 'Delete Reply',
+                                targetType == 'life_experience' ? 'Remove Experience' : targetType == 'post' ? 'Delete Post' : 'Delete Reply',
                               ),
                             ),
                         ],
@@ -248,3 +248,4 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
+

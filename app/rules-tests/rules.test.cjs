@@ -414,3 +414,21 @@ test('only active administrators can edit descriptive fields of adopted communit
   await assertFails(setDoc(doc(admin,'member_communities/member-community'),{name:'New name'},{merge:true}));
   await assertFails(setDoc(doc(member,'member_communities/member-community'),{managedBy:'village_admin'},{merge:true}));
 });
+
+
+
+test('Life Together private host, location and RSVP records are callable-only, even for admins', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'admins/admin'), {active: true});
+    await setDoc(doc(ctx.firestore(), 'life_experiences/event1'), {
+      hostUid: 'alice', attendees: ['bob'], location: 'https://example.com/private',
+      status: 'published',
+    });
+  });
+  for (const uid of ['alice', 'bob', 'admin']) {
+    const db = env.authenticatedContext(uid).firestore();
+    await assertFails(getDoc(doc(db, 'life_experiences/event1')));
+    await assertFails(setDoc(doc(db, 'life_experiences/event2'), {status: 'published'}));
+    await assertFails(setDoc(doc(db, 'life_experience_host_limits/'+uid), {ids: []}));
+  }
+});
