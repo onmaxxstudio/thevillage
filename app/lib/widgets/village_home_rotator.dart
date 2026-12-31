@@ -251,37 +251,30 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
               // Approved reference: 675 x 162, or 24% of card width.
               final photoWidth = stacked
                   ? 0.0
-                  : (compact
-                        ? bounds.maxWidth * .24
-                        : phone
-                        ? bounds.maxWidth * .22
-                        : 215.0);
+                  : phone
+                  ? bounds.maxWidth * .20
+                  : 215.0;
               final leading = stacked
                   ? 12.0 * unit
-                  : compact
+                  : phone
                   ? bounds.maxWidth * .20
                   : photoWidth - 4 * unit;
-              final trailing = (phone ? 12.0 : 30.0) * unit;
+              final trailing = (phone ? visibleWidth * .05 : 30.0) * unit;
               final bottom = widget.canRotate
                   ? (15.0 * unit).clamp(29.0, double.infinity).toDouble()
                   : 12.0 * unit;
               final minimumHeight =
-                  (compact
-                      ? visibleWidth * .24
-                      : phone
-                      ? 116.0
-                      : 134.0) *
-                  unit;
+                  (phone ? visibleWidth * .24 : 134.0) * unit;
               final button = FilledButton(
                 onPressed: () => _openQuestion(context),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFFFF8E9),
                   foregroundColor: forest,
                   padding: EdgeInsets.symmetric(
-                    horizontal: (phone ? 7 : 14) * unit,
+                    horizontal: (phone ? 6 : 14) * unit,
                     vertical: 8 * unit,
                   ),
-                  minimumSize: Size(0, 44 * unit),
+                  minimumSize: Size(0, (phone ? 54 : 44) * unit),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: VisualDensity.standard,
                   shape: const StadiumBorder(),
@@ -314,7 +307,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                 style: TextStyle(
                   fontFamily: 'VillagePlusDisplay',
                   color: Colors.white,
-                  fontSize: HomeCarouselTypography.titleSize,
+                  fontSize: phone ? 24 : HomeCarouselTypography.titleSize,
                   height: 1.12,
                   fontWeight: HomeCarouselTypography.titleWeight,
                 ),
@@ -417,13 +410,19 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           : Row(
                               children: [
                                 Expanded(child: question),
-                                SizedBox(width: (phone ? 8 : 24) * unit),
+                                if (phone) ...[
+                                  SizedBox(width: 18 * unit),
+                                  Container(
+                                    width: 1.5 * unit,
+                                    height: 92 * unit,
+                                    color: gold.withValues(alpha: .9),
+                                  ),
+                                  SizedBox(width: 20 * unit),
+                                ] else
+                                  SizedBox(width: 24 * unit),
                                 SizedBox(
                                   width: phone
-                                      ? (visibleWidth * .29)
-                                                .clamp(106.0, 160.0)
-                                                .toDouble() *
-                                            unit
+                                      ? visibleWidth * .245 * unit
                                       : 190.0 * unit,
                                   child: button,
                                 ),
