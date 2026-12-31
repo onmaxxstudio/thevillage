@@ -225,7 +225,6 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
               final overviewTextMultiplier = scale < 1
                   ? HomeOverviewTypography.textMultiplier
                   : 1.0;
-              final fontUnit = unit / overviewTextMultiplier;
               final phone = visibleWidth < 800;
               final stacked =
                   visibleWidth < 300 ||
@@ -278,15 +277,9 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         'Share Your Perspective',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize:
-                              (compact
-                                  ? 11
-                                  : phone
-                                  ? 12
-                                  : 15) *
-                              fontUnit,
+                          fontSize: HomeCarouselTypography.actionSize,
                           height: 1.1,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: HomeCarouselTypography.actionWeight,
                         ),
                       ),
                     ),
@@ -300,9 +293,9 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                 style: TextStyle(
                   fontFamily: 'VillagePlusDisplay',
                   color: Colors.white,
-                  fontSize: (phone ? 17 : 34) * fontUnit,
+                  fontSize: HomeCarouselTypography.titleSize,
                   height: 1.12,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: HomeCarouselTypography.titleWeight,
                 ),
               );
               final question = Column(
@@ -323,13 +316,8 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         'Come with a question. Leave with a perspective.',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize:
-                          (compact
-                              ? 10.5
-                              : phone
-                              ? 12
-                              : 16) *
-                          fontUnit,
+                      fontSize: HomeCarouselTypography.bodySize,
+                      fontWeight: HomeCarouselTypography.bodyWeight,
                       height: 1.2,
                     ),
                   ),

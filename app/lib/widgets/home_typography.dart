@@ -40,15 +40,20 @@ class HomeOverviewTypography {
 
 // Shared sizing keeps the overview cards in step with Growth Studio.
 class HomeCardTypography {
+  static const double titleSize = 19;
+  static const double subtitleSize = 13;
+  static const FontWeight titleWeight = FontWeight.w700;
+  static const FontWeight subtitleWeight = FontWeight.w400;
+
   HomeCardTypography(BuildContext context, double width) {
     final scale = (width / 300).clamp(.78, 1.0);
     final base = GoogleFonts.playfairDisplay(
       color: const Color(0xFF172019),
       height: 1.05,
-      fontWeight: FontWeight.w700,
+      fontWeight: titleWeight,
     );
     final maxWidth = width - (26 * scale) - (24 * scale) - (13 * scale * 2);
-    var size = 19.0 * scale;
+    var size = titleSize * scale;
     final painter = TextPainter(
       text: TextSpan(text: 'Community Hub', style: base.copyWith(fontSize: size)),
       maxLines: 1,
@@ -64,7 +69,7 @@ class HomeCardTypography {
     title = base.copyWith(fontSize: size);
     subtitle = GoogleFonts.inter(
       color: const Color(0xFF172019),
-      fontSize: 13.0 * scale,
+      fontSize: subtitleSize * scale,
       height: 1.18,
     );
     painter.dispose();
@@ -92,3 +97,15 @@ class HomeCardTypography {
   late final TextStyle subtitle;
 }
 
+
+/// The bottom carousel is part of Home, so use the same nominal card
+/// hierarchy rather than giving its slides an independent display scale.
+/// Keep the slide's own font families, colors, line heights and geometry.
+class HomeCarouselTypography {
+  static const double titleSize = HomeCardTypography.titleSize;
+  static const double bodySize = HomeCardTypography.subtitleSize;
+  static const double actionSize = HomeCardTypography.subtitleSize;
+  static const FontWeight titleWeight = HomeCardTypography.titleWeight;
+  static const FontWeight bodyWeight = HomeCardTypography.subtitleWeight;
+  static const FontWeight actionWeight = HomeCardTypography.titleWeight;
+}
