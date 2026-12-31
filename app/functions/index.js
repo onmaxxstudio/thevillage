@@ -9,6 +9,20 @@ const { foundingVillageActive } = require('./founding-village');
 const {createJourneyPartnerService}=require('./journey-partners');
 admin.initializeApp();
 const db = admin.firestore();
+const {createPublishedVillageQuestions} = require('./published-village-questions');
+const publishedVillageQuestions = createPublishedVillageQuestions({db});
+exports.publishedVillageQuestions = onCall({region:'us-east1', enforceAppCheck:false, maxInstances:8}, async request => {
+  try {
+    return await publishedVillageQuestions(request.auth?.uid, request.data);
+  } catch (error) {
+    if (['unauthenticated', 'invalid-argument', 'permission-denied'].includes(error.code)) {
+      throw new HttpsError(error.code, error.message);
+    }
+    console.error('Published Village Question read failed', error.code || error.name);
+    throw new HttpsError('internal', 'Could not load Village Questions.');
+  }
+});
+
 // Anonymous directory stays disabled until the matching endpoint AND account
 // deletion integration have been deployed and verified in the project.
 const journeyEnabled=defineString('JOURNEY_PARTNERS_ENABLED',{default:'false'});

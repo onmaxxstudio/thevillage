@@ -2,6 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ask_the_village/services/daily_village_question_service.dart';
 
 void main() {
+  test('server summary retains original document ID and publication time', () {
+    final published = DateTime.utc(2026, 12, 30, 5);
+    final question = VillageQuestionSummary.fromJson({
+      'id': 'legacy-question-id',
+      'question': 'What is on your mind?',
+      'publishAtMillis': published.millisecondsSinceEpoch,
+    });
+    expect(question.id, 'legacy-question-id');
+    expect(question.question, 'What is on your mind?');
+    expect(question.publishAt, published);
+  });
+
   group('Reset Village Question archive', () {
     final legacy = DateTime.utc(2026, 12, 26, 5);
     final first = DateTime.utc(2026, 12, 28, 5);
