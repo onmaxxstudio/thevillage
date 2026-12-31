@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../services/founding_village_promotion.dart';
+import '../widgets/founding_village_banner.dart';
 
 class VillagePlusScreen extends StatefulWidget {
   const VillagePlusScreen({super.key});
@@ -20,6 +22,7 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
       _error = null;
     });
     try {
+      if (await activeFoundingVillageEnd() != null || !mounted) return;
       final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
           .httpsCallable('createVillagePlusCheckout')
           .call();
@@ -61,7 +64,7 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
         'Downloadable reflection workbooks',
       ]),
     ];
-    return Scaffold(
+    return FoundingVillageStatus(builder: (context, end) => Scaffold(
       backgroundColor: cream,
       appBar: AppBar(title: const Text('Village Plus'), backgroundColor: cream),
       body: Center(
@@ -70,7 +73,7 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
-              Container(
+              if (end != null) FoundingVillageBanner(end: end) else Container(
                 padding: const EdgeInsets.all(26),
                 decoration: BoxDecoration(color: green,
                   borderRadius: BorderRadius.circular(24)),
@@ -120,6 +123,12 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
                   ),
                 ),
               const SizedBox(height: 10),
+              if (end != null) ...[
+                const Center(child: Text('Your complimentary access is active.', textAlign: TextAlign.center,
+                  style: TextStyle(color: green, fontSize: 18, fontWeight: FontWeight.bold))),
+                const SizedBox(height: 12),
+                const Text('Existing paid subscriptions continue under their current terms. Promotional access does not create a subscription.', textAlign: TextAlign.center),
+              ] else ...[
               const Center(child: Text('\$4.99/month',
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: green))),
               const SizedBox(height: 18),
@@ -149,10 +158,11 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
               const Text('Secure checkout. Your membership unlocks after payment confirmation.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: green, height: 1.5)),
+              ],
             ],
           ),
         ),
       ),
-    );
+    ));
   }
 }
