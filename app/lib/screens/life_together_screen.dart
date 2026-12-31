@@ -62,6 +62,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       widget.events ?? AdminContentService().watchPublished('events');
 
   final _upcomingKey = GlobalKey();
+  final _experienceSearch = TextEditingController();
   int _featuredPage = 0;
   final _featuredController = ScrollController();
   static const _choices = <_DiscoveryChoice>[
@@ -83,6 +84,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
   @override
   void dispose() {
     _featuredController.dispose();
+    _experienceSearch.dispose();
     super.dispose();
   }
 
@@ -99,7 +101,12 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       duration: const Duration(milliseconds: 280), curve: Curves.easeInOut);
   }
 
+  void _searchChanged(String value) {
+    setState(() => selected = null);
+  }
+
   void _find() {
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => selected = null);
     _scrollToUpcoming();
   }
@@ -143,6 +150,8 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
         builder: (_) => const JourneyPartnersScreen()));
       return;
     }
+    FocusManager.instance.primaryFocus?.unfocus();
+    _experienceSearch.clear();
     setState(() => selected = selected == choice.experience ? null : choice.experience);
     _scrollToUpcoming();
   }
@@ -170,8 +179,15 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
             builder: (context, snapshot) {
               final all = (snapshot.data ?? const <ManagedContentItem>[])
                   .where(isLifeTogetherEvent).toList();
-              final visible = all.where((event) => selected == null ||
-                  lifeExperienceFor(event) == selected).toList();
+              final query = _experienceSearch.text;
+              final visible = all.where((event) =>
+                  (selected == null || lifeExperienceFor(event) == selected) &&
+                  matchesExperienceSearch(query, [
+                    event.text('title'), event.text('description'),
+                    event.text('dateTimeLabel'), event.text('format'),
+                    event.text('experienceType'), lifeExperienceFor(event).label,
+                    if (lifeExperienceFor(event) == LifeExperience.bookClub) 'Book Clubs',
+                  ])).toList();
               return ListView(
                 padding: const EdgeInsets.only(bottom: 12),
                 children: [
@@ -182,6 +198,8 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
                       gateway: widget.gateway,
                       selectedCategory: selected?.name,
                       onFind: _find,
+                      searchController: _experienceSearch,
+                      onSearchChanged: _searchChanged,
                       discovery: _discovery(type),
                       more: _more(type),
                       upcomingKey: _upcomingKey,

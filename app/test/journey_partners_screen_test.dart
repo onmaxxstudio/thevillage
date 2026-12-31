@@ -76,7 +76,7 @@ void main() {
       )));
       await tester.pumpAndSettle();
       for (final label in ['Life is better together.', 'Find your people. Make memories.',
-        'Journey Partners', 'Find an experience', 'Host an experience', 'View all']) {
+        'Journey Partners', 'Host an experience', 'View all']) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.text('Village Gatherings'), findsWidgets);
@@ -89,7 +89,12 @@ void main() {
         lessThan(tester.getTopLeft(find.text('Happening in the Village')).dy));
       expect(tester.getTopLeft(find.text('Happening in the Village')).dy,
         lessThan(tester.getTopLeft(find.text('More ways to connect')).dy));
-      expect(tester.getTopLeft(find.text('Find an experience')).dy,
+      final searchField = find.byKey(const ValueKey('life-experience-search'));
+      expect(searchField, findsOneWidget);
+      final slot = find.byKey(const ValueKey('life-experience-search-slot'));
+      final oldButton = find.descendant(of: slot, matching: find.byType(FilledButton));
+      expect(tester.getRect(slot), tester.getRect(oldButton));
+      expect(tester.getTopLeft(searchField).dy,
         lessThan(tester.getTopLeft(find.text('Find your kind of together')).dy));
       final typography = HomeCardTypography.forNativeOverview(
         tester.element(find.text('Find your kind of together')));
@@ -247,6 +252,39 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('experience search filters both sources and restores results when cleared', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: LifeTogetherScreen(
+      events: Stream.value(const [
+        ManagedContentItem(id: 'official', data: {
+          'community': 'Life Together', 'experienceType': 'meetups',
+          'title': 'Coffee with neighbors', 'description': 'An outdoor gathering',
+          'dateTimeLabel': 'January 15', 'format': 'In person',
+        }),
+      ]),
+      gateway: FakeExperienceApi(),
+    )));
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('life-experience-search'));
+    expect(find.text('Sunday Book Club'), findsOneWidget);
+    expect(find.text('Coffee with neighbors'), findsOneWidget);
+    await tester.enterText(search, 'VIRTUAL book');
+    await tester.pumpAndSettle();
+    expect(find.text('Sunday Book Club'), findsOneWidget);
+    expect(find.text('Coffee with neighbors'), findsNothing);
+    await tester.enterText(search, 'coffee');
+    await tester.pumpAndSettle();
+    expect(find.text('Sunday Book Club'), findsNothing);
+    expect(find.text('Coffee with neighbors'), findsOneWidget);
+    await tester.enterText(search, 'no matching activity');
+    await tester.pumpAndSettle();
+    expect(find.text('No experiences match your search.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sunday Book Club'), findsOneWidget);
+    expect(find.text('Coffee with neighbors'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('member hosting opens a dedicated creation form', (tester) async {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
       child: LifeExperienceHosting(gateway: FakeExperienceApi()),

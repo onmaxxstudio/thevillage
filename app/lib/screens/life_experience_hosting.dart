@@ -18,6 +18,13 @@ const categories = <String, String>{
   'activities': 'Shared Activities', 'gatherings': 'Village Gatherings',
 };
 typedef ExperienceRow = Map<String, dynamic>;
+
+// Search only data already visible to the current member.
+bool matchesExperienceSearch(String query, Iterable<String> fields) {
+  final haystack = fields.join(' ').toLowerCase();
+  return query.trim().toLowerCase().split(RegExp(r'\s+'))
+      .every(haystack.contains);
+}
 List<ExperienceRow> _rows(dynamic value) => value is List
     ? value.whereType<Map>().map((v) => Map<String, dynamic>.from(v)).toList() : [];
 String _str(ExperienceRow row, String key) => (row[key] ?? '').toString();
@@ -45,10 +52,12 @@ String _error(Object error) {
 }
 
 class LifeExperienceHosting extends StatefulWidget {
-  const LifeExperienceHosting({super.key, this.selectedCategory, this.gateway, this.onFind, this.official, this.hasOfficial = false, this.discovery, this.upcomingKey, this.more, this.officialReady = true});
+  const LifeExperienceHosting({super.key, this.selectedCategory, this.gateway, this.onFind, this.searchController, this.onSearchChanged, this.official, this.hasOfficial = false, this.discovery, this.upcomingKey, this.more, this.officialReady = true});
   final String? selectedCategory;
   final LifeExperienceGateway? gateway;
   final VoidCallback? onFind;
+  final TextEditingController? searchController;
+  final ValueChanged<String>? onSearchChanged;
   final Widget? official;
   final bool hasOfficial;
   // The discovery layout is supplied by the Life Together overview.
@@ -63,6 +72,7 @@ class LifeExperienceHosting extends StatefulWidget {
 
 class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
   late final LifeExperienceGateway _api = widget.gateway ?? FirebaseLifeExperienceGateway();
+  final _searchFocus = FocusNode();
   ExperienceRow? _home;
   bool _busy = false;
   bool _showManagement = false;
@@ -74,6 +84,12 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
   void initState() {
     super.initState();
     if (_signedIn) _run(() => _api.call('home'));
+  }
+
+  @override
+  void dispose() {
+    _searchFocus.dispose();
+    super.dispose();
   }
 
   Future<void> _run(Future<ExperienceRow> Function() task, [String? success]) async {
@@ -280,8 +296,18 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
       if (widget.more != null) widget.more!,
     ]);
     final type = HomeCardTypography.forNativeOverview(context);
+    final query = widget.searchController?.text ?? '';
     final upcoming = _rows(_home?['upcoming']).where((row) =>
-      widget.selectedCategory == null || row['category'] == widget.selectedCategory).toList();
+      (widget.selectedCategory == null || row['category'] == widget.selectedCategory) &&
+      matchesExperienceSearch(query, [
+        _str(row, 'title'), _str(row, 'description'),
+        categories[_str(row, 'category')] ?? '',
+        if (row['category'] == 'bookClub') 'Book Clubs',
+        row['format'] == 'virtual' ? 'Virtual online' : 'In person in-person',
+        _date(context, row),
+        if (row['format'] == 'inPerson' && (row['mine'] == true || row['joined'] == true))
+          _str(row, 'location'),
+      ])).toList();
     final mine = _rows(_home?['mine']);
     final review = _rows(_home?['review']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -290,15 +316,84 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
         if (widget.discovery != null) {
           final textStyle = type.subtitle.copyWith(fontWeight: FontWeight.w600);
           final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(11));
-          final find = FilledButton.icon(
+          final findButton = FilledButton.icon(
             onPressed: widget.onFind,
             style: FilledButton.styleFrom(
               backgroundColor: _green, foregroundColor: Colors.white,
               minimumSize: const Size(0, 40),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
               textStyle: textStyle, shape: shape),
-            icon: const Icon(Icons.explore_outlined, size: 19),
-            label: const Text('Find an experience', textAlign: TextAlign.center));
+            icon: Opacity(opacity: widget.searchController == null ? 1 : 0,
+              child: const Icon(Icons.explore_outlined, size: 19)),
+            label: Opacity(opacity: widget.searchController == null ? 1 : 0,
+              child: const Text('Find an experience', textAlign: TextAlign.center)));
+          final find = widget.searchController == null ? findButton : Stack(
+            key: const ValueKey('life-experience-search-slot'),
+            alignment: Alignment.center,
+            children: [
+              // Let the previous button's layout determine the slot, including
+              // its responsive minimum size, wrapping and tap-target padding.
+              ExcludeFocus(child: IgnorePointer(child: ExcludeSemantics(child: findButton))),
+              Positioned.fill(
+                child: Material(
+                    type: MaterialType.transparency,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(children: [
+                        GestureDetector(
+                          onTap: _searchFocus.requestFocus,
+                          child: const Icon(Icons.search, size: 19, color: Colors.white)),
+                        const SizedBox(width: 5),
+                        Expanded(child: LayoutBuilder(builder: (context, fieldConstraints) {
+                          final painter = TextPainter(
+                            text: TextSpan(text: 'Find an experience', style: textStyle),
+                            textDirection: Directionality.of(context),
+                            textScaler: MediaQuery.textScalerOf(context),
+                            maxLines: 1,
+                          )..layout();
+                          final hint = painter.width <= fieldConstraints.maxWidth
+                              ? 'Find an experience' : 'Search';
+                          painter.dispose();
+                          return Semantics(label: 'Find an experience',
+                            child: TextField(
+                            key: const ValueKey('life-experience-search'),
+                            controller: widget.searchController,
+                            focusNode: _searchFocus,
+                            onChanged: widget.onSearchChanged,
+                            onSubmitted: (_) => widget.onFind?.call(),
+                            textInputAction: TextInputAction.search,
+                            style: textStyle.copyWith(color: Colors.white),
+                            cursorColor: Colors.white,
+                            decoration: InputDecoration(
+                              hintText: hint,
+                              hintStyle: textStyle.copyWith(color: Colors.white),
+                              isCollapsed: true,
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                          );
+                        })),
+                        if (query.isNotEmpty)
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              widget.searchController!.clear();
+                              widget.onSearchChanged?.call('');
+                            },
+                            child: const SizedBox(width: 24, height: 36,
+                              child: Tooltip(message: 'Clear search',
+                                child: Icon(Icons.close, size: 17, color: Colors.white))),
+                          ),
+                      ]),
+                    ),
+                  ),
+              ),
+            ],
+          );
           final host = OutlinedButton.icon(
             onPressed: _busy || _home == null ? null : () => _host(),
             style: OutlinedButton.styleFrom(
@@ -349,7 +444,10 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
       if (widget.official != null) widget.official!,
       if (_home != null) ...[
         if (upcoming.isEmpty && !widget.hasOfficial && widget.officialReady && !_busy)
-          if (widget.discovery != null)
+          if (query.trim().isNotEmpty)
+            Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text('No experiences match your search.', style: type.subtitle))
+          else if (widget.discovery != null)
             Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
