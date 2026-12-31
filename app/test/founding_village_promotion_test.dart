@@ -1,85 +1,249 @@
 import 'package:ask_the_village/services/founding_village_promotion.dart';
 import 'package:ask_the_village/services/daily_village_question_service.dart';
 import 'package:ask_the_village/widgets/founding_village_banner.dart';
+import 'package:ask_the_village/widgets/home_overview_layout.dart';
 import 'package:ask_the_village/widgets/village_home_rotator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  DateTime? ends(DateTime now, {bool registered = true, Map<String, dynamic>? config}) =>
-      foundingVillageEnd(now: now, registered: registered, configuration: config);
+  DateTime? ends(
+    DateTime now, {
+    bool registered = true,
+    Map<String, dynamic>? config,
+  }) => foundingVillageEnd(
+    now: now,
+    registered: registered,
+    configuration: config,
+  );
   test('default dates honor Eastern time including DST', () {
     expect(ends(DateTime.utc(2026, 12, 31, 4, 59, 59)), isNull);
     expect(ends(DateTime.utc(2026, 12, 31, 5)), foundingVillageDefaultEnd);
-    expect(ends(DateTime.utc(2027, 4, 1, 3, 59, 59)), foundingVillageDefaultEnd);
+    expect(
+      ends(DateTime.utc(2027, 4, 1, 3, 59, 59)),
+      foundingVillageDefaultEnd,
+    );
     expect(ends(DateTime.utc(2027, 4, 1, 4)), isNull);
     expect(ends(DateTime.utc(2027, 2, 1), registered: false), isNull);
   });
-  test('server override controls expiration and invalid config fails closed', () {
-    final customEnd = DateTime.utc(2027, 5, 1, 4);
-    final config = {'endsAt': Timestamp.fromDate(customEnd)};
-    expect(ends(DateTime.utc(2027, 4, 15), config: config), customEnd);
-    expect(ends(customEnd, config: config), isNull);
-    expect(ends(DateTime.utc(2027, 2, 1), config: {'endsAt': 'invalid'}), isNull);
-  });
-  testWidgets('banner fits narrow phone and contains no payment CTA', (tester) async {
+  test(
+    'server override controls expiration and invalid config fails closed',
+    () {
+      final customEnd = DateTime.utc(2027, 5, 1, 4);
+      final config = {'endsAt': Timestamp.fromDate(customEnd)};
+      expect(ends(DateTime.utc(2027, 4, 15), config: config), customEnd);
+      expect(ends(customEnd, config: config), isNull);
+      expect(
+        ends(DateTime.utc(2027, 2, 1), config: {'endsAt': 'invalid'}),
+        isNull,
+      );
+    },
+  );
+  testWidgets('banner fits narrow phone and contains no payment CTA', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(320, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(
-      body: FoundingVillageBanner(end: foundingVillageDefaultEnd),
-    )));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FoundingVillageBanner(end: foundingVillageDefaultEnd),
+        ),
+      ),
+    );
     expect(tester.takeException(), isNull);
-    expect(find.text('Free access to Village Plus for 3 months'), findsOneWidget);
+    expect(
+      find.text('Free access to Village Plus for 3 months'),
+      findsOneWidget,
+    );
     expect(find.textContaining('No credit card'), findsOneWidget);
     expect(find.byType(FilledButton), findsNothing);
   });
 
   for (final width in [320.0, 390.0, 1100.0]) {
     for (final scale in [1.0, 2.0]) {
-      testWidgets('complimentary carousel remains compact and rotates at $width / $scale',
-          (tester) async {
+      testWidgets(
+        'complimentary carousel remains compact and rotates at $width / $scale',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 1400);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: VillageHomeRotator(
+                    isPlusMember: width == 1100 || scale == 2,
+                    promotionalEnd: foundingVillageDefaultEnd,
+                    questionStream: Stream.value([
+                      VillageQuestionSummary(
+                        id: 'legacy-id',
+                        question: 'What helps you grow?',
+                        publishAt: DateTime.utc(2026, 12, 30, 5),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          final slide = find.byKey(
+            const ValueKey('village-plus-carousel-slide'),
+            skipOffstage: false,
+          );
+          expect(tester.widget<Opacity>(slide).opacity, 0);
+          final initial = tester.getSize(find.byType(VillageHomeRotator));
+          expect(find.text('The Village Question'), findsOneWidget);
+          expect(find.text('What helps you grow?'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pump(const Duration(seconds: 15));
+          expect(tester.widget<Opacity>(slide).opacity, 1);
+          expect(
+            find.text('Free access to Village Plus for 3 months'),
+            findsOneWidget,
+          );
+          expect(find.text('Explore Village Plus'), findsOneWidget);
+          expect(find.textContaining('March 31, 2027'), findsOneWidget);
+          expect(
+            tester.getSize(find.byType(VillageHomeRotator)),
+            tester.getSize(find.byType(FoundingVillageBanner)),
+          );
+          if (width == 390 && scale == 1) {
+            expect(initial.height, lessThanOrEqualTo(120));
+            expect(initial.height, greaterThanOrEqualTo(110));
+          }
+          expect(tester.takeException(), isNull);
+          await tester.pump(const Duration(seconds: 15));
+          expect(tester.widget<Opacity>(slide).opacity, 0);
+          expect(find.text('What helps you grow?'), findsOneWidget);
+          expect(tester.getSize(find.byType(VillageHomeRotator)), initial);
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
+    }
+  }
+
+  for (final width in [280.0, 320.0, 390.0, 600.0, 1100.0]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('long question and complete CTA fit at $width / $scale', (
+        tester,
+      ) async {
         tester.view.physicalSize = Size(width, 1400);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        await tester.pumpWidget(MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-            child: child!,
-          ),
-          home: Scaffold(body: SingleChildScrollView(
-            child: VillageHomeRotator(
-              isPlusMember: width == 1100 || scale == 2,
-              promotionalEnd: foundingVillageDefaultEnd,
-              questionStream: Stream.value([
-                VillageQuestionSummary(id: 'legacy-id', question: 'What helps you grow?',
-                  publishAt: DateTime.utc(2026, 12, 30, 5)),
-              ]),
+        const question =
+            'What is one practical thing that helped you with '
+            'showing up for a struggling friend, and why?';
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
             ),
-          )),
-        ));
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: VillageHomeRotator(
+                  isPlusMember: true,
+                  questionStream: Stream.value([
+                    VillageQuestionSummary(
+                      id: 'published',
+                      question: question,
+                      publishAt: DateTime.utc(2026, 12, 30, 5),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        );
         await tester.pump();
-        final slide = find.byKey(const ValueKey('village-plus-carousel-slide'));
-        expect(tester.widget<Opacity>(slide).opacity, 0);
-        final initial = tester.getSize(find.byType(VillageHomeRotator));
-        expect(find.text('The Village Question'), findsOneWidget);
-        expect(find.text('What helps you grow?'), findsOneWidget);
+        final banner = tester.getRect(
+          find.byKey(const ValueKey('village-question-banner')),
+        );
+        final label = find.text('Share Your Perspective');
+        final body = find.text(question);
+        final button = find.ancestor(
+          of: label,
+          matching: find.byType(FilledButton),
+        );
+        for (final finder in [label, body, find.text('The Village Question')]) {
+          final paragraph = tester.renderObject<RenderParagraph>(finder);
+          expect(paragraph.didExceedMaxLines, isFalse);
+          final rect = tester.getRect(finder);
+          expect(rect.left, greaterThanOrEqualTo(banner.left));
+          expect(rect.right, lessThanOrEqualTo(banner.right));
+          expect(rect.top, greaterThanOrEqualTo(banner.top));
+          expect(rect.bottom, lessThanOrEqualTo(banner.bottom));
+        }
+        expect(
+          tester.getRect(button).contains(tester.getCenter(label)),
+          isTrue,
+        );
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
         expect(tester.takeException(), isNull);
-        await tester.pump(const Duration(seconds: 15));
-        expect(tester.widget<Opacity>(slide).opacity, 1);
-        expect(find.text('Free access to Village Plus for 3 months'), findsOneWidget);
-        expect(find.text('Explore Village Plus'), findsOneWidget);
-        expect(find.textContaining('March 31, 2027'), findsOneWidget);
-        expect(tester.getSize(find.byType(VillageHomeRotator)), initial);
-        expect(tester.takeException(), isNull);
-        await tester.pump(const Duration(seconds: 15));
-        expect(tester.widget<Opacity>(slide).opacity, 0);
-        expect(find.text('What helps you grow?'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }
   }
+  testWidgets(
+    'phone homepage has 116px visible question banner after canvas fitting',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeOverviewLayout(
+              header: const SizedBox(height: 30),
+              sections: [
+                VillageHomeRotator(
+                  isPlusMember: true,
+                  promotionalEnd: foundingVillageDefaultEnd,
+                  questionStream: Stream.value([
+                    VillageQuestionSummary(
+                      id: 'published',
+                      question: 'What helps you grow?',
+                      publishAt: DateTime.utc(2026, 12, 30, 5),
+                    ),
+                  ]),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final banner = find.byKey(const ValueKey('village-question-banner'));
+      final renderedHeight =
+          tester.getBottomLeft(banner).dy - tester.getTopLeft(banner).dy;
+      expect(renderedHeight, inInclusiveRange(110.0, 120.0));
+      final button = find.ancestor(
+        of: find.text('Share Your Perspective'),
+        matching: find.byType(FilledButton),
+      );
+      expect(
+        tester.getBottomLeft(button).dy - tester.getTopLeft(button).dy,
+        greaterThanOrEqualTo(43.9),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

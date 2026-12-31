@@ -22,6 +22,11 @@ class HomeOverviewLayout extends StatelessWidget {
   final double textScaleMultiplier;
   final bool expandWide;
 
+  /// The actual display scale of the fitted overview canvas. Unfitted
+  /// layouts and standalone widgets use ordinary logical pixels.
+  static double canvasScaleOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_HomeOverviewScale>()?.scale ?? 1;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -72,7 +77,7 @@ class HomeOverviewLayout extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.fitWidth,
             alignment: Alignment.topCenter,
-            child: content,
+            child: _HomeOverviewScale(scale: scale, child: content),
           ),
         );
         return SingleChildScrollView(
@@ -87,6 +92,15 @@ class HomeOverviewLayout extends StatelessWidget {
   }
 }
 
+
+class _HomeOverviewScale extends InheritedWidget {
+  const _HomeOverviewScale({required this.scale, required super.child});
+  final double scale;
+
+  @override
+  bool updateShouldNotify(covariant _HomeOverviewScale oldWidget) =>
+      scale != oldWidget.scale;
+}
 
 /// Home uses a 768-wide mobile canvas with a 1.22 text multiplier.
 /// Normalize the other root tabs' visible typography against that reference

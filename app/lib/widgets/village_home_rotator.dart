@@ -4,6 +4,8 @@ import '../services/daily_village_question_service.dart';
 import '../screens/daily_village_question_screen.dart';
 import '../screens/village_plus_screen.dart';
 import 'founding_village_banner.dart';
+import 'home_overview_layout.dart';
+import 'home_typography.dart';
 import 'village_plus_banner.dart';
 import 'village_plus_photo.dart';
 
@@ -42,14 +44,19 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
 
   void _watchQuestion() {
     _questionSubscription?.cancel();
-    final stream = widget.questionStream ?? DailyVillageQuestionService().watchCurrent();
-    _questionSubscription = stream.listen((questions) {
-      if (mounted) setState(() {
-        _currentQuestion = questions.isEmpty ? null : questions.first;
-      });
-    }, onError: (Object error) {
-      if (mounted) setState(() => _currentQuestion = null);
-    });
+    final stream =
+        widget.questionStream ?? DailyVillageQuestionService().watchCurrent();
+    _questionSubscription = stream.listen(
+      (questions) {
+        if (mounted)
+          setState(() {
+            _currentQuestion = questions.isEmpty ? null : questions.first;
+          });
+      },
+      onError: (Object error) {
+        if (mounted) setState(() => _currentQuestion = null);
+      },
+    );
   }
 
   @override
@@ -77,7 +84,6 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
     setState(() => _question = !_question);
     _restart();
   }
-
 
   @override
   void dispose() {
@@ -110,216 +116,289 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
               if (direction > 0 && !_question) _switch();
               _dragDistance = 0;
             },
-      child: SizedBox(
-      child: Stack(children: [
-      // Both slides share the intrinsic footprint; the hidden slide isn't interactive.
-      Opacity(
-        key: const ValueKey('village-plus-carousel-slide'),
-        opacity: showQuestion ? 0 : 1,
-        child: IgnorePointer(
-          ignoring: showQuestion,
-          child: ExcludeSemantics(
-            excluding: showQuestion,
-            child: widget.promotionalEnd == null
-                ? const VillagePlusBanner()
-                : FoundingVillageBanner(
-                    end: widget.promotionalEnd!,
-                    reserveCarouselDots: true,
-                    onExplore: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const VillagePlusScreen()),
-                    ),
-                  ),
-          ),
-        ),
-      ),
-      if (showQuestion)
-        Positioned.fill(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: Material(
-              color: forest,
-              child: InkWell(
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => const CurrentVillageQuestionScreen(),
-                )),
-                child: LayoutBuilder(builder: (context, bounds) {
-                  final compact = bounds.maxWidth < 470;
-                  final phoneWidth = bounds.maxWidth < 800;
-                  final perspectiveButton = SizedBox(
-                    width: double.infinity,
-                    height: compact ? 44 : 60,
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const CurrentVillageQuestionScreen(),
+      child: Stack(
+        children: [
+          // The visible slide owns its height. Offstage keeps the Plus slide
+          // mounted without forcing its taller promotional footprint on the question.
+          Offstage(
+            offstage: showQuestion,
+            child: Opacity(
+              key: const ValueKey('village-plus-carousel-slide'),
+              opacity: showQuestion ? 0 : 1,
+              child: IgnorePointer(
+                ignoring: showQuestion,
+                child: ExcludeSemantics(
+                  excluding: showQuestion,
+                  child: widget.promotionalEnd == null
+                      ? const VillagePlusBanner()
+                      : FoundingVillageBanner(
+                          end: widget.promotionalEnd!,
+                          reserveCarouselDots: true,
+                          onExplore: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const VillagePlusScreen(),
+                            ),
+                          ),
                         ),
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFF8E9),
-                        foregroundColor: forest,
-                        padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 7),
-                        minimumSize: Size(0, compact ? 44 : 60),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              compact ? 'Share Your Perspective' : 'Share Your\nPerspective',
-                              textAlign: TextAlign.center,
-                              maxLines: compact ? 1 : 2,
-                              softWrap: false,
-                              style: TextStyle(
-                                fontSize: compact ? 12 : 15,
-                                height: 1.1,
-                                fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          if (showQuestion) _buildQuestionBanner(context),
+          if (widget.canRotate)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 5,
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final isQuestionDot in [false, true])
+                      Semantics(
+                        button: true,
+                        label: isQuestionDot
+                            ? 'Show the Village Question'
+                            : 'Show Village Plus',
+                        selected: showQuestion == isQuestionDot,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            if (showQuestion != isQuestionDot) _switch();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 8,
+                            ),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: showQuestion == isQuestionDot
+                                    ? gold
+                                    : Colors.white.withValues(alpha: .5),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: .75),
+                                  width: .7,
+                                ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 3),
-                          Icon(Icons.arrow_forward, size: compact ? 18 : 24),
-                        ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _openQuestion(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const CurrentVillageQuestionScreen(),
+      ),
+    );
+  }
+
+  Widget _buildQuestionBanner(BuildContext context) {
+    return ClipRRect(
+      key: const ValueKey('village-question-banner'),
+      borderRadius: BorderRadius.circular(22),
+      child: Material(
+        color: forest,
+        child: InkWell(
+          onTap: () => _openQuestion(context),
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              // Home uses a fitted 768-wide canvas on phones. Convert
+              // visual dimensions to its logical coordinates so the intended
+              // mobile height and tap target survive the outer transform.
+              final scale = HomeOverviewLayout.canvasScaleOf(context);
+              final unit = 1.0 / scale;
+              final visibleWidth = bounds.maxWidth * scale;
+              final overviewTextMultiplier = scale < 1
+                  ? HomeOverviewTypography.textMultiplier
+                  : 1.0;
+              final fontUnit = unit / overviewTextMultiplier;
+              final phone = visibleWidth < 800;
+              final stacked =
+                  visibleWidth < 300 ||
+                  MediaQuery.textScalerOf(context).scale(1) /
+                          overviewTextMultiplier >
+                      1.3;
+              final photoWidth = stacked
+                  ? 0.0
+                  : (phone ? bounds.maxWidth * .22 : 215.0);
+              final leading = stacked ? 12.0 * unit : photoWidth - 4 * unit;
+              final trailing = (phone ? 12.0 : 30.0) * unit;
+              final bottom = widget.canRotate
+                  ? (15.0 * unit).clamp(29.0, double.infinity).toDouble()
+                  : 12.0 * unit;
+              final minimumHeight = (phone ? 116.0 : 134.0) * unit;
+              final button = FilledButton(
+                onPressed: () => _openQuestion(context),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFFFF8E9),
+                  foregroundColor: forest,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: (phone ? 7 : 14) * unit,
+                    vertical: 8 * unit,
+                  ),
+                  minimumSize: Size(0, 44 * unit),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.standard,
+                  shape: const StadiumBorder(),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Share Your Perspective',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: (phone ? 12 : 15) * fontUnit,
+                          height: 1.1,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  );
-                  return Stack(children: [
-                    const Positioned.fill(child: DecoratedBox(
-                      decoration: BoxDecoration(gradient: LinearGradient(
-                        colors: [Color(0xFF214A30), forest, Color(0xFF062B1C)],
-                      )),
-                    )),
+                    SizedBox(width: 3 * unit),
+                    Icon(Icons.arrow_forward, size: (phone ? 17 : 24) * unit),
+                  ],
+                ),
+              );
+              final title = Text(
+                'The Village Question',
+                style: TextStyle(
+                  fontFamily: 'VillagePlusDisplay',
+                  color: Colors.white,
+                  fontSize: (phone ? 17 : 34) * fontUnit,
+                  height: 1.12,
+                  fontWeight: FontWeight.bold,
+                ),
+              );
+              final question = Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (stacked)
+                    title
+                  else
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: title,
+                    ),
+                  SizedBox(height: 3 * unit),
+                  Text(
+                    _currentQuestion?.question ??
+                        'Come with a question. Leave with a perspective.',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: (phone ? 12 : 16) * fontUnit,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              );
+              return Stack(
+                children: [
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xFF214A30),
+                            forest,
+                            Color(0xFF062B1C),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!stacked)
                     Positioned(
-                      left: 0, top: 0, bottom: 0,
-                      width: phoneWidth ? bounds.maxWidth * .22 : 215,
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: photoWidth,
                       child: ShaderMask(
                         blendMode: BlendMode.dstIn,
                         shaderCallback: (rect) => const LinearGradient(
-                          colors: [Colors.white, Colors.white, Colors.transparent],
+                          colors: [
+                            Colors.white,
+                            Colors.white,
+                            Colors.transparent,
+                          ],
                           stops: [0, .35, 1],
                         ).createShader(rect),
                         child: const VillagePlusPhoto(),
                       ),
                     ),
-                    Positioned(
-                      right: 0, bottom: 0, left: 0,
-                      child: IgnorePointer(child: CustomPaint(
-                        size: const Size(double.infinity, 18),
+                  const Positioned(
+                    right: 0,
+                    bottom: 0,
+                    left: 0,
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        size: Size(double.infinity, 18),
                         painter: _QuestionGoldWave(),
-                      )),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        phoneWidth ? bounds.maxWidth * .20 : 220, 8,
-                        phoneWidth ? 34 : 30, 26),
-                      child: Row(children: [
-                        Expanded(
-                          flex: compact ? 8 : 7,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(children: [
-                                Expanded(child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text('The Village Question',
-                                    style: TextStyle(
-                                      fontFamily: 'VillagePlusDisplay',
-                                      color: Colors.white,
-                                      fontSize: compact ? 20 : (phoneWidth ? 28 : 34),
-                                      fontWeight: FontWeight.bold)),
-                                )),
-                              ]),
-                              const SizedBox(height: 2),
-                              Flexible(child: Text(
-                                _currentQuestion?.question ??
-                                    'Come with a question. Leave with a perspective.',
-                                maxLines: 6,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: Colors.white,
-                                  fontSize: compact ? 12 : (phoneWidth ? 14 : 16), height: 1.2),
-                              )),
-                              if (compact) ...[
-                                const SizedBox(height: 4),
-                                perspectiveButton,
-                              ],
-                            ],
-                          ),
-                        ),
-                        if (!compact) Container(
-                          width: 1, height: bounds.maxHeight * .55,
-                          margin: EdgeInsets.symmetric(
-                            horizontal: compact ? 7 : 12),
-                          color: gold.withValues(alpha: .8),
-                        ),
-                        if (!compact) Expanded(
-                          flex: 4,
-                          child: LayoutBuilder(
-                            builder: (context, panel) => Center(
-                              child: SizedBox(
-                                width: panel.maxWidth * .88,
-                                child: perspectiveButton,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ]),
-                    ),
-                  ]);
-                }),
-              ),
-            ),
-          ),
-        ),
-      if (widget.canRotate)
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 5,
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final isQuestionDot in [false, true])
-                  Semantics(
-                    button: true,
-                    label: isQuestionDot
-                        ? 'Show the Village Question'
-                        : 'Show Village Plus',
-                    selected: showQuestion == isQuestionDot,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        if (showQuestion != isQuestionDot) _switch();
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 8),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: showQuestion == isQuestionDot
-                                ? gold : Colors.white.withValues(alpha: .5),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: .75),
-                              width: .7,
-                            ),
-                          ),
-                        ),
                       ),
                     ),
                   ),
-              ],
-            ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      leading,
+                      8 * unit,
+                      trailing,
+                      bottom,
+                    ),
+                    child: ConstrainedBox(
+                      // A compact baseline, not a maximum: longer questions and
+                      // accessibility text can grow without clipping the button.
+                      constraints: BoxConstraints(
+                        minHeight: minimumHeight - 8 * unit - bottom,
+                      ),
+                      child: stacked
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                question,
+                                SizedBox(height: 6 * unit),
+                                button,
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                Expanded(child: question),
+                                SizedBox(width: (phone ? 8 : 24) * unit),
+                                SizedBox(
+                                  width: phone
+                                      ? (visibleWidth * .29)
+                                                .clamp(106.0, 160.0)
+                                                .toDouble() *
+                                            unit
+                                      : 190.0 * unit,
+                                  child: button,
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
-    ]),
-    ),
+      ),
     );
   }
 }
@@ -330,13 +409,16 @@ class _QuestionGoldWave extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final path = Path()
       ..moveTo(size.width * .38, size.height)
-      ..quadraticBezierTo(size.width * .67, -8,
-          size.width, size.height * .65);
-    canvas.drawPath(path, Paint()
-      ..color = const Color(0xFFE8C575)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3);
+      ..quadraticBezierTo(size.width * .67, -8, size.width, size.height * .65);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFE8C575)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
   }
+
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
