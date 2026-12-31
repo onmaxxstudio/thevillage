@@ -286,7 +286,9 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
         if (requiredWidth > minimumWidth) minimumWidth = requiredWidth;
       }
     }
-    final preferredWidth = (viewport * .252).clamp(86.0, 220.0).toDouble();
+    final enlarged = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final preferredWidth = (enlarged ? viewport * .54 : (viewport - 15) / 4)
+        .clamp(86.0, 220.0).toDouble();
     final cardWidth = (minimumWidth > preferredWidth ? minimumWidth : preferredWidth)
         .clamp(1.0, viewport).toDouble();
     final photoHeight = cardWidth * .83;
@@ -361,18 +363,29 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
             errorBuilder: (_, __, ___) => Image.asset(
               'assets/images/life_feature_${choice.photo}.webp', height: photoHeight, fit: BoxFit.cover)),
           Padding(padding: const EdgeInsets.fromLTRB(6, 7, 6, 2),
-            child: Text.rich(
-              TextSpan(children: [
-                WidgetSpan(alignment: PlaceholderAlignment.middle,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 3),
-                    child: LifeExperienceIcon(icon: choice.icon, color: gold, size: iconSize),
-                  )),
-                TextSpan(text: choice.label),
-              ]),
-              key: ValueKey('life-card-title-${choice.photo}'),
-              semanticsLabel: choice.label,
-              style: type.title.copyWith(color: green, height: 1.12),
+            child: Semantics(
+              label: choice.label,
+              excludeSemantics: true,
+              // Break between words, never inside a word. Each word retains
+              // Home typography; the scale-down guard only applies if a
+              // single word would exceed even the full available card width.
+              child: Wrap(
+                key: ValueKey('life-card-title-${choice.photo}'),
+                spacing: 3, runSpacing: 0,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  LifeExperienceIcon(icon: choice.icon, color: gold, size: iconSize),
+                  for (final (index, word) in choice.label.split(' ').indexed)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(word,
+                        key: ValueKey('life-card-word-${choice.photo}-$index'),
+                        maxLines: 1, softWrap: false,
+                        style: type.title.copyWith(color: green, height: 1.12)),
+                    ),
+                ],
+              ),
             )),
           Padding(padding: const EdgeInsets.fromLTRB(6, 1, 6, 7),
             child: Text(choice.description,

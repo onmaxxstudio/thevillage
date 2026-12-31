@@ -101,7 +101,8 @@ void main() {
       for (final photo in ['book', 'watch', 'meet', 'activity', 'gather']) {
         final title = find.byKey(ValueKey('life-card-title-$photo'));
         expect(title, findsOneWidget);
-        expect(tester.widget<Text>(title).style!.fontSize, typography.title.fontSize);
+        final word = find.byKey(ValueKey('life-card-word-$photo-0'));
+        expect(tester.widget<Text>(word).style!.fontSize, typography.title.fontSize);
         expect(tester.widget<Text>(find.byKey(ValueKey('life-card-description-$photo'))).style!.fontSize,
           typography.subtitle.fontSize);
       }
@@ -191,15 +192,23 @@ void main() {
           expect(titleRect.right, lessThanOrEqualTo(cardRect.right));
           expect(descriptionRect.bottom, lessThanOrEqualTo(cardRect.bottom - 1),
             reason: 'Full description visible for $photo');
-          final titleText = tester.widget<Text>(title).textSpan!.toPlainText();
-          final paragraph = tester.renderObject<RenderParagraph>(
-            find.descendant(of: title, matching: find.byType(RichText)).first);
-          for (final word in RegExp(r'[A-Za-z]+').allMatches(titleText)) {
+          // Each atomic word has a real one-line paragraph and remains
+          // fully within the card. The full title stays available to readers.
+          final words = find.descendant(of: title, matching: find.byType(Text));
+          expect(words, findsWidgets);
+          for (final word in words.evaluate()) {
+            final wordFinder = find.byWidget(word.widget);
+            final wordRect = tester.getRect(wordFinder);
+            expect(wordRect.left, greaterThanOrEqualTo(cardRect.left));
+            expect(wordRect.right, lessThanOrEqualTo(cardRect.right + .01));
+            final label = (word.widget as Text).data!;
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(of: wordFinder, matching: find.byType(RichText)).first);
             final boxes = paragraph.getBoxesForSelection(TextSelection(
-              baseOffset: word.start, extentOffset: word.end));
+              baseOffset: 0, extentOffset: label.length));
             expect(boxes, isNotEmpty);
             expect(boxes.map((box) => box.top).toSet().length, 1,
-              reason: 'Keep ${word.group(0)} together on one line at $width / $scale');
+              reason: 'Keep $label together on one line at $width / $scale');
           }
         }
         final controller = tester.widget<SingleChildScrollView>(carousel).controller!;
