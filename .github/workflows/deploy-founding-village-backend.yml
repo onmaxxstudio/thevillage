@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/deploy-founding-village-backend.yml']
 permissions:
   contents: read
+  id-token: write
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -12,20 +13,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check existing production Firebase deployment credentials
-        env:
-          FIREBASE_CREDENTIALS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_THE_VILLAGE_D7AF4 }}
-        run: |
-          if [ -z "$FIREBASE_CREDENTIALS" ]; then
-            echo "::error::Firebase service account secret is not configured."
-            exit 1
-          fi
-      - uses: google-github-actions/auth@v2
+      - name: Authenticate using restricted keyless release identity
+        uses: google-github-actions/auth@v3
         with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_THE_VILLAGE_D7AF4 }}
+          project_id: the-village-d7af4
+          workload_identity_provider: projects/696766963629/locations/global/workloadIdentityPools/atv-release-2027/providers/github
+          service_account: atv-release-deployer@the-village-d7af4.iam.gserviceaccount.com
       - name: Install backend dependencies
         working-directory: app/functions
         run: npm install --no-audit --no-fund
