@@ -329,6 +329,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
               child: const Text('Find an experience', textAlign: TextAlign.center)));
           final find = widget.searchController == null ? findButton : Stack(
             key: const ValueKey('life-experience-search-slot'),
+            fit: StackFit.passthrough,
             alignment: Alignment.center,
             children: [
               // Let the previous button's layout determine the slot, including
