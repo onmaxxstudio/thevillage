@@ -238,6 +238,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(const MaterialApp(home: ShareVillageScreen()));
+    expect(tester.widget<Text>(find.text('What’s happening in your life?')).textAlign, TextAlign.center);
+    expect(tester.widget<Text>(find.text('Share a story, ask a question, vent or get advice. Your village is here to listen.')).textAlign, TextAlign.center);
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.byTooltip('Draft options'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'I want to share a real moment from my day.');
     await tester.tap(find.text('Am I Wrong?'));
     await tester.pumpAndSettle();
