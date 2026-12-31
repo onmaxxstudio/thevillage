@@ -1,5 +1,7 @@
 import 'package:ask_the_village/screens/journey_partners_screen.dart';
 import 'package:ask_the_village/screens/life_experience_hosting.dart';
+import 'package:ask_the_village/screens/life_together_screen.dart';
+import 'package:ask_the_village/services/admin_content_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,7 +53,57 @@ class FakeExperienceApi implements LifeExperienceGateway {
   }
 }
 
+class FakeDiscoveryApi implements LifeExperienceGateway {
+  @override
+  Future<ExperienceRow> call(String action, [ExperienceRow fields = const {}]) async => {
+    'version': 1, 'admin': true, 'mine': [], 'review': [], 'upcoming': [],
+  };
+}
+
 void main() {
+  for (final width in [320.0, 390.0, 768.0, 1440.0]) {
+    testWidgets('discovery leads Life Together at width $width', (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(home: LifeTogetherScreen(
+        events: Stream<List<ManagedContentItem>>.value(const []), gateway: FakeDiscoveryApi(),
+      )));
+      await tester.pumpAndSettle();
+      for (final label in ['Book Club', 'Watch Parties', 'Meetups', 'Shared Activities',
+        'Village Gatherings', 'Journey Partners']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(tester.getTopLeft(find.text('Book Club')).dy,
+        lessThan(tester.getTopLeft(find.text('Upcoming experiences')).dy));
+      expect(tester.getTopLeft(find.text('Explore more')).dy,
+        lessThan(tester.getTopLeft(find.text('Upcoming experiences')).dy));
+      expect(find.text('Host an experience'), findsOneWidget);
+      final next = find.byTooltip('Next featured activities');
+      await tester.ensureVisible(next);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Meetups')).dy,
+        lessThan(tester.getTopLeft(find.text('Book Club')).dy));
+      final previous = find.byTooltip('Previous featured activities');
+      await tester.ensureVisible(previous);
+      await tester.tap(previous);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Watch Parties'));
+      await tester.tap(find.text('Watch Parties'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('authorized streaming service'), findsOneWidget);
+      expect(find.text('Show all'), findsOneWidget);
+      await tester.ensureVisible(find.text('Host an experience'));
+      await tester.tap(find.text('Host an experience'));
+      await tester.pumpAndSettle();
+      expect(find.text('Experience name'), findsOneWidget);
+      expect(find.text('Publish experience'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final width in [320.0, 390.0, 768.0, 1440.0]) {
     testWidgets('Life Together hosting and RSVP fit width $width', (tester) async {
       final api = FakeExperienceApi();

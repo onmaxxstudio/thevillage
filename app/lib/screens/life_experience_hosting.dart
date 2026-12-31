@@ -43,12 +43,16 @@ String _error(Object error) {
 }
 
 class LifeExperienceHosting extends StatefulWidget {
-  const LifeExperienceHosting({super.key, this.selectedCategory, this.gateway, this.onFind, this.official, this.hasOfficial = false});
+  const LifeExperienceHosting({super.key, this.selectedCategory, this.gateway, this.onFind, this.official, this.hasOfficial = false, this.discovery, this.upcomingKey});
   final String? selectedCategory;
   final LifeExperienceGateway? gateway;
   final VoidCallback? onFind;
   final Widget? official;
   final bool hasOfficial;
+  // The discovery layout is supplied by the Life Together overview.
+  // Standalone callers retain their existing controls and layout.
+  final Widget? discovery;
+  final Key? upcomingKey;
   @override
   State<LifeExperienceHosting> createState() => _LifeExperienceHostingState();
 }
@@ -265,7 +269,10 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_signedIn) return widget.official ?? const SizedBox.shrink();
+    if (!_signedIn) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (widget.discovery != null) widget.discovery!,
+      if (widget.official != null) widget.official!,
+    ]);
     final type = HomeCardTypography.forNativeOverview(context);
     final upcoming = _rows(_home?['upcoming']).where((row) =>
       widget.selectedCategory == null || row['category'] == widget.selectedCategory).toList();
@@ -279,28 +286,44 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
         final host = FilledButton.icon(onPressed: _busy || _home == null ? null : () => _host(),
           style: FilledButton.styleFrom(backgroundColor: _green),
           icon: const Icon(Icons.add_circle_outline), label: const Text('Host an experience', textAlign: TextAlign.center));
+        if (widget.discovery != null) {
+          return Wrap(alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6,
+            children: [
+              Text('Browse activities', style: type.title.copyWith(color: _green)),
+              FilledButton.icon(onPressed: _busy || _home == null ? null : () => _host(),
+                style: FilledButton.styleFrom(backgroundColor: _green,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  minimumSize: const Size(0, 44), textStyle: type.subtitle.copyWith(fontWeight: FontWeight.w600)),
+                icon: const Icon(Icons.add_circle_outline, size: 17),
+                label: const Text('Host an experience')),
+            ]);
+        }
         return constraints.maxWidth < 380
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [find, host])
           : Row(children: [Expanded(child: find), const SizedBox(width: 8), Expanded(child: host)]);
       }),
+      if (widget.discovery != null) ...[
+        const SizedBox(height: 10), widget.discovery!, const SizedBox(height: 22),
+      ],
       if (_busy) const LinearProgressIndicator(),
       if (_message != null) Padding(padding: const EdgeInsets.only(top: 8),
         child: Text(_message!, style: type.subtitle)),
       if (_home == null && !_busy) TextButton(onPressed: () => _run(() => _api.call('home')), child: const Text('Retry hosting')),
-      Row(children: [
+      Row(key: widget.upcomingKey, children: [
           Expanded(child: Text('Upcoming experiences', style: type.title.copyWith(color: _green))),
           IconButton(tooltip: 'Refresh experiences', onPressed: _busy ? null : () => _run(() => _api.call('home')), icon: const Icon(Icons.refresh)),
         ]),
       if (widget.official != null) widget.official!,
       if (_home != null) ...[
-        if (upcoming.isEmpty && !widget.hasOfficial) Text('No experiences scheduled here yet.', style: type.subtitle),
+        if (upcoming.isEmpty && !widget.hasOfficial) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('No experiences scheduled here yet.', style: type.subtitle)),
         for (final row in upcoming) _card(row),
         if (_home?['truncated'] == true)
           Text('Showing a limited set of upcoming experiences.', style: type.subtitle),
-        if (mine.isNotEmpty) ExpansionTile(title: const Text('My hosted experiences'), children: [
+        if (mine.isNotEmpty) ExpansionTile(tilePadding: EdgeInsets.zero, visualDensity: VisualDensity.compact, title: Text('My hosted experiences', style: type.subtitle.copyWith(color: _green, fontWeight: FontWeight.w600)), children: [
           for (final row in mine) _card(row, management: true),
         ]),
-        if (_admin) ExpansionTile(title: Text('Manage experiences (${review.where((r) => r['status'] == 'pending').length} pending)'), children: [
+        if (_admin) ExpansionTile(tilePadding: EdgeInsets.zero, visualDensity: VisualDensity.compact, title: Text('Manage experiences (${review.where((r) => r['status'] == 'pending').length} pending)', style: type.subtitle.copyWith(color: _green, fontWeight: FontWeight.w600)), children: [
           if (review.isEmpty) const ListTile(title: Text('Nothing to review')),
           for (final row in review) _card(row, moderation: true),
         ]),
