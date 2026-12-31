@@ -181,7 +181,7 @@ class _PlannerTaskSummaryState extends State<PlannerTaskSummary> {
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LayoutBuilder(builder: (context, constraints) {
-        if (constraints.maxWidth < 250 || MediaQuery.textScalerOf(context).scale(16) > 24) {
+        if (constraints.maxWidth < 300 || MediaQuery.textScalerOf(context).scale(16) > 24) {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             disclosure,
             Align(alignment: Alignment.centerRight, child: add),
