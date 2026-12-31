@@ -1,17 +1,43 @@
+import 'dart:async';
+
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// A pre-approved publication schedule allows Spark-plan publishing without a
-/// scheduled Cloud Function. Dates are keyed to America/New_York.
+/// Published question metadata returned by the authenticated server.
+class VillageQuestionSummary {
+  const VillageQuestionSummary({
+    required this.id, required this.question, required this.publishAt,
+  });
+
+  final String id;
+  final String question;
+  final DateTime publishAt;
+
+  factory VillageQuestionSummary.fromJson(Map<dynamic, dynamic> json) {
+    return VillageQuestionSummary(
+      id: json['id'] as String,
+      question: json['question'] as String,
+      publishAt: DateTime.fromMillisecondsSinceEpoch(
+        (json['publishAtMillis'] as num).toInt(), isUtc: true),
+    );
+  }
+}
+
+/// Question publication dates are keyed to America/New_York.
+
 class DailyVillageQuestionService {
   DailyVillageQuestionService({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
+    FirebaseFunctions? functions,
   }) : _db = firestore ?? FirebaseFirestore.instance,
-       _auth = auth ?? FirebaseAuth.instance;
+       _auth = auth ?? FirebaseAuth.instance,
+       _functions = functions ?? FirebaseFunctions.instanceFor(region: 'us-east1');
 
   final FirebaseFirestore _db;
   final FirebaseAuth _auth;
+  final FirebaseFunctions _functions;
 
   static String dateKey(DateTime easternDate) =>
       '${easternDate.year.toString().padLeft(4, '0')}-'
@@ -40,20 +66,55 @@ class DailyVillageQuestionService {
     }
   }
 
-  // Use a conservative client cutoff so ordinary members' query is bounded
-  // before the server's request.time even with small device clock skew.
-  // Firestore still enforces publication time and blocks future/draft reads.
-  static DateTime publicationCutoff(DateTime now) =>
-      now.toUtc().subtract(const Duration(minutes: 2));
+  // The callable uses server time and only returns already-published metadata.
+  // Direct document reads and response writes remain protected by Firestore.
+  Future<List<VillageQuestionSummary>> _loadPublished({required bool archive}) async {
+    final result = await _functions.httpsCallable('publishedVillageQuestions')
+        .call({'archive': archive});
+    final data = result.data as Map;
+    return (data['questions'] as List)
+        .map((row) => VillageQuestionSummary.fromJson(row as Map))
+        .toList(growable: false);
+  }
 
-  Query<Map<String, dynamic>> _publishedQuestions() =>
-      _db.collection('village_daily_questions')
-          .where('status', isEqualTo: 'published')
-          .where('publishAt', isLessThanOrEqualTo: Timestamp.fromDate(publicationCutoff(DateTime.now())))
-          .orderBy('publishAt', descending: true);
+  Stream<List<VillageQuestionSummary>> _watchPublished({required bool archive}) {
+    Timer? timer;
+    var loading = false;
+    late final StreamController<List<VillageQuestionSummary>> controller;
+    Future<void> refresh() async {
+      if (loading || controller.isClosed) return;
+      loading = true;
+      try {
+        final uid = _auth.currentUser?.uid;
+        if (uid == null) {
+          if (!controller.isClosed) controller.add(const []);
+          return;
+        }
+        final questions = await _loadPublished(archive: archive);
+        if (!controller.isClosed && _auth.currentUser?.uid == uid) {
+          controller.add(questions);
+        }
+      } catch (error, stack) {
+        if (!controller.isClosed) controller.addError(error, stack);
+      } finally {
+        loading = false;
+      }
+    }
+    controller = StreamController<List<VillageQuestionSummary>>(
+      onListen: () {
+        unawaited(refresh());
+        timer = Timer.periodic(const Duration(minutes: 1), (_) => unawaited(refresh()));
+      },
+      onCancel: () {
+        timer?.cancel();
+        unawaited(controller.close());
+      },
+    );
+    return controller.stream;
+  }
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> watchCurrent() =>
-      _publishedQuestions().limit(1).snapshots();
+  Stream<List<VillageQuestionSummary>> watchCurrent() =>
+      _watchPublished(archive: false);
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> watchQuestion(String date) =>
       _db.collection('village_daily_questions').doc(date).snapshots();
@@ -76,11 +137,8 @@ class DailyVillageQuestionService {
     return published != null && !published.isBefore(archiveSeasonStart);
   }).take(60).toList();
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> watchArchive() =>
-      _publishedQuestions()
-          .where('publishAt', isGreaterThanOrEqualTo:
-              Timestamp.fromDate(archiveSeasonStart))
-          .limit(61).snapshots();
+  Stream<List<VillageQuestionSummary>> watchArchive() =>
+      _watchPublished(archive: true);
 
   String get _uid {
     final uid = _auth.currentUser?.uid;

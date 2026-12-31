@@ -433,11 +433,10 @@ test('Life Together private host, location and RSVP records are callable-only, e
   }
 });
 
-test('regular members can query published Village Questions without exposing future or draft questions', async () => {
+test('regular members can read published Village Questions by ID; future and draft questions stay private', async () => {
   const { collection, query, where, orderBy, limit, getDocs } = require('firebase/firestore');
   const now = Date.now();
   const past = Timestamp.fromMillis(now - 3600000);
-  const cutoff = Timestamp.fromMillis(now - 120000);
   const future = Timestamp.fromMillis(now + 3600000);
   const base = 'village_daily_questions/';
   await env.withSecurityRulesDisabled(async ctx => {
@@ -445,14 +444,28 @@ test('regular members can query published Village Questions without exposing fut
     await setDoc(doc(db, base + 'previous'), {status:'published', publishAt:past, question:'Previous'});
     await setDoc(doc(db, base + 'future'), {status:'published', publishAt:future, question:'Future'});
     await setDoc(doc(db, base + 'draft'), {status:'draft', publishAt:past, question:'Draft'});
+    // Verify the server's bounded query against real emulator records.
+    const result = await getDocs(query(collection(db, 'village_daily_questions'),
+      where('status', '==', 'published'), where('publishAt', '<=', Timestamp.fromMillis(now)),
+      orderBy('publishAt', 'desc'), limit(61)));
+    require('node:assert/strict').deepEqual(result.docs.map(d => d.id), ['previous']);
   });
   const db = env.authenticatedContext('ordinary-member').firestore();
-  const result = await assertSucceeds(getDocs(query(collection(db, 'village_daily_questions'),
-    where('status', '==', 'published'), where('publishAt', '<=', cutoff),
-    orderBy('publishAt', 'desc'), limit(1))));
-  require('node:assert/strict').deepEqual(result.docs.map(d => d.id), ['previous']);
+  const result = await assertSucceeds(getDoc(doc(db, base + 'previous')));
+  require('node:assert/strict').equal(result.data().question, 'Previous');
+  // The client no longer depends on collection queries: the callable discovers
+  // published IDs. Retain an explicit denial test for an unbounded direct list.
+  await assertFails(getDocs(collection(db, 'village_daily_questions')));
+  await assertFails(getDocs(query(collection(db, 'village_daily_questions'),
+    where('status', '==', 'published'), where('publishAt', '<=', future),
+    orderBy('publishAt', 'desc'), limit(61))));
   await assertFails(getDoc(doc(db, base + 'future')));
   await assertFails(getDoc(doc(db, base + 'draft')));
   const guest = env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(guest, base + 'previous')));
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'account_deletion_locks/locked-question-reader'), {operationId:'test'});
+  });
+  const locked = env.authenticatedContext('locked-question-reader').firestore();
+  await assertFails(getDoc(doc(locked, base + 'previous')));
 });

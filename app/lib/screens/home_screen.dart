@@ -17,6 +17,7 @@ import '../navigation/village_navigation_scope.dart';
 import '../widgets/village_avatar.dart';
 import '../widgets/daily_village_census_card.dart';
 import 'daily_village_question_screen.dart';
+import 'village_plus_screen.dart';
 import 'life_together_screen.dart';
 import '../widgets/village_awaits_banner.dart';
 import 'profile_screen.dart';

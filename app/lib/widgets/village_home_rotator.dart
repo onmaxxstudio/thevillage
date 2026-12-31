@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/daily_village_question_service.dart';
 import '../screens/daily_village_question_screen.dart';
 import '../screens/village_plus_screen.dart';
@@ -18,7 +17,7 @@ class VillageHomeRotator extends StatefulWidget {
   });
   final bool isPlusMember;
   final DateTime? promotionalEnd;
-  final Stream<QuerySnapshot<Map<String, dynamic>>>? questionStream;
+  final Stream<List<VillageQuestionSummary>>? questionStream;
 
   bool get canRotate => promotionalEnd != null || !isPlusMember;
   @override
@@ -27,9 +26,8 @@ class VillageHomeRotator extends StatefulWidget {
 
 class _VillageHomeRotatorState extends State<VillageHomeRotator> {
   Timer? _timer;
-  Timer? _publicationTimer;
-  late String _publicationDay;
-  late Stream<QuerySnapshot<Map<String, dynamic>>> _currentQuestion;
+  StreamSubscription<List<VillageQuestionSummary>>? _questionSubscription;
+  VillageQuestionSummary? _currentQuestion;
   double _dragDistance = 0;
   bool _question = true;
   static const forest = Color(0xFF073C24);
@@ -39,26 +37,25 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
   void initState() {
     super.initState();
     _restart();
-    _publicationDay = DailyVillageQuestionService.dateKey(
-        DailyVillageQuestionService.easternCalendar(
-            DailyVillageQuestionService.publicationCutoff(DateTime.now())));
-    _currentQuestion = widget.questionStream ?? DailyVillageQuestionService().watchCurrent();
-    _publicationTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      final day = DailyVillageQuestionService.dateKey(
-          DailyVillageQuestionService.easternCalendar(
-            DailyVillageQuestionService.publicationCutoff(DateTime.now())));
-      if (mounted && day != _publicationDay) {
-        setState(() {
-          _publicationDay = day;
-          _currentQuestion = widget.questionStream ?? DailyVillageQuestionService().watchCurrent();
-        });
-      }
+    _watchQuestion();
+  }
+
+  void _watchQuestion() {
+    _questionSubscription?.cancel();
+    final stream = widget.questionStream ?? DailyVillageQuestionService().watchCurrent();
+    _questionSubscription = stream.listen((questions) {
+      if (mounted) setState(() {
+        _currentQuestion = questions.isEmpty ? null : questions.first;
+      });
+    }, onError: (Object error) {
+      if (mounted) setState(() => _currentQuestion = null);
     });
   }
 
   @override
   void didUpdateWidget(covariant VillageHomeRotator oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.questionStream != widget.questionStream) _watchQuestion();
     if (oldWidget.canRotate != widget.canRotate ||
         oldWidget.promotionalEnd != widget.promotionalEnd) {
       _question = true;
@@ -85,7 +82,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
   @override
   void dispose() {
     _timer?.cancel();
-    _publicationTimer?.cancel();
+    _questionSubscription?.cancel();
     super.dispose();
   }
 
@@ -236,24 +233,13 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                 )),
                               ]),
                               const SizedBox(height: 2),
-                              Flexible(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                                stream: _currentQuestion,
-                                builder: (context, snapshot) {
-                                  final docs = snapshot.data?.docs;
-                                  final data = docs == null || docs.isEmpty ? null : docs.first.data();
-                                  final rawQuestion = data?['question'] ??
-                                      data?['text'] ?? data?['prompt'];
-                                  final question = rawQuestion is String ? rawQuestion : null;
-                                  final published = data?['status'] == 'published';
-                                  return Text(
-                                    published && question != null && question.trim().isNotEmpty
-                                        ? question : 'Come with a question. Leave with a perspective.',
-                                    maxLines: 6,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: Colors.white,
-                                      fontSize: compact ? 12 : (phoneWidth ? 14 : 16), height: 1.2),
-                                  );
-                                },
+                              Flexible(child: Text(
+                                _currentQuestion?.question ??
+                                    'Come with a question. Leave with a perspective.',
+                                maxLines: 6,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: Colors.white,
+                                  fontSize: compact ? 12 : (phoneWidth ? 14 : 16), height: 1.2),
                               )),
                               if (compact) ...[
                                 const SizedBox(height: 4),

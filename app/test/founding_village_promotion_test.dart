@@ -1,4 +1,5 @@
 import 'package:ask_the_village/services/founding_village_promotion.dart';
+import 'package:ask_the_village/services/daily_village_question_service.dart';
 import 'package:ask_the_village/widgets/founding_village_banner.dart';
 import 'package:ask_the_village/widgets/village_home_rotator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -53,7 +54,10 @@ void main() {
             child: VillageHomeRotator(
               isPlusMember: width == 1100 || scale == 2,
               promotionalEnd: foundingVillageDefaultEnd,
-              questionStream: const Stream.empty(),
+              questionStream: Stream.value([
+                VillageQuestionSummary(id: 'legacy-id', question: 'What helps you grow?',
+                  publishAt: DateTime.utc(2026, 12, 30, 5)),
+              ]),
             ),
           )),
         ));
@@ -62,6 +66,7 @@ void main() {
         expect(tester.widget<Opacity>(slide).opacity, 0);
         final initial = tester.getSize(find.byType(VillageHomeRotator));
         expect(find.text('The Village Question'), findsOneWidget);
+        expect(find.text('What helps you grow?'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pump(const Duration(seconds: 15));
         expect(tester.widget<Opacity>(slide).opacity, 1);
@@ -72,6 +77,7 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.pump(const Duration(seconds: 15));
         expect(tester.widget<Opacity>(slide).opacity, 0);
+        expect(find.text('What helps you grow?'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }

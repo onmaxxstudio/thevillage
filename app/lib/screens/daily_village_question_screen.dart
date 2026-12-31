@@ -26,10 +26,10 @@ class _CurrentVillageQuestionScreenState extends State<CurrentVillageQuestionScr
           appBar: AppBar(title: const Text('The Village Question')),
           body: const Center(child: Text('Please sign in to read and share perspectives.')));
     }
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    return StreamBuilder<List<VillageQuestionSummary>>(
       stream: _current,
       builder: (context, snapshot) {
-        final docs = snapshot.data?.docs;
+        final docs = snapshot.data;
         if (!snapshot.hasError && docs != null && docs.isNotEmpty) {
           return DailyVillageQuestionScreen(
               key: ValueKey(docs.first.id), dateKey: docs.first.id);
