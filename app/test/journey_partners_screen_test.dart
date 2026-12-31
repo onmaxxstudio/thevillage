@@ -84,15 +84,18 @@ void main() {
       expect(find.text('Manage experiences'), findsOneWidget);
       expect(find.byTooltip('Refresh experiences'), findsNothing);
       await tester.ensureVisible(find.text('Manage experiences'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Manage experiences'));
       await tester.pumpAndSettle();
       expect(find.text('Manage experiences (0 pending)'), findsOneWidget);
       expect(find.text('Refresh experiences'), findsOneWidget);
       await tester.ensureVisible(find.text('Hide management'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Hide management'));
       await tester.pumpAndSettle();
       final next = find.byTooltip('Next featured activities');
       await tester.ensureVisible(next);
+      await tester.pumpAndSettle();
       await tester.tap(next);
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.text('Meetups')).dy,
@@ -110,15 +113,18 @@ void main() {
       expect(controller.page, closeTo(1, .01));
       final previous = find.byTooltip('Previous featured activities');
       await tester.ensureVisible(previous);
+      await tester.pumpAndSettle();
       await tester.tap(previous);
       await tester.pumpAndSettle();
       expect(controller.page, closeTo(0, .01));
       await tester.ensureVisible(find.text('Watch Parties'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Watch Parties'));
       await tester.pumpAndSettle();
       expect(find.textContaining('authorized streaming service'), findsOneWidget);
       expect(find.text('Show all'), findsOneWidget);
       await tester.ensureVisible(find.text('Host an experience'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Host an experience'));
       await tester.pumpAndSettle();
       expect(find.text('Experience name'), findsOneWidget);
@@ -145,6 +151,7 @@ void main() {
       expect(find.text('Sunday Book Club'), findsOneWidget);
       expect(find.text('Open meeting link'), findsNothing);
       await tester.ensureVisible(find.text('RSVP'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('RSVP'));
       await tester.pumpAndSettle();
       expect(api.joined, true);
@@ -177,6 +184,7 @@ void main() {
       final finder = find.text(label);
       await tester.scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).first);
       await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
       await tester.tap(finder);
       await tester.pumpAndSettle();
     }
