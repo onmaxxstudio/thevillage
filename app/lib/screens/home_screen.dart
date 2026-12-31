@@ -12,6 +12,7 @@ import '../services/notification_service.dart';
 import '../services/profile_service.dart';
 import '../services/personalization_service.dart';
 import '../services/village_plus_access.dart';
+import '../widgets/founding_village_banner.dart';
 import '../navigation/village_navigation_scope.dart';
 import '../widgets/village_avatar.dart';
 import '../widgets/daily_village_census_card.dart';
@@ -376,7 +377,17 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
 
-  Widget _buildVillagePlusBanner() => VillageHomeRotator(isPlusMember: _isVillagePlusMember!);
+  Widget _buildVillagePlusBanner() => FoundingVillageStatus(
+    builder: (context, end) => Column(children: [
+      if (end != null) ...[
+        FoundingVillageBanner(end: end, onExplore: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const VillagePlusScreen()),
+        )),
+        const SizedBox(height: 12),
+      ],
+      VillageHomeRotator(isPlusMember: _isVillagePlusMember! || end != null),
+    ]),
+  );
 
   Widget _buildFeatureGrid() {
     return LayoutBuilder(
