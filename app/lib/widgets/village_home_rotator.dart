@@ -4,6 +4,8 @@ import '../services/daily_village_question_service.dart';
 import '../screens/daily_village_question_screen.dart';
 import '../screens/village_plus_screen.dart';
 import 'founding_village_banner.dart';
+import 'home_overview_layout.dart';
+import 'home_typography.dart';
 import 'village_plus_banner.dart';
 import 'village_plus_photo.dart';
 
@@ -214,27 +216,41 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
           onTap: () => _openQuestion(context),
           child: LayoutBuilder(
             builder: (context, bounds) {
-              final phone = bounds.maxWidth < 800;
+              // Home uses a fitted 768-wide canvas on phones. Convert
+              // visual dimensions to its logical coordinates so the intended
+              // mobile height and tap target survive the outer transform.
+              final scale = HomeOverviewLayout.canvasScaleOf(context);
+              final unit = 1.0 / scale;
+              final visibleWidth = bounds.maxWidth * scale;
+              final overviewTextMultiplier = scale < 1
+                  ? HomeOverviewTypography.textMultiplier
+                  : 1.0;
+              final fontUnit = unit / overviewTextMultiplier;
+              final phone = visibleWidth < 800;
               final stacked =
-                  bounds.maxWidth < 300 ||
-                  MediaQuery.textScalerOf(context).scale(1) > 1.3;
+                  visibleWidth < 300 ||
+                  MediaQuery.textScalerOf(context).scale(1) /
+                          overviewTextMultiplier >
+                      1.3;
               final photoWidth = stacked
                   ? 0.0
                   : (phone ? bounds.maxWidth * .22 : 215.0);
-              final leading = stacked ? 12.0 : photoWidth - 4;
-              final trailing = phone ? 12.0 : 30.0;
-              final bottom = widget.canRotate ? 29.0 : 12.0;
-              final minimumHeight = phone ? 116.0 : 134.0;
+              final leading = stacked ? 12.0 * unit : photoWidth - 4 * unit;
+              final trailing = (phone ? 12.0 : 30.0) * unit;
+              final bottom = widget.canRotate
+                  ? (15.0 * unit).clamp(29.0, double.infinity).toDouble()
+                  : 12.0 * unit;
+              final minimumHeight = (phone ? 116.0 : 134.0) * unit;
               final button = FilledButton(
                 onPressed: () => _openQuestion(context),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFFFF8E9),
                   foregroundColor: forest,
                   padding: EdgeInsets.symmetric(
-                    horizontal: phone ? 7 : 14,
-                    vertical: 8,
+                    horizontal: (phone ? 7 : 14) * unit,
+                    vertical: 8 * unit,
                   ),
-                  minimumSize: const Size(0, 44),
+                  minimumSize: Size(0, 44 * unit),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: VisualDensity.standard,
                   shape: const StadiumBorder(),
@@ -246,14 +262,14 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         'Share Your Perspective',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: phone ? 12 : 15,
+                          fontSize: (phone ? 12 : 15) * fontUnit,
                           height: 1.1,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 3),
-                    Icon(Icons.arrow_forward, size: phone ? 17 : 24),
+                    SizedBox(width: 3 * unit),
+                    Icon(Icons.arrow_forward, size: (phone ? 17 : 24) * unit),
                   ],
                 ),
               );
@@ -262,7 +278,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                 style: TextStyle(
                   fontFamily: 'VillagePlusDisplay',
                   color: Colors.white,
-                  fontSize: phone ? 17 : 34,
+                  fontSize: (phone ? 17 : 34) * fontUnit,
                   height: 1.12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -279,13 +295,13 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                       alignment: Alignment.centerLeft,
                       child: title,
                     ),
-                  const SizedBox(height: 3),
+                  SizedBox(height: 3 * unit),
                   Text(
                     _currentQuestion?.question ??
                         'Come with a question. Leave with a perspective.',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: phone ? 12 : 16,
+                      fontSize: (phone ? 12 : 16) * fontUnit,
                       height: 1.2,
                     ),
                   ),
@@ -337,12 +353,17 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                     ),
                   ),
                   Padding(
-                    padding: EdgeInsets.fromLTRB(leading, 8, trailing, bottom),
+                    padding: EdgeInsets.fromLTRB(
+                      leading,
+                      8 * unit,
+                      trailing,
+                      bottom,
+                    ),
                     child: ConstrainedBox(
                       // A compact baseline, not a maximum: longer questions and
                       // accessibility text can grow without clipping the button.
                       constraints: BoxConstraints(
-                        minHeight: minimumHeight - 8 - bottom,
+                        minHeight: minimumHeight - 8 * unit - bottom,
                       ),
                       child: stacked
                           ? Column(
@@ -351,20 +372,21 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 question,
-                                const SizedBox(height: 6),
+                                SizedBox(height: 6 * unit),
                                 button,
                               ],
                             )
                           : Row(
                               children: [
                                 Expanded(child: question),
-                                SizedBox(width: phone ? 8 : 24),
+                                SizedBox(width: (phone ? 8 : 24) * unit),
                                 SizedBox(
                                   width: phone
-                                      ? (bounds.maxWidth * .29)
-                                            .clamp(106.0, 160.0)
-                                            .toDouble()
-                                      : 190.0,
+                                      ? (visibleWidth * .29)
+                                                .clamp(106.0, 160.0)
+                                                .toDouble() *
+                                            unit
+                                      : 190.0 * unit,
                                   child: button,
                                 ),
                               ],
