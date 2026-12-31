@@ -248,7 +248,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           overviewTextMultiplier >
                       1.3;
               final compact = phone && visibleWidth < 600 && !stacked;
-              final referencePhone = phone && visibleWidth >= 600;
+              final referencePhone = phone;
               // Match the supplied 675 x 162 phone reference while retaining
               // the existing compact layout on narrower screens.
               final photoWidth = stacked
@@ -319,6 +319,8 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
               );
               final title = Text(
                 'The Village Question',
+                maxLines: 1,
+                softWrap: false,
                 style: TextStyle(
                   fontFamily: 'VillagePlusDisplay',
                   color: Colors.white,
