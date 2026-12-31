@@ -2,7 +2,6 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/community_hub_service.dart';
@@ -10,8 +9,8 @@ import '../services/village_community_catalog.dart';
 import '../widgets/home_typography.dart';
 
 const _green = Color(0xFF073E29);
-TextStyle get lifeSectionTitle => GoogleFonts.playfairDisplay(
-  color: _green, fontSize: 18, fontWeight: FontWeight.w800, height: 1.15);
+TextStyle lifeSectionTitle(BuildContext context) =>
+    HomeCardTypography.forNativeOverview(context).title.copyWith(color: _green, height: 1.15);
 const _cream = Color(0xFFFFFAF1);
 const _line = Color(0xFFE3D8C9);
 const categories = <String, String>{
@@ -295,7 +294,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
             crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6,
             children: [
               Padding(padding: const EdgeInsets.only(left: 4),
-                child: Text('Browse activities', style: lifeSectionTitle)),
+                child: Text('Browse activities', style: lifeSectionTitle(context))),
               FilledButton.icon(onPressed: _busy || _home == null ? null : () => _host(),
                 style: FilledButton.styleFrom(
                   backgroundColor: _green, foregroundColor: Colors.white,
@@ -305,7 +304,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
                   minimumSize: const Size(168, 34),
                   visualDensity: VisualDensity.standard,
                   shape: const StadiumBorder(),
-                  textStyle: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w500)),
+                  textStyle: type.subtitle.copyWith(fontWeight: FontWeight.w500)),
                 icon: const Icon(Icons.add_circle_outline, size: 16),
                 label: const Text('Host an experience')),
             ]));
@@ -323,7 +322,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
       if (_home == null && !_busy) TextButton(onPressed: () => _run(() => _api.call('home')), child: const Text('Retry hosting')),
       if (widget.discovery != null)
         Padding(key: widget.upcomingKey, padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text('Upcoming experiences', style: lifeSectionTitle))
+          child: Text('Upcoming experiences', style: lifeSectionTitle(context)))
       else
         Row(key: widget.upcomingKey, children: [
           Expanded(child: Text('Upcoming experiences', style: type.title.copyWith(color: _green))),
@@ -339,7 +338,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
                   child: CustomPaint(painter: _SproutPainter())),
                 const SizedBox(height: 9),
                 Text('No experiences scheduled here yet.', textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF4A584D), height: 1.35)),
+                  style: type.subtitle.copyWith(color: const Color(0xFF4A584D), height: 1.35)),
               ])))
           else
             Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('No experiences scheduled here yet.', style: type.subtitle)),
@@ -350,7 +349,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
           Center(child: TextButton(
             onPressed: () => setState(() => _showManagement = !_showManagement),
             style: TextButton.styleFrom(foregroundColor: _green,
-              textStyle: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600)),
+              textStyle: type.subtitle.copyWith(fontWeight: FontWeight.w600)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Flexible(child: Text(_showManagement ? 'Hide management' : 'Manage experiences')),
               const SizedBox(width: 4),

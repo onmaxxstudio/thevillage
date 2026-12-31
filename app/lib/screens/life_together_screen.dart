@@ -114,11 +114,12 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
   @override
   Widget build(BuildContext context) {
     final type = HomeCardTypography.forNativeOverview(context);
+    final metrics = HomeOverviewTypography.of(context);
     return Scaffold(
       backgroundColor: cream,
       appBar: AppBar(backgroundColor: cream, foregroundColor: green,
         centerTitle: true, elevation: 0, scrolledUnderElevation: 0,
-        title: Text('Life Together', style: GoogleFonts.playfairDisplay(color: green, fontSize: 23, fontWeight: FontWeight.w700))),
+        title: Text('Life Together', style: HomeOverviewTypography.header(context, native: true, tablet: metrics.canvasWidth >= 700, color: green))),
       body: SafeArea(
         child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
@@ -137,10 +138,11 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
                       const Icon(Icons.diversity_1_outlined, color: Color(0xFFC4A45F), size: 40),
                       const SizedBox(height: 3),
                       Text('Life is better together.', style: GoogleFonts.playfairDisplay(
-                        color: green, fontWeight: FontWeight.w800, fontSize: 30, height: 1.12)),
+                        color: green, fontWeight: FontWeight.w600,
+                        fontSize: (metrics.canvasWidth >= 664 ? 38.0 : 21.0) * metrics.visibleFactor, height: 1.12)),
                       const SizedBox(height: 7),
                       Text('Make real connections through things you love.',
-                        style: GoogleFonts.inter(color: green, fontSize: 13, height: 1.35)),
+                        style: type.subtitle.copyWith(color: green, height: 1.35)),
                     ])),
                   LifeExperienceHosting(
                     gateway: widget.gateway,
@@ -194,7 +196,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       // Keep the existing two-card sizing and compact tiles below the carousel.
       final cardWidth = single ? constraints.maxWidth : (constraints.maxWidth - 8) / 2;
       final photoHeight = (cardWidth * .825).clamp(92.0, 300.0).toDouble();
-      final titleStyle = GoogleFonts.playfairDisplay(color: green, fontSize: 18, fontWeight: FontWeight.w800, height: 1.12);
+      final titleStyle = type.title.copyWith(color: green, height: 1.12);
       double heightFor(_DiscoveryChoice choice) {
         final painter = TextPainter(
           text: TextSpan(text: choice.label, style: titleStyle),
@@ -251,7 +253,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
             icon: const Icon(Icons.chevron_right, color: green, size: 20)),
         ])),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text('Explore more', style: lifeSectionTitle)),
+          child: Text('Explore more', style: lifeSectionTitle(context))),
         const SizedBox(height: 8),
         pair(more.take(2).toList(), false),
         const SizedBox(height: 8),
@@ -281,7 +283,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
         )),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(children: [
-            Expanded(child: Text(choice.label, style: GoogleFonts.playfairDisplay(color: green, fontSize: 18, fontWeight: FontWeight.w800, height: 1.12))),
+            Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, height: 1.12))),
             const SizedBox(width: 3),
             Icon(_active(choice) ? Icons.check_circle_outline : Icons.arrow_forward,
               color: const Color(0xFF967A32), size: 17),
@@ -301,7 +303,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
             Container(width: 37, height: 37, decoration: const BoxDecoration(color: pale, shape: BoxShape.circle),
               child: LifeExperienceIcon(icon: choice.icon, color: green, size: 23)),
             const SizedBox(width: 10),
-            Expanded(child: Text(choice.label, style: GoogleFonts.playfairDisplay(color: green, fontSize: 14, fontWeight: FontWeight.w800, height: 1.12))),
+            Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, height: 1.12))),
             const SizedBox(width: 2),
             Icon(_active(choice) ? Icons.check_circle_outline : Icons.chevron_right_rounded,
               color: const Color(0xFFAD8845), size: 17),

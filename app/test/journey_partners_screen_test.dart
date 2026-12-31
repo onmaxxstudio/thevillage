@@ -2,6 +2,7 @@ import 'package:ask_the_village/screens/journey_partners_screen.dart';
 import 'package:ask_the_village/screens/life_experience_hosting.dart';
 import 'package:ask_the_village/screens/life_together_screen.dart';
 import 'package:ask_the_village/services/admin_content_service.dart';
+import 'package:ask_the_village/widgets/home_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -80,6 +81,14 @@ void main() {
       expect(tester.getTopLeft(find.text('Explore more')).dy,
         lessThan(tester.getTopLeft(find.text('Upcoming experiences')).dy));
       expect(find.text('Host an experience'), findsOneWidget);
+      final typography = HomeCardTypography.forNativeOverview(
+        tester.element(find.text('Browse activities')));
+      for (final label in ['Browse activities', 'Explore more', 'Upcoming experiences', 'Book Club', 'Meetups']) {
+        expect(tester.widget<Text>(find.text(label)).style!.fontSize,
+          typography.title.fontSize, reason: 'Match Home typography for $label');
+      }
+      expect(tester.widget<Text>(find.text('No experiences scheduled here yet.')).style!.fontSize,
+        typography.subtitle.fontSize);
       expect(find.text('No experiences scheduled here yet.'), findsOneWidget);
       expect(find.text('Manage experiences'), findsOneWidget);
       expect(find.byTooltip('Refresh experiences'), findsNothing);
