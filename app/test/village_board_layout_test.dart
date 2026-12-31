@@ -7,8 +7,39 @@ import 'package:flutter/material.dart';
 import 'package:ask_the_village/widgets/village_social_navigation.dart';
 import 'package:ask_the_village/screens/share_village_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ask_the_village/navigation/village_navigation_scope.dart';
 
 void main() {
+  for (final width in [320.0, 390.0, 768.0]) {
+    testWidgets('Root composer has centered intro and draft header at $width', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var openedMenu = false;
+      await tester.pumpWidget(MaterialApp(home: VillageNavigationScope(
+        selectedIndex: 2,
+        onSelect: (_) {},
+        onOpenMenu: () => openedMenu = true,
+        child: const ShareVillageScreen(rootTab: true),
+      )));
+      expect(find.byTooltip('Notifications'), findsNothing);
+      expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+      expect(find.byTooltip('Draft options'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('What’s happening in your life?')).textAlign, TextAlign.center);
+      expect(tester.widget<Text>(find.text('Share a story, ask a question, vent or get advice. Your village is here to listen.')).textAlign, TextAlign.center);
+      await tester.tap(find.byTooltip('Menu'));
+      expect(openedMenu, isTrue);
+      await tester.enterText(find.byType(TextField).first, 'A draft I want to keep.');
+      await tester.tap(find.byTooltip('Draft options'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save draft'), findsOneWidget);
+      expect(find.text('Restore draft'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, 'A draft I want to keep.');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final width in [320.0, 390.0, 768.0]) {
     for (final scale in [1.0, 1.8]) {
       testWidgets('Sort tabs share a baseline at $width and text scale $scale', (tester) async {
