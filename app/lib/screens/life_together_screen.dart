@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/admin_content_service.dart';
@@ -49,10 +50,10 @@ class LifeTogetherScreen extends StatefulWidget {
 }
 
 class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
-  static const cream = Color(0xFFFFFAF1);
-  static const green = Color(0xFF073C24);
-  static const line = Color(0xFFE3D8C9);
-  static const pale = Color(0xFFE8EBDD);
+  static const cream = Color(0xFFFAF8ED);
+  static const green = Color(0xFF073E29);
+  static const line = Color(0xFFE1DDD1);
+  static const pale = Color(0xFFE1E6D7);
   late LifeExperience? selected = widget.initialExperience;
   late final Stream<List<ManagedContentItem>> events =
       widget.events ?? AdminContentService().watchPublished('events');
@@ -64,9 +65,9 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
     _DiscoveryChoice(LifeExperience.bookClub, 'Book Club', Icons.menu_book_outlined, 'book'),
     _DiscoveryChoice(LifeExperience.watchParties, 'Watch Parties', Icons.movie_outlined, 'watch'),
     _DiscoveryChoice(LifeExperience.meetups, 'Meetups', Icons.coffee_outlined, 'meet'),
-    _DiscoveryChoice(LifeExperience.activities, 'Shared Activities', Icons.palette_outlined, 'activity'),
-    _DiscoveryChoice(LifeExperience.gatherings, 'Village Gatherings', Icons.calendar_month_outlined, 'gather'),
-    _DiscoveryChoice(null, 'Journey Partners', Icons.groups_outlined, 'journey'),
+    _DiscoveryChoice(LifeExperience.activities, 'Shared Activities', Icons.directions_bike_outlined, 'activity'),
+    _DiscoveryChoice(LifeExperience.gatherings, 'Village Gatherings', Icons.groups_outlined, 'gather'),
+    _DiscoveryChoice(null, 'Journey Partners', Icons.eco_outlined, 'journey'),
   ];
 
   @override
@@ -116,7 +117,8 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
     return Scaffold(
       backgroundColor: cream,
       appBar: AppBar(backgroundColor: cream, foregroundColor: green,
-        title: Text('Life Together', style: HomeOverviewTypography.header(context, native: true))),
+        centerTitle: true, elevation: 0, scrolledUnderElevation: 0,
+        title: Text('Life Together', style: GoogleFonts.playfairDisplay(color: green, fontSize: 23, fontWeight: FontWeight.w700))),
       body: SafeArea(
         child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
@@ -128,20 +130,18 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
               final visible = all.where((event) => selected == null ||
                   lifeExperienceFor(event) == selected).toList();
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                padding: const EdgeInsets.fromLTRB(13, 18, 13, 42),
                 children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Padding(padding: EdgeInsets.only(top: 3),
-                      child: Icon(Icons.diversity_1_outlined, color: Color(0xFFAD8845), size: 30)),
-                    const SizedBox(width: 10),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Life is better together.', style: type.title.copyWith(
-                        color: green, fontSize: (type.title.fontSize! * 1.28).clamp(19.0, 29.0).toDouble())),
-                      const SizedBox(height: 6),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Icon(Icons.diversity_1_outlined, color: Color(0xFFC4A45F), size: 40),
+                      const SizedBox(height: 3),
+                      Text('Life is better together.', style: GoogleFonts.playfairDisplay(
+                        color: green, fontWeight: FontWeight.w800, fontSize: 30, height: 1.12)),
+                      const SizedBox(height: 7),
                       Text('Make real connections through things you love.',
-                        style: type.subtitle.copyWith(height: 1.35)),
+                        style: GoogleFonts.inter(color: green, fontSize: 13, height: 1.35)),
                     ])),
-                  ]),
                   LifeExperienceHosting(
                     gateway: widget.gateway,
                     selectedCategory: selected?.name,
@@ -193,15 +193,15 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       // Reserve enough room for the longest label at the current text scale.
       // Keep the existing two-card sizing and compact tiles below the carousel.
       final cardWidth = single ? constraints.maxWidth : (constraints.maxWidth - 8) / 2;
-      final photoHeight = (cardWidth * .66).clamp(84.0, 170.0).toDouble();
-      final titleStyle = type.title.copyWith(color: green, height: 1.12);
+      final photoHeight = (cardWidth * .825).clamp(92.0, 300.0).toDouble();
+      final titleStyle = GoogleFonts.playfairDisplay(color: green, fontSize: 18, fontWeight: FontWeight.w800, height: 1.12);
       double heightFor(_DiscoveryChoice choice) {
         final painter = TextPainter(
           text: TextSpan(text: choice.label, style: titleStyle),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
-        )..layout(maxWidth: (cardWidth - 42).clamp(1.0, double.infinity).toDouble());
-        final height = photoHeight + 24 + (painter.height < 17 ? 17.0 : painter.height) + 2;
+        )..layout(maxWidth: (cardWidth - 50).clamp(1.0, double.infinity).toDouble());
+        final height = photoHeight + 20 + (painter.height < 20 ? 20.0 : painter.height) + 2;
         painter.dispose();
         return height;
       }
@@ -233,9 +233,10 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
             ),
           ),
         ),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        SizedBox(height: 24, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           IconButton(tooltip: 'Previous featured activities',
-            visualDensity: VisualDensity.compact,
+            visualDensity: VisualDensity.compact, padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 24),
             onPressed: () => _moveFeatured(-1),
             icon: const Icon(Icons.chevron_left, color: green, size: 20)),
           for (var i = 0; i < pageCount; i++)
@@ -248,8 +249,9 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
             visualDensity: VisualDensity.compact,
             onPressed: () => _moveFeatured(1),
             icon: const Icon(Icons.chevron_right, color: green, size: 20)),
-        ]),
-        Text('Explore more', style: type.title.copyWith(color: green)),
+        ])),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text('Explore more', style: lifeSectionTitle)),
         const SizedBox(height: 8),
         pair(more.take(2).toList(), false),
         const SizedBox(height: 8),
@@ -262,7 +264,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       choice.experience != null && choice.experience == selected;
 
   Widget _photoCard(_DiscoveryChoice choice, HomeCardTypography type) => Material(
-    color: _active(choice) ? pale : const Color(0xFFFFFCF6),
+    color: _active(choice) ? pale : cream,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15),
       side: BorderSide(color: _active(choice) ? green : line)),
     clipBehavior: Clip.antiAlias,
@@ -270,36 +272,36 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         LayoutBuilder(builder: (context, constraints) => Image.asset(
           'assets/images/life_feature_${choice.photo}.webp',
-          height: (constraints.maxWidth * .66).clamp(84.0, 170.0).toDouble(),
+          height: (constraints.maxWidth * .825).clamp(92.0, 300.0).toDouble(),
           fit: BoxFit.cover, excludeFromSemantics: true,
           errorBuilder: (_, __, ___) => Container(
-            height: (constraints.maxWidth * .66).clamp(84.0, 170.0).toDouble(),
+            height: (constraints.maxWidth * .825).clamp(92.0, 300.0).toDouble(),
             color: pale, alignment: Alignment.center,
             child: LifeExperienceIcon(icon: choice.icon, color: green, size: 32)),
         )),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(children: [
-            Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, height: 1.12))),
+            Expanded(child: Text(choice.label, style: GoogleFonts.playfairDisplay(color: green, fontSize: 18, fontWeight: FontWeight.w800, height: 1.12))),
             const SizedBox(width: 3),
             Icon(_active(choice) ? Icons.check_circle_outline : Icons.arrow_forward,
-              color: const Color(0xFFAD8845), size: 17),
+              color: const Color(0xFF967A32), size: 17),
           ])),
       ])),
   );
 
   Widget _compactCard(_DiscoveryChoice choice, HomeCardTypography type) => Material(
-    color: _active(choice) ? pale : const Color(0xFFFFFCF6),
+    color: _active(choice) ? pale : cream,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15),
       side: BorderSide(color: _active(choice) ? green : line)),
     clipBehavior: Clip.antiAlias,
     child: InkWell(onTap: () => _choose(choice),
-      child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 62),
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+      child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 51),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(children: [
-            Container(width: 34, height: 34, decoration: const BoxDecoration(color: pale, shape: BoxShape.circle),
-              child: LifeExperienceIcon(icon: choice.icon, color: green, size: 19)),
-            const SizedBox(width: 7),
-            Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, height: 1.12))),
+            Container(width: 37, height: 37, decoration: const BoxDecoration(color: pale, shape: BoxShape.circle),
+              child: LifeExperienceIcon(icon: choice.icon, color: green, size: 23)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(choice.label, style: GoogleFonts.playfairDisplay(color: green, fontSize: 14, fontWeight: FontWeight.w800, height: 1.12))),
             const SizedBox(width: 2),
             Icon(_active(choice) ? Icons.check_circle_outline : Icons.chevron_right_rounded,
               color: const Color(0xFFAD8845), size: 17),

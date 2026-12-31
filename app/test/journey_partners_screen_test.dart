@@ -80,6 +80,17 @@ void main() {
       expect(tester.getTopLeft(find.text('Explore more')).dy,
         lessThan(tester.getTopLeft(find.text('Upcoming experiences')).dy));
       expect(find.text('Host an experience'), findsOneWidget);
+      expect(find.text('No experiences scheduled here yet.'), findsOneWidget);
+      expect(find.text('Manage experiences'), findsOneWidget);
+      expect(find.byTooltip('Refresh experiences'), findsNothing);
+      await tester.ensureVisible(find.text('Manage experiences'));
+      await tester.tap(find.text('Manage experiences'));
+      await tester.pumpAndSettle();
+      expect(find.text('Manage experiences (0 pending)'), findsOneWidget);
+      expect(find.text('Refresh experiences'), findsOneWidget);
+      await tester.ensureVisible(find.text('Hide management'));
+      await tester.tap(find.text('Hide management'));
+      await tester.pumpAndSettle();
       final next = find.byTooltip('Next featured activities');
       await tester.ensureVisible(next);
       await tester.tap(next);

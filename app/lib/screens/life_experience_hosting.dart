@@ -2,13 +2,16 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/community_hub_service.dart';
 import '../services/village_community_catalog.dart';
 import '../widgets/home_typography.dart';
 
-const _green = Color(0xFF073C24);
+const _green = Color(0xFF073E29);
+TextStyle get lifeSectionTitle => GoogleFonts.playfairDisplay(
+  color: _green, fontSize: 18, fontWeight: FontWeight.w800, height: 1.15);
 const _cream = Color(0xFFFFFAF1);
 const _line = Color(0xFFE3D8C9);
 const categories = <String, String>{
@@ -61,6 +64,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
   late final LifeExperienceGateway _api = widget.gateway ?? FirebaseLifeExperienceGateway();
   ExperienceRow? _home;
   bool _busy = false;
+  bool _showManagement = false;
   String? _message;
   bool get _signedIn => widget.gateway != null ||
       (Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser != null);
@@ -279,7 +283,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
     final mine = _rows(_home?['mine']);
     final review = _rows(_home?['review']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SizedBox(height: 12),
+      SizedBox(height: widget.discovery != null ? 22 : 12),
       LayoutBuilder(builder: (context, constraints) {
         final find = OutlinedButton.icon(onPressed: widget.onFind,
           icon: const Icon(Icons.explore_outlined), label: const Text('Find an experience', textAlign: TextAlign.center));
@@ -290,12 +294,18 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
           return Wrap(alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6,
             children: [
-              Text('Browse activities', style: type.title.copyWith(color: _green)),
+              Padding(padding: const EdgeInsets.only(left: 4),
+                child: Text('Browse activities', style: lifeSectionTitle)),
               FilledButton.icon(onPressed: _busy || _home == null ? null : () => _host(),
-                style: FilledButton.styleFrom(backgroundColor: _green,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  minimumSize: const Size(0, 44), textStyle: type.subtitle.copyWith(fontWeight: FontWeight.w600)),
-                icon: const Icon(Icons.add_circle_outline, size: 17),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _green, foregroundColor: Colors.white,
+                  disabledBackgroundColor: _green.withValues(alpha: .65),
+                  disabledForegroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 7),
+                  minimumSize: const Size(0, 34),
+                  shape: const StadiumBorder(),
+                  textStyle: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w500)),
+                icon: const Icon(Icons.add_circle_outline, size: 16),
                 label: const Text('Host an experience')),
             ]);
         }
@@ -304,32 +314,87 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
           : Row(children: [Expanded(child: find), const SizedBox(width: 8), Expanded(child: host)]);
       }),
       if (widget.discovery != null) ...[
-        const SizedBox(height: 10), widget.discovery!, const SizedBox(height: 22),
+        const SizedBox(height: 10), widget.discovery!, const SizedBox(height: 27),
       ],
       if (_busy) const LinearProgressIndicator(),
       if (_message != null) Padding(padding: const EdgeInsets.only(top: 8),
         child: Text(_message!, style: type.subtitle)),
       if (_home == null && !_busy) TextButton(onPressed: () => _run(() => _api.call('home')), child: const Text('Retry hosting')),
-      Row(key: widget.upcomingKey, children: [
+      if (widget.discovery != null)
+        Padding(key: widget.upcomingKey, padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text('Upcoming experiences', style: lifeSectionTitle))
+      else
+        Row(key: widget.upcomingKey, children: [
           Expanded(child: Text('Upcoming experiences', style: type.title.copyWith(color: _green))),
           IconButton(tooltip: 'Refresh experiences', onPressed: _busy ? null : () => _run(() => _api.call('home')), icon: const Icon(Icons.refresh)),
         ]),
       if (widget.official != null) widget.official!,
       if (_home != null) ...[
-        if (upcoming.isEmpty && !widget.hasOfficial) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('No experiences scheduled here yet.', style: type.subtitle)),
+        if (upcoming.isEmpty && !widget.hasOfficial)
+          if (widget.discovery != null)
+            Padding(padding: const EdgeInsets.only(top: 18, bottom: 5),
+              child: Center(child: Column(children: [
+                const SizedBox(width: 34, height: 30,
+                  child: CustomPaint(painter: _SproutPainter())),
+                const SizedBox(height: 9),
+                Text('No experiences scheduled here yet.', textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF4A584D), height: 1.35)),
+              ])))
+          else
+            Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('No experiences scheduled here yet.', style: type.subtitle)),
         for (final row in upcoming) _card(row),
         if (_home?['truncated'] == true)
           Text('Showing a limited set of upcoming experiences.', style: type.subtitle),
-        if (mine.isNotEmpty) ExpansionTile(tilePadding: EdgeInsets.zero, visualDensity: VisualDensity.compact, title: Text('My hosted experiences', style: type.subtitle.copyWith(color: _green, fontWeight: FontWeight.w600)), children: [
+        if (widget.discovery != null)
+          Center(child: TextButton(
+            onPressed: () => setState(() => _showManagement = !_showManagement),
+            style: TextButton.styleFrom(foregroundColor: _green,
+              textStyle: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: Text(_showManagement ? 'Hide management' : 'Manage experiences')),
+              const SizedBox(width: 4),
+              Icon(_showManagement ? Icons.keyboard_arrow_up : Icons.arrow_forward, size: 15),
+            ]))),
+        if (widget.discovery != null && _showManagement)
+          Align(alignment: Alignment.centerRight, child: TextButton.icon(
+            onPressed: _busy ? null : () => _run(() => _api.call('home')),
+            icon: const Icon(Icons.refresh), label: const Text('Refresh experiences'))),
+        if (widget.discovery != null && _showManagement && mine.isEmpty)
+          const Padding(padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('You have no hosted experiences yet.')),
+        if ((widget.discovery == null || _showManagement) && mine.isNotEmpty) ExpansionTile(tilePadding: EdgeInsets.zero, visualDensity: VisualDensity.compact, title: Text('My hosted experiences', style: type.subtitle.copyWith(color: _green, fontWeight: FontWeight.w600)), children: [
           for (final row in mine) _card(row, management: true),
         ]),
-        if (_admin) ExpansionTile(tilePadding: EdgeInsets.zero, visualDensity: VisualDensity.compact, title: Text('Manage experiences (${review.where((r) => r['status'] == 'pending').length} pending)', style: type.subtitle.copyWith(color: _green, fontWeight: FontWeight.w600)), children: [
+        if (_admin && (widget.discovery == null || _showManagement)) ExpansionTile(tilePadding: EdgeInsets.zero, visualDensity: VisualDensity.compact, title: Text('Manage experiences (${review.where((r) => r['status'] == 'pending').length} pending)', style: type.subtitle.copyWith(color: _green, fontWeight: FontWeight.w600)), children: [
           if (review.isEmpty) const ListTile(title: Text('Nothing to review')),
           for (final row in review) _card(row, moderation: true),
         ]),
       ],
     ]);
   }
+}
+
+class _SproutPainter extends CustomPainter {
+  const _SproutPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 40, size.height / 35);
+    final pen = Paint()
+      ..color = const Color(0xFF7E8C79)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(Path()..moveTo(20, 32)..cubicTo(20, 24, 21, 17, 29, 10), pen);
+    canvas.drawPath(Path()..moveTo(22, 20)..cubicTo(19, 9, 29, 3, 37, 3)
+      ..cubicTo(36, 13, 30, 20, 22, 20)..close(), pen);
+    canvas.drawPath(Path()..moveTo(20, 25)..cubicTo(10, 25, 4, 18, 3, 10)
+      ..cubicTo(13, 10, 20, 16, 20, 25)..close(), pen);
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _SproutPainter oldDelegate) => false;
 }
 
 class _HostForm extends StatefulWidget {
