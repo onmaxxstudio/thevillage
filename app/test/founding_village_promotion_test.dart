@@ -121,8 +121,11 @@ void main() {
             tester.getSize(find.byType(FoundingVillageBanner)),
           );
           if (width == 390 && scale == 1) {
-            expect(initial.height, lessThanOrEqualTo(120));
-            expect(initial.height, greaterThanOrEqualTo(110));
+            // The standalone carousel has larger, unscaled dots. Its
+            // content may grow slightly; the actual fitted homepage is
+            // checked against the exact reference ratio below.
+            expect(initial.height, greaterThanOrEqualTo(initial.width * .24));
+            expect(initial.height, lessThanOrEqualTo(initial.width * .24 + 6));
           }
           expect(tester.takeException(), isNull);
           await tester.pump(const Duration(seconds: 15));
@@ -200,50 +203,56 @@ void main() {
       });
     }
   }
-  testWidgets(
-    'phone homepage has 116px visible question banner after canvas fitting',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: HomeOverviewLayout(
-              header: const SizedBox(height: 30),
-              sections: [
-                VillageHomeRotator(
-                  isPlusMember: true,
-                  promotionalEnd: foundingVillageDefaultEnd,
-                  questionStream: Stream.value([
-                    VillageQuestionSummary(
-                      id: 'published',
-                      question: 'What helps you grow?',
-                      publishAt: DateTime.utc(2026, 12, 30, 5),
-                    ),
-                  ]),
-                ),
-              ],
-            ),
+  testWidgets('phone homepage matches the approved 675:162 banner reference', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HomeOverviewLayout(
+            header: const SizedBox(height: 30),
+            sections: [
+              VillageHomeRotator(
+                isPlusMember: true,
+                promotionalEnd: foundingVillageDefaultEnd,
+                questionStream: Stream.value([
+                  VillageQuestionSummary(
+                    id: 'published',
+                    question: 'What helps you grow?',
+                    publishAt: DateTime.utc(2026, 12, 30, 5),
+                  ),
+                ]),
+              ),
+            ],
           ),
         ),
-      );
-      await tester.pump();
-      final banner = find.byKey(const ValueKey('village-question-banner'));
-      final renderedHeight =
-          tester.getBottomLeft(banner).dy - tester.getTopLeft(banner).dy;
-      expect(renderedHeight, inInclusiveRange(110.0, 120.0));
-      final button = find.ancestor(
-        of: find.text('Share Your Perspective'),
-        matching: find.byType(FilledButton),
-      );
-      expect(
-        tester.getBottomLeft(button).dy - tester.getTopLeft(button).dy,
-        greaterThanOrEqualTo(43.9),
-      );
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+      ),
+    );
+    await tester.pump();
+    final banner = find.byKey(const ValueKey('village-question-banner'));
+    final renderedHeight =
+        tester.getBottomLeft(banner).dy - tester.getTopLeft(banner).dy;
+    final renderedWidth =
+        tester.getTopRight(banner).dx - tester.getTopLeft(banner).dx;
+    expect(renderedHeight, closeTo(renderedWidth * .24, 2));
+    final photo = tester.widget<Image>(
+      find.descendant(of: banner, matching: find.byType(Image)),
+    );
+    expect(photo.fit, BoxFit.contain);
+    expect(photo.alignment, Alignment.centerLeft);
+    final button = find.ancestor(
+      of: find.text('Share Your Perspective'),
+      matching: find.byType(FilledButton),
+    );
+    expect(
+      tester.getBottomLeft(button).dy - tester.getTopLeft(button).dy,
+      greaterThanOrEqualTo(43.9),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

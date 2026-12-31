@@ -232,15 +232,31 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                   MediaQuery.textScalerOf(context).scale(1) /
                           overviewTextMultiplier >
                       1.3;
+              final compact = phone && visibleWidth < 600 && !stacked;
+              // Approved reference: 675 x 162, or 24% of card width.
               final photoWidth = stacked
                   ? 0.0
-                  : (phone ? bounds.maxWidth * .22 : 215.0);
-              final leading = stacked ? 12.0 * unit : photoWidth - 4 * unit;
+                  : (compact
+                        ? bounds.maxWidth * .24
+                        : phone
+                        ? bounds.maxWidth * .22
+                        : 215.0);
+              final leading = stacked
+                  ? 12.0 * unit
+                  : compact
+                  ? bounds.maxWidth * .20
+                  : photoWidth - 4 * unit;
               final trailing = (phone ? 12.0 : 30.0) * unit;
               final bottom = widget.canRotate
                   ? (15.0 * unit).clamp(29.0, double.infinity).toDouble()
                   : 12.0 * unit;
-              final minimumHeight = (phone ? 116.0 : 134.0) * unit;
+              final minimumHeight =
+                  (compact
+                      ? visibleWidth * .24
+                      : phone
+                      ? 116.0
+                      : 134.0) *
+                  unit;
               final button = FilledButton(
                 onPressed: () => _openQuestion(context),
                 style: FilledButton.styleFrom(
@@ -262,7 +278,13 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         'Share Your Perspective',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: (phone ? 12 : 15) * fontUnit,
+                          fontSize:
+                              (compact
+                                  ? 11
+                                  : phone
+                                  ? 12
+                                  : 15) *
+                              fontUnit,
                           height: 1.1,
                           fontWeight: FontWeight.w700,
                         ),
@@ -301,7 +323,13 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                         'Come with a question. Leave with a perspective.',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: (phone ? 12 : 16) * fontUnit,
+                      fontSize:
+                          (compact
+                              ? 10.5
+                              : phone
+                              ? 12
+                              : 16) *
+                          fontUnit,
                       height: 1.2,
                     ),
                   ),
@@ -336,9 +364,9 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                             Colors.white,
                             Colors.transparent,
                           ],
-                          stops: [0, .35, 1],
+                          stops: [0, .65, 1],
                         ).createShader(rect),
-                        child: const VillagePlusPhoto(),
+                        child: VillagePlusPhoto(compact: compact),
                       ),
                     ),
                   const Positioned(
@@ -355,7 +383,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       leading,
-                      8 * unit,
+                      (compact ? 6 : 8) * unit,
                       trailing,
                       bottom,
                     ),
@@ -363,7 +391,8 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                       // A compact baseline, not a maximum: longer questions and
                       // accessibility text can grow without clipping the button.
                       constraints: BoxConstraints(
-                        minHeight: minimumHeight - 8 * unit - bottom,
+                        minHeight:
+                            minimumHeight - (compact ? 6 : 8) * unit - bottom,
                       ),
                       child: stacked
                           ? Column(
