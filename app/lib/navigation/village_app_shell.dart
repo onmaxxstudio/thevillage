@@ -178,7 +178,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
     const CircleScreen(),
     firstCommunityId != null
         ? AskVillageScreen(initialCommunityId: firstCommunityId, initialCommunityName: firstCommunityName, firstQuestionFlow: true)
-        : const ShareVillageScreen(),
+        : const ShareVillageScreen(rootTab: true),
     const VillageFeedScreen(),
     const CommunityHubManagedScreen(),
     const MySpaceScreen(),
@@ -204,7 +204,9 @@ class _VillageAppShellState extends State<VillageAppShell> {
           final content = index == 3 || index == 1
               ? page // Village and Circle use native responsive typography.
               : HomeTabTypography(tabIndex: index, child: page);
-          if (index == 0) return content;
+          // The root composer owns the shared header so its draft action can
+          // use the same state as the form below it.
+          if (index == 0 || page is ShareVillageScreen) return content;
           final title = switch (index) {
             1 => 'My Circle',
             2 => firstCommunityId != null ? 'Ask your community' : 'Share with the Village',
@@ -444,7 +446,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
               ),
             ],
           ),
-          bottomNavigationBar: desktop || selectedIndex == 2
+          bottomNavigationBar: desktop || (selectedIndex == 2 && firstCommunityId != null)
               ? null
               : VillageSocialNavigation(
                   selectedIndex: selectedIndex,
