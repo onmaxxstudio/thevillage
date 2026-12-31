@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import '../services/founding_village_promotion.dart';
 import '../services/daily_village_question_service.dart';
 import 'home_typography.dart';
+import 'home_overview_layout.dart';
 
 /// Keeps the campaign UI current without changing subscription claims.
 class FoundingVillageStatus extends StatefulWidget {
@@ -85,8 +86,19 @@ class FoundingVillageBanner extends StatelessWidget {
       final scale = MediaQuery.textScalerOf(context).scale(1);
       final wide = bounds.maxWidth >= 680 && scale <= 1.5;
       final showPhoto = wide || (bounds.maxWidth >= 300 && scale <= 1.3);
-      final photoWidth = showPhoto ? bounds.maxWidth * (wide ? .38 : .25) : 0.0;
+      final fitted = reserveCarouselDots && bounds.hasBoundedHeight;
+      final canvasScale = HomeOverviewLayout.canvasScaleOf(context);
+      final unit = 1.0 / canvasScale;
+      final visibleWidth = bounds.maxWidth * canvasScale;
+      // Reserve the same image proportion as the Question slide when
+      // sharing its compact height. Keep the full-size standalone offer.
+      final photoWidth = fitted
+          ? (showPhoto
+              ? (visibleWidth < 800 ? bounds.maxWidth * .24 : 215.0)
+              : 0.0)
+          : (showPhoto ? bounds.maxWidth * (wide ? .38 : .25) : 0.0);
       Widget bannerText(String text, TextStyle original, TextStyle home) {
+        if (fitted) return Text(text, style: original.merge(home));
         if (!reserveCarouselDots) return Text(text, style: original);
         return Stack(
           children: [
@@ -104,6 +116,104 @@ class FoundingVillageBanner extends StatelessWidget {
             ),
             Text(text, style: original.merge(home)),
           ],
+        );
+      }
+      final exploreLabel = Text(
+        'Explore Village Plus',
+        style: reserveCarouselDots
+            ? const TextStyle(
+                fontSize: HomeCarouselTypography.actionSize,
+                fontWeight: HomeCarouselTypography.actionWeight,
+              )
+            : null,
+      );
+      final explore = onExplore == null
+          ? null
+          : FilledButton(
+              onPressed: onExplore,
+              style: FilledButton.styleFrom(
+                backgroundColor: cream,
+                foregroundColor: green,
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                shape: const StadiumBorder(),
+              ),
+              child: fitted
+                  ? FittedBox(fit: BoxFit.scaleDown, child: exploreLabel)
+                  : exploreLabel,
+            );
+      final details = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          bannerText(
+            'Free access to Village Plus for 3 months',
+            TextStyle(
+              color: cream, fontFamily: 'VillagePlusDisplay',
+              fontSize: wide ? 29 : 23, height: 1.13,
+              fontWeight: FontWeight.bold),
+            const TextStyle(
+              fontSize: HomeCarouselTypography.titleSize,
+              fontWeight: HomeCarouselTypography.titleWeight,
+            ),
+          ),
+          const SizedBox(height: 4),
+          bannerText(
+            'Complimentary access through ${foundingVillageThrough(context, end)}.',
+            const TextStyle(color: cream, fontSize: 14, height: 1.25),
+            const TextStyle(
+              fontSize: HomeCarouselTypography.bodySize,
+              fontWeight: HomeCarouselTypography.bodyWeight,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text('No credit card. No automatic charges for promotional access.',
+            style: TextStyle(color: cream, fontSize: 12, height: 1.25)),
+        ],
+      );
+      Widget fitDetails() => LayoutBuilder(
+        builder: (context, area) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: SizedBox(width: area.maxWidth, child: details),
+        ),
+      );
+      Widget compactContent() {
+        // Desktop and unfitted phones use a side-by-side action to avoid
+        // pushing the copy into the carousel dots. The fitted mobile canvas
+        // has enough logical height for its original stacked action.
+        final sideBySide = visibleWidth >= 800 || canvasScale == 1;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            photoWidth + (visibleWidth < 800 ? 8 : 16),
+            6 * unit,
+            visibleWidth < 800 ? 10 : 22,
+            (15 * unit).clamp(29.0, double.infinity).toDouble(),
+          ),
+          child: sideBySide && explore != null
+              ? Row(
+                  children: [
+                    Expanded(child: fitDetails()),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: (bounds.maxWidth * .30).clamp(78.0, 190.0).toDouble(),
+                      ),
+                      child: explore,
+                    ),
+                  ],
+                )
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(child: fitDetails()),
+                    if (explore != null) ...[
+                      const SizedBox(height: 3),
+                      explore,
+                    ],
+                  ],
+                ),
         );
       }
       return Container(
@@ -141,65 +251,28 @@ class FoundingVillageBanner extends StatelessWidget {
                 ),
               ),
             ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              photoWidth + (wide ? 16 : 14),
-              wide ? 14 : 12,
-              wide ? 22 : 14,
-              reserveCarouselDots ? 29 : 14,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                bannerText(
-                  'Free access to Village Plus for 3 months',
-                  TextStyle(
-                    color: cream, fontFamily: 'VillagePlusDisplay',
-                    fontSize: wide ? 29 : 23, height: 1.13,
-                    fontWeight: FontWeight.bold),
-                  const TextStyle(
-                    fontSize: HomeCarouselTypography.titleSize,
-                    fontWeight: HomeCarouselTypography.titleWeight,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                bannerText(
-                  'Complimentary access through ${foundingVillageThrough(context, end)}.',
-                  const TextStyle(color: cream, fontSize: 14, height: 1.25),
-                  const TextStyle(
-                    fontSize: HomeCarouselTypography.bodySize,
-                    fontWeight: HomeCarouselTypography.bodyWeight,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text('No credit card. No automatic charges for promotional access.',
-                  style: TextStyle(color: cream, fontSize: 12, height: 1.25)),
-                if (onExplore != null) ...[
-                  const SizedBox(height: 7),
-                  FilledButton(
-                    onPressed: onExplore,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: cream,
-                      foregroundColor: green,
-                      minimumSize: const Size(0, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(
-                      'Explore Village Plus',
-                      style: reserveCarouselDots
-                          ? const TextStyle(
-                              fontSize: HomeCarouselTypography.actionSize,
-                              fontWeight: HomeCarouselTypography.actionWeight,
-                            )
-                          : null,
-                    ),
-                  ),
+          if (fitted)
+            Positioned.fill(child: compactContent())
+          else
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                photoWidth + (wide ? 16 : 14),
+                wide ? 14 : 12,
+                wide ? 22 : 14,
+                reserveCarouselDots ? 29 : 14,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  details,
+                  if (explore != null) ...[
+                    const SizedBox(height: 7),
+                    explore,
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
         ]),
       );
     });

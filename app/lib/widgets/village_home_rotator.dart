@@ -118,33 +118,49 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
             },
       child: Stack(
         children: [
-          // The visible slide owns its height. Offstage keeps the Plus slide
-          // mounted without forcing its taller promotional footprint on the question.
-          Offstage(
-            offstage: showQuestion,
-            child: Opacity(
-              key: const ValueKey('village-plus-carousel-slide'),
-              opacity: showQuestion ? 0 : 1,
+          // The Question card is always the size authority. Keep its
+          // actual responsive height (including wrapping/accessibility)
+          // even when Plus is visible; the Plus slide fills that same box.
+          ExcludeFocus(
+            excluding: !showQuestion,
+            child: ExcludeSemantics(
+              excluding: !showQuestion,
               child: IgnorePointer(
-                ignoring: showQuestion,
-                child: ExcludeSemantics(
-                  excluding: showQuestion,
-                  child: widget.promotionalEnd == null
-                      ? const VillagePlusBanner()
-                      : FoundingVillageBanner(
-                          end: widget.promotionalEnd!,
-                          reserveCarouselDots: true,
-                          onExplore: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const VillagePlusScreen(),
-                            ),
-                          ),
-                        ),
+                ignoring: !showQuestion,
+                child: Opacity(
+                  opacity: showQuestion ? 1 : 0,
+                  child: _buildQuestionBanner(context),
                 ),
               ),
             ),
           ),
-          if (showQuestion) _buildQuestionBanner(context),
+          if (widget.canRotate)
+            Positioned.fill(
+              child: Offstage(
+                offstage: showQuestion,
+                child: Opacity(
+                  key: const ValueKey('village-plus-carousel-slide'),
+                  opacity: showQuestion ? 0 : 1,
+                  child: IgnorePointer(
+                    ignoring: showQuestion,
+                    child: ExcludeSemantics(
+                      excluding: showQuestion,
+                      child: widget.promotionalEnd == null
+                          ? const VillagePlusBanner(matchCarouselHeight: true)
+                          : FoundingVillageBanner(
+                              end: widget.promotionalEnd!,
+                              reserveCarouselDots: true,
+                              onExplore: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const VillagePlusScreen(),
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           if (widget.canRotate)
             Positioned(
               left: 0,
