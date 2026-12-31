@@ -112,7 +112,7 @@ void main() {
           final questionTitle = tester.widget<Text>(find.text('The Village Question')).style!;
           final questionBody = tester.widget<Text>(find.text('What helps you grow?')).style!;
           final questionAction = tester.widget<Text>(find.text('Share Your Perspective')).style!;
-          expect(questionTitle.fontSize, width < 800 ? 24 : HomeCardTypography.titleSize);
+          expect(questionTitle.fontSize, width >= 600 && width < 800 ? 24 : HomeCardTypography.titleSize);
           expect(questionTitle.fontWeight, HomeCardTypography.titleWeight);
           expect(questionBody.fontSize, HomeCardTypography.subtitleSize);
           expect(questionBody.fontWeight, HomeCardTypography.subtitleWeight);
@@ -274,7 +274,7 @@ void main() {
     expect(renderedHeight, closeTo(renderedWidth * .24, 2));
     expect(
       tester.widget<Text>(find.text('The Village Question')).style!.fontSize,
-      24,
+      HomeCardTypography.titleSize,
     );
     expect(
       tester.widget<Text>(find.text('What helps you grow?')).style!.fontSize,
