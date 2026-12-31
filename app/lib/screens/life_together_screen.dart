@@ -36,10 +36,11 @@ LifeExperience lifeExperienceFor(ManagedContentItem item) {
 }
 
 class LifeTogetherScreen extends StatefulWidget {
-  const LifeTogetherScreen({super.key, this.initialExperience, this.events});
+  const LifeTogetherScreen({super.key, this.initialExperience, this.events, this.gateway});
   final LifeExperience? initialExperience;
   // Inject the published stream for deterministic viewport tests.
   final Stream<List<ManagedContentItem>>? events;
+  final LifeExperienceGateway? gateway;
 
   @override
   State<LifeTogetherScreen> createState() => _LifeTogetherScreenState();
@@ -53,6 +54,44 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
   late LifeExperience? selected = widget.initialExperience;
   late final Stream<List<ManagedContentItem>> events =
       widget.events ?? AdminContentService().watchPublished('events');
+
+  final _upcomingKey = GlobalKey();
+  int _featuredPage = 0;
+  static const _choices = <_DiscoveryChoice>[
+    _DiscoveryChoice(LifeExperience.bookClub, 'Book Club', Icons.menu_book_outlined, 'book'),
+    _DiscoveryChoice(LifeExperience.watchParties, 'Watch Parties', Icons.movie_outlined, 'watch'),
+    _DiscoveryChoice(LifeExperience.meetups, 'Meetups', Icons.coffee_outlined, 'meet'),
+    _DiscoveryChoice(LifeExperience.activities, 'Shared Activities', Icons.palette_outlined, 'activity'),
+    _DiscoveryChoice(LifeExperience.gatherings, 'Village Gatherings', Icons.calendar_month_outlined, 'gather'),
+    _DiscoveryChoice(null, 'Journey Partners', Icons.groups_outlined, 'journey'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (selected != null) _scrollToUpcoming();
+  }
+
+  void _scrollToUpcoming() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = _upcomingKey.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut, alignment: 0);
+      }
+    });
+  }
+
+  void _choose(_DiscoveryChoice choice) {
+    if (choice.experience == null) {
+      Navigator.of(context).push<void>(MaterialPageRoute<void>(
+        builder: (_) => const JourneyPartnersScreen()));
+      return;
+    }
+    setState(() => selected = selected == choice.experience ? null : choice.experience);
+    _scrollToUpcoming();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,56 +111,44 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
               final visible = all.where((event) => selected == null ||
                   lifeExperienceFor(event) == selected).toList();
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(22)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Icon(Icons.diversity_1_outlined, color: Color(0xFFE4C48A), size: 35),
-                      const SizedBox(height: 9),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Padding(padding: EdgeInsets.only(top: 3),
+                      child: Icon(Icons.diversity_1_outlined, color: Color(0xFFAD8845), size: 30)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Life is better together.', style: type.title.copyWith(
-                        color: cream, fontSize: 25)),
+                        color: green, fontSize: (type.title.fontSize! * 1.28).clamp(19.0, 29.0).toDouble())),
                       const SizedBox(height: 6),
-                      Text('Find companionship through shared experiences.',
-                        style: type.subtitle.copyWith(color: cream, height: 1.4)),
-                    ]),
-                  ),
-                  if (selected == LifeExperience.watchParties)
-                    Padding(padding: const EdgeInsets.only(top: 12),
-                      child: Text('Watch through your own authorized streaming service. '
-                        'Life Together does not broadcast movies or shows.',
-                        style: type.subtitle.copyWith(height: 1.4))),
-                  LifeExperienceHosting(selectedCategory: selected?.name,
+                      Text('Make real connections through things you love.',
+                        style: type.subtitle.copyWith(height: 1.35)),
+                    ])),
+                  ]),
+                  LifeExperienceHosting(
+                    gateway: widget.gateway,
+                    selectedCategory: selected?.name,
                     onFind: () => setState(() => selected = null),
+                    discovery: _discovery(type),
+                    upcomingKey: _upcomingKey,
                     hasOfficial: visible.isNotEmpty,
                     official: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (selected != null)
                         Row(children: [
-                          Expanded(child: Text(selected!.label, style: type.subtitle.copyWith(color: green))),
+                          Expanded(child: Text(selected!.label, style: type.subtitle.copyWith(color: green, fontWeight: FontWeight.w700))),
                           TextButton(onPressed: () => setState(() => selected = null), child: const Text('Show all')),
                         ]),
+                      if (selected == LifeExperience.watchParties)
+                        Padding(padding: const EdgeInsets.only(bottom: 8),
+                          child: Text('Watch through your own authorized streaming service. '
+                            'Life Together does not broadcast movies or shows.',
+                            style: type.subtitle.copyWith(height: 1.4))),
                       if (snapshot.hasError)
                         const Text('Official experiences could not be loaded.'),
                       if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
                         const LinearProgressIndicator(),
                       for (final event in visible) _eventCard(event, type),
                     ])),
-                  const SizedBox(height: 16),
-                  Text('Explore experiences', style: type.title.copyWith(color: green)),
-                  const SizedBox(height: 10),
-                  for (final experience in LifeExperience.values)
-                    Padding(padding: const EdgeInsets.only(bottom: 8),
-                      child: _entry(
-                        experience.icon, experience.label, experience.description,
-                        selected == experience, () => setState(() {
-                          selected = selected == experience ? null : experience;
-                        }), type)),
-                  Padding(padding: const EdgeInsets.only(bottom: 8),
-                    child: _entry(Icons.groups_outlined, 'Journey Partners',
-                      'Find an accountability partner or small group.', false,
-                      () => Navigator.of(context).push<void>(MaterialPageRoute<void>(
-                        builder: (_) => const JourneyPartnersScreen())), type)),
                 ],
               );
             },
@@ -131,30 +158,94 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
     );
   }
 
-  Widget _entry(IconData icon, String name, String description, bool active,
-      VoidCallback onTap, HomeCardTypography type) => Material(
-    color: active ? pale : const Color(0xFFFFFCF6),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
-      side: BorderSide(color: active ? green : line)),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(children: [
-          Container(width: 42, height: 42,
-            decoration: const BoxDecoration(color: pale, shape: BoxShape.circle),
-            child: LifeExperienceIcon(icon: icon, color: green, size: 23)),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: type.title.copyWith(color: green)),
-            const SizedBox(height: 3),
-            Text(description, style: type.subtitle),
-          ])),
-          Icon(active ? Icons.check_circle_outline : Icons.chevron_right_rounded, color: green),
+  Widget _discovery(HomeCardTypography type) {
+    final featured = _choices.skip(_featuredPage * 2).take(2).toList();
+    final more = _choices.where((choice) => !featured.contains(choice)).toList();
+    return LayoutBuilder(builder: (context, constraints) {
+      final single = constraints.maxWidth < 275 ||
+          MediaQuery.textScalerOf(context).scale(1) > 1.35;
+      Widget pair(List<_DiscoveryChoice> pair, bool photos) {
+        final cards = pair.map((choice) => photos
+          ? _photoCard(choice, type) : _compactCard(choice, type)).toList();
+        if (single) return Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [cards[0], const SizedBox(height: 8), cards[1]]);
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: cards[0]), const SizedBox(width: 8), Expanded(child: cards[1]),
+        ]);
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        pair(featured, true),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          IconButton(tooltip: 'Previous featured activities',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => setState(() => _featuredPage = (_featuredPage + 2) % 3),
+            icon: const Icon(Icons.chevron_left, color: green, size: 20)),
+          for (var i = 0; i < 3; i++)
+            Semantics(label: 'Featured activities page ${i + 1}', selected: i == _featuredPage,
+              child: Container(width: i == _featuredPage ? 16 : 6, height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(color: i == _featuredPage ? green : pale,
+                  borderRadius: BorderRadius.circular(8)))),
+          IconButton(tooltip: 'Next featured activities',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => setState(() => _featuredPage = (_featuredPage + 1) % 3),
+            icon: const Icon(Icons.chevron_right, color: green, size: 20)),
         ]),
-      ),
-    ),
+        Text('Explore more', style: type.title.copyWith(color: green)),
+        const SizedBox(height: 8),
+        pair(more.take(2).toList(), false),
+        const SizedBox(height: 8),
+        pair(more.skip(2).take(2).toList(), false),
+      ]);
+    });
+  }
+
+  bool _active(_DiscoveryChoice choice) =>
+      choice.experience != null && choice.experience == selected;
+
+  Widget _photoCard(_DiscoveryChoice choice, HomeCardTypography type) => Material(
+    color: _active(choice) ? pale : const Color(0xFFFFFCF6),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15),
+      side: BorderSide(color: _active(choice) ? green : line)),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(onTap: () => _choose(choice),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        LayoutBuilder(builder: (context, constraints) => Image.asset(
+          'assets/images/life_feature_${choice.photo}.webp',
+          height: (constraints.maxWidth * .66).clamp(84.0, 170.0).toDouble(),
+          fit: BoxFit.cover, excludeFromSemantics: true,
+          errorBuilder: (_, __, ___) => Container(
+            height: (constraints.maxWidth * .66).clamp(84.0, 170.0).toDouble(),
+            color: pale, alignment: Alignment.center,
+            child: LifeExperienceIcon(icon: choice.icon, color: green, size: 32)),
+        )),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          child: Row(children: [
+            Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, height: 1.12))),
+            const SizedBox(width: 3),
+            Icon(_active(choice) ? Icons.check_circle_outline : Icons.arrow_forward,
+              color: const Color(0xFFAD8845), size: 17),
+          ])),
+      ])),
+  );
+
+  Widget _compactCard(_DiscoveryChoice choice, HomeCardTypography type) => Material(
+    color: _active(choice) ? pale : const Color(0xFFFFFCF6),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15),
+      side: BorderSide(color: _active(choice) ? green : line)),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(onTap: () => _choose(choice),
+      child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 62),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+          child: Row(children: [
+            Container(width: 34, height: 34, decoration: const BoxDecoration(color: pale, shape: BoxShape.circle),
+              child: LifeExperienceIcon(icon: choice.icon, color: green, size: 19)),
+            const SizedBox(width: 7),
+            Expanded(child: Text(choice.label, style: type.title.copyWith(color: green, height: 1.12))),
+            const SizedBox(width: 2),
+            Icon(_active(choice) ? Icons.check_circle_outline : Icons.chevron_right_rounded,
+              color: const Color(0xFFAD8845), size: 17),
+          ])))),
   );
 
   Widget _eventCard(ManagedContentItem event, HomeCardTypography type) {
@@ -197,3 +288,11 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
   }
 }
 
+
+class _DiscoveryChoice {
+  const _DiscoveryChoice(this.experience, this.label, this.icon, this.photo);
+  final LifeExperience? experience;
+  final String label;
+  final IconData icon;
+  final String photo;
+}
