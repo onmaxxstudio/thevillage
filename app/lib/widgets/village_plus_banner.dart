@@ -87,7 +87,12 @@ class _BannerArtwork extends StatelessWidget {
           if (!compact)
             const Text(
               'Deeper support. Exclusive tools. Monthly workshops. And more.',
-              style: TextStyle(color: Colors.white, fontSize: HomeCarouselTypography.bodySize, height: 1.35, fontWeight: HomeCarouselTypography.bodyWeight),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: HomeCarouselTypography.captionSize,
+                height: 1.35,
+                fontWeight: HomeCarouselTypography.bodyWeight,
+              ),
             ),
         ],
       );

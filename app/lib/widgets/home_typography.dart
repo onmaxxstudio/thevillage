@@ -105,6 +105,7 @@ class HomeCarouselTypography {
   static const double titleSize = HomeCardTypography.titleSize;
   static const double bodySize = HomeCardTypography.subtitleSize;
   static const double actionSize = HomeCardTypography.subtitleSize;
+  static const double captionSize = 12;
   static const FontWeight titleWeight = HomeCardTypography.titleWeight;
   static const FontWeight bodyWeight = HomeCardTypography.subtitleWeight;
   static const FontWeight actionWeight = HomeCardTypography.titleWeight;
