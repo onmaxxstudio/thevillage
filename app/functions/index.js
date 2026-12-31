@@ -5,6 +5,7 @@ const { defineSecret, defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const Stripe = require('stripe');
 const { reserveVillagePlusCheckout } = require('./deletion-lock');
+const { foundingVillageActive } = require('./founding-village');
 const {createJourneyPartnerService}=require('./journey-partners');
 admin.initializeApp();
 const db = admin.firestore();
@@ -77,6 +78,10 @@ exports.createVillagePlusCheckout = onCall({region:'us-east1',secrets:[stripeSec
   const uid=request.auth.uid;
   if (uid === founderUid || request.auth.token.villagePlus === true) {
     throw new HttpsError('already-exists', 'Membership is already active.');
+  }
+  // Promotional users must not create a Stripe customer or Checkout session.
+  if (await foundingVillageActive(db)) {
+    throw new HttpsError('failed-precondition', 'Village Plus is already complimentary during the Founding Village promotion. No payment is needed.');
   }
   const appUrl = returnUrl();
   const live = billingIsLive();
