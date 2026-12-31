@@ -291,7 +291,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
           style: FilledButton.styleFrom(backgroundColor: _green),
           icon: const Icon(Icons.add_circle_outline), label: const Text('Host an experience', textAlign: TextAlign.center));
         if (widget.discovery != null) {
-          return Wrap(alignment: WrapAlignment.spaceBetween,
+          return SizedBox(width: constraints.maxWidth, child: Wrap(alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6,
             children: [
               Padding(padding: const EdgeInsets.only(left: 4),
@@ -302,12 +302,13 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
                   disabledBackgroundColor: _green.withValues(alpha: .65),
                   disabledForegroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 7),
-                  minimumSize: const Size(0, 34),
+                  minimumSize: const Size(168, 34),
+                  visualDensity: VisualDensity.standard,
                   shape: const StadiumBorder(),
                   textStyle: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w500)),
                 icon: const Icon(Icons.add_circle_outline, size: 16),
                 label: const Text('Host an experience')),
-            ]);
+            ]));
         }
         return constraints.maxWidth < 380
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [find, host])

@@ -11,6 +11,10 @@ class LifeExperienceIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (icon == Icons.directions_bike_outlined) {
+      return ExcludeSemantics(child: SizedBox.square(dimension: size,
+        child: CustomPaint(painter: _BikeIconPainter(color))));
+    }
     if (icon != Icons.movie_outlined && icon != Icons.palette_outlined) {
       return Icon(icon, color: color, size: size);
     }
@@ -67,4 +71,25 @@ class _ExperienceIconPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ExperienceIconPainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.movie != movie;
+}
+
+class _BikeIconPainter extends CustomPainter {
+  const _BikeIconPainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    final pen = Paint()..color = color..style = PaintingStyle.stroke
+      ..strokeWidth = 1.65..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+    canvas.drawCircle(const Offset(5.5, 16.5), 4.2, pen);
+    canvas.drawCircle(const Offset(18.5, 16.5), 4.2, pen);
+    canvas.drawPath(Path()..moveTo(5.5, 16.5)..lineTo(10, 9)..lineTo(14, 16.5)
+      ..lineTo(5.5, 16.5)..moveTo(10, 9)..lineTo(16, 9)..lineTo(14, 16.5)
+      ..moveTo(18.5, 16.5)..lineTo(15.5, 5)..lineTo(19.5, 5)
+      ..moveTo(7.5, 7)..lineTo(11.5, 7), pen);
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _BikeIconPainter oldDelegate) => color != oldDelegate.color;
 }
