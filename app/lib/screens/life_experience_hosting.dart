@@ -402,16 +402,16 @@ class _HostFormState extends State<_HostForm> {
           Text(widget.admin ? 'Create an official Village experience.' : 'Share a free experience with your village. A moderator will review it before publishing.', style: style.subtitle),
           const SizedBox(height: 16),
           TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'Experience name'), maxLength: 80, validator: _required),
-          DropdownButtonFormField<String>(initialValue: category, decoration: const InputDecoration(labelText: 'Category'),
-            items: categories.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+          DropdownButtonFormField<String>(initialValue: category, isExpanded: true, decoration: const InputDecoration(labelText: 'Category'),
+            items: categories.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis))).toList(),
             onChanged: (v) => setState(() => category = v!)),
           if (category == 'watchParties') const Padding(padding: EdgeInsets.symmetric(vertical: 8),
             child: Text('Watch through your own authorized streaming service. Do not broadcast copyrighted films or shows.')),
           TextFormField(controller: _description, maxLength: 1000, minLines: 3, maxLines: 6,
             decoration: const InputDecoration(labelText: 'Description', helperText: 'No public contact information or links'), validator: _required),
-          DropdownButtonFormField<String>(initialValue: scope, decoration: const InputDecoration(labelText: 'Who can join?'), items: const [
+          DropdownButtonFormField<String>(initialValue: scope, isExpanded: true, decoration: const InputDecoration(labelText: 'Who can join?'), items: const [
             DropdownMenuItem(value: 'village', child: Text('Entire Village')),
-            DropdownMenuItem(value: 'community', child: Text('A community I belong to')),
+            DropdownMenuItem(value: 'community', child: Text('A community I belong to', overflow: TextOverflow.ellipsis)),
             DropdownMenuItem(value: 'circle', child: Text('My Circle')),
           ], onChanged: (v) => setState(() => scope = v!)),
           if (scope == 'community') FutureBuilder<Set<String>>(future: _communities, builder: (context, snapshot) {
@@ -426,7 +426,7 @@ class _HostFormState extends State<_HostForm> {
               validator: (v) => v == null ? 'Choose a community' : null,
               onChanged: (v) => setState(() => community = v));
           }),
-          DropdownButtonFormField<String>(initialValue: format, decoration: const InputDecoration(labelText: 'Format'), items: const [
+          DropdownButtonFormField<String>(initialValue: format, isExpanded: true, decoration: const InputDecoration(labelText: 'Format'), items: const [
             DropdownMenuItem(value: 'virtual', child: Text('Virtual')),
             DropdownMenuItem(value: 'inPerson', child: Text('In person')),
           ], onChanged: (v) => setState(() => format = v!)),

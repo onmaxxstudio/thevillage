@@ -99,6 +99,9 @@ void main() {
       await tester.tap(find.text('Host an experience'));
       await tester.pumpAndSettle();
       expect(find.text('Experience name'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Publish experience'), 180,
+        scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       expect(find.text('Publish experience'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
