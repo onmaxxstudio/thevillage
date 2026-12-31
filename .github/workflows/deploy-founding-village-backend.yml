@@ -1,0 +1,60 @@
+name: Deploy Founding Village backend
+on:
+  push:
+    branches: [release/founding-village-backend-2027]
+    paths: ['.github/workflows/deploy-founding-village-backend.yml']
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check existing production Firebase deployment credentials
+        env:
+          FIREBASE_CREDENTIALS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_THE_VILLAGE_D7AF4 }}
+        run: |
+          if [ -z "$FIREBASE_CREDENTIALS" ]; then
+            echo "::error::Firebase service account secret is not configured."
+            exit 1
+          fi
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_THE_VILLAGE_D7AF4 }}
+      - name: Install backend dependencies
+        working-directory: app/functions
+        run: npm install --no-audit --no-fund
+      - name: Test campaign timing and backend
+        working-directory: app/functions
+        run: npm test
+      - name: Ensure production rules match the reviewed base
+        working-directory: app/functions
+        run: |
+          node <<'JS'
+          const {GoogleAuth} = require('google-auth-library');
+          const {execFileSync} = require('node:child_process');
+          (async () => {
+            const auth = new GoogleAuth({scopes:['https://www.googleapis.com/auth/cloud-platform']});
+            const client = await auth.getClient();
+            const base = 'https://firebaserules.googleapis.com/v1/';
+            const release = await client.request({url:base+'projects/the-village-d7af4/releases/cloud.firestore'});
+            const ruleset = await client.request({url:base+release.data.rulesetName});
+            const actual = ruleset.data.source.files.find(f => f.name === 'firestore.rules');
+            const expected = execFileSync('git',['show','9c8d8c3a0b13d32ef196bbf43c265fc59e7eaec2:app/firestore.rules'],{encoding:'utf8'});
+            if (!actual || actual.content.trim() !== expected.trim()) {
+              throw new Error('Production rules do not exactly match the reviewed base. Stop; reconcile before release.');
+            }
+            console.log('Production rules match reviewed base.');
+          })().catch(err => { console.error(err.message); process.exitCode=1; });
+          JS
+      - name: Deploy only the checkout guard
+        working-directory: app
+        run: npx --yes firebase-tools@14 deploy --only functions:createVillagePlusCheckout --project the-village-d7af4 --non-interactive
+      - name: Deploy reviewed Firestore rules
+        working-directory: app
+        run: npx --yes firebase-tools@14 deploy --only firestore:rules --project the-village-d7af4 --non-interactive
