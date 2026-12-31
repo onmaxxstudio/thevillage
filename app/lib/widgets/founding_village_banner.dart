@@ -59,51 +59,105 @@ String foundingVillageThrough(BuildContext context, DateTime end) {
   final lastDay = DailyVillageQuestionService.easternCalendar(
     end.subtract(const Duration(milliseconds: 1)),
   );
-  return MaterialLocalizations.of(context).formatMediumDate(lastDay);
+  return MaterialLocalizations.of(context).formatFullDate(lastDay);
 }
 
+/// The Calm Retreat: real photography, cream typography panel, and a compact
+/// responsive layout. Keep a single banner in the homepage carousel.
 class FoundingVillageBanner extends StatelessWidget {
-  const FoundingVillageBanner({super.key, required this.end, this.onExplore});
+  const FoundingVillageBanner({
+    super.key,
+    required this.end,
+    this.onExplore,
+    this.reserveCarouselDots = false,
+  });
   final DateTime end;
   final VoidCallback? onExplore;
+  final bool reserveCarouselDots;
 
   @override
   Widget build(BuildContext context) {
-    const gold = Color(0xFFE8C575);
     const green = Color(0xFF073C24);
-    const cream = Color(0xFFFFFAF1);
-    return Container(
-      key: const ValueKey('founding-village-banner'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: green, borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: gold),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('THE FOUNDING VILLAGE', style: TextStyle(
-            color: gold, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
-          const SizedBox(height: 8),
-          const Text('Free access to Village Plus for 3 months', style: TextStyle(
-            color: cream, fontFamily: 'VillagePlusDisplay', fontSize: 26, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          Text('Complimentary access through ${foundingVillageThrough(context, end)}.',
-            style: const TextStyle(color: cream, fontSize: 15)),
-          const SizedBox(height: 6),
-          const Text('No credit card. No automatic charges for promotional access.',
-            style: TextStyle(color: cream, fontSize: 13)),
-          if (onExplore != null) ...[
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: onExplore,
-              style: FilledButton.styleFrom(backgroundColor: cream, foregroundColor: green),
-              child: const Text('Explore Village Plus'),
+    const cream = Color(0xFFF8F4E6);
+    const line = Color(0xFFE4D7B8);
+    return LayoutBuilder(builder: (context, bounds) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final wide = bounds.maxWidth >= 680 && scale <= 1.5;
+      final showPhoto = wide || (bounds.maxWidth >= 300 && scale <= 1.3);
+      final photoWidth = showPhoto ? bounds.maxWidth * (wide ? .38 : .25) : 0.0;
+      return Container(
+        key: const ValueKey('founding-village-banner'),
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: cream,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: line),
+        ),
+        child: Stack(children: [
+          if (showPhoto)
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: photoWidth,
+              child: IgnorePointer(
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (rect) => const LinearGradient(
+                    colors: [Colors.white, Colors.white, Colors.transparent],
+                    stops: [0, .72, 1],
+                  ).createShader(rect),
+                  child: Image.asset(
+                    'assets/images/village_plus_calm_retreat.webp',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
             ),
-          ],
-        ],
-      ),
-    );
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              photoWidth + (wide ? 16 : 14),
+              wide ? 14 : 12,
+              wide ? 22 : 14,
+              reserveCarouselDots ? 29 : 14,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Free access to Village Plus for 3 months',
+                  style: TextStyle(
+                    color: green, fontFamily: 'VillagePlusDisplay',
+                    fontSize: wide ? 29 : 23, height: 1.13,
+                    fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text('Complimentary access through ${foundingVillageThrough(context, end)}.',
+                  style: const TextStyle(color: green, fontSize: 14, height: 1.25)),
+                const SizedBox(height: 4),
+                const Text('No credit card. No automatic charges for promotional access.',
+                  style: TextStyle(color: green, fontSize: 12, height: 1.25)),
+                if (onExplore != null) ...[
+                  const SizedBox(height: 7),
+                  FilledButton(
+                    onPressed: onExplore,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: green,
+                      foregroundColor: cream,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: const Text('Explore Village Plus'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ]),
+      );
+    });
   }
 }

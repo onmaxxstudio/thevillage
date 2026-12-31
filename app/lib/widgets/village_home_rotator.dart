@@ -3,14 +3,24 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/daily_village_question_service.dart';
 import '../screens/daily_village_question_screen.dart';
+import '../screens/village_plus_screen.dart';
+import 'founding_village_banner.dart';
 import 'village_plus_banner.dart';
 import 'village_plus_photo.dart';
 
-/// Keeps the existing Village Plus banner untouched and uses its exact
-/// intrinsic footprint for the alternative Village Question.
+/// Keeps the Village Question and the current Plus promotion in one carousel.
 class VillageHomeRotator extends StatefulWidget {
-  const VillageHomeRotator({super.key, required this.isPlusMember});
+  const VillageHomeRotator({
+    super.key,
+    required this.isPlusMember,
+    this.promotionalEnd,
+    this.questionStream,
+  });
   final bool isPlusMember;
+  final DateTime? promotionalEnd;
+  final Stream<QuerySnapshot<Map<String, dynamic>>>? questionStream;
+
+  bool get canRotate => promotionalEnd != null || !isPlusMember;
   @override
   State<VillageHomeRotator> createState() => _VillageHomeRotatorState();
 }
@@ -30,15 +40,17 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
     super.initState();
     _restart();
     _publicationDay = DailyVillageQuestionService.dateKey(
-        DailyVillageQuestionService.easternCalendar(DateTime.now()));
-    _currentQuestion = DailyVillageQuestionService().watchCurrent();
+        DailyVillageQuestionService.easternCalendar(
+            DailyVillageQuestionService.publicationCutoff(DateTime.now())));
+    _currentQuestion = widget.questionStream ?? DailyVillageQuestionService().watchCurrent();
     _publicationTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       final day = DailyVillageQuestionService.dateKey(
-          DailyVillageQuestionService.easternCalendar(DateTime.now()));
+          DailyVillageQuestionService.easternCalendar(
+            DailyVillageQuestionService.publicationCutoff(DateTime.now())));
       if (mounted && day != _publicationDay) {
         setState(() {
           _publicationDay = day;
-          _currentQuestion = DailyVillageQuestionService().watchCurrent();
+          _currentQuestion = widget.questionStream ?? DailyVillageQuestionService().watchCurrent();
         });
       }
     });
@@ -47,7 +59,8 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
   @override
   void didUpdateWidget(covariant VillageHomeRotator oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isPlusMember != widget.isPlusMember) {
+    if (oldWidget.canRotate != widget.canRotate ||
+        oldWidget.promotionalEnd != widget.promotionalEnd) {
       _question = true;
       _restart();
     }
@@ -55,7 +68,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
 
   void _restart() {
     _timer?.cancel();
-    if (!widget.isPlusMember) {
+    if (widget.canRotate) {
       _timer = Timer.periodic(const Duration(seconds: 15), (_) {
         if (mounted) setState(() => _question = !_question);
       });
@@ -63,7 +76,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
   }
 
   void _switch() {
-    if (widget.isPlusMember) return;
+    if (!widget.canRotate) return;
     setState(() => _question = !_question);
     _restart();
   }
@@ -78,16 +91,16 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
 
   @override
   Widget build(BuildContext context) {
-    final showQuestion = widget.isPlusMember || _question;
+    final showQuestion = !widget.canRotate || _question;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: widget.isPlusMember
+      onHorizontalDragStart: !widget.canRotate
           ? null
           : (_) => _dragDistance = 0,
-      onHorizontalDragUpdate: widget.isPlusMember
+      onHorizontalDragUpdate: !widget.canRotate
           ? null
           : (details) => _dragDistance += details.primaryDelta ?? 0,
-      onHorizontalDragEnd: widget.isPlusMember
+      onHorizontalDragEnd: !widget.canRotate
           ? null
           : (details) {
               final velocity = details.primaryVelocity ?? 0;
@@ -102,12 +115,24 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
             },
       child: SizedBox(
       child: Stack(children: [
-      // Existing banner defines height and is never visually altered.
+      // Both slides share the intrinsic footprint; the hidden slide isn't interactive.
       Opacity(
+        key: const ValueKey('village-plus-carousel-slide'),
         opacity: showQuestion ? 0 : 1,
         child: IgnorePointer(
           ignoring: showQuestion,
-          child: const VillagePlusBanner(),
+          child: ExcludeSemantics(
+            excluding: showQuestion,
+            child: widget.promotionalEnd == null
+                ? const VillagePlusBanner()
+                : FoundingVillageBanner(
+                    end: widget.promotionalEnd!,
+                    reserveCarouselDots: true,
+                    onExplore: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const VillagePlusScreen()),
+                    ),
+                  ),
+          ),
         ),
       ),
       if (showQuestion)
@@ -216,8 +241,9 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                                 builder: (context, snapshot) {
                                   final docs = snapshot.data?.docs;
                                   final data = docs == null || docs.isEmpty ? null : docs.first.data();
-                                  final question = (data?['question'] ??
-                                      data?['text'] ?? data?['prompt']) as String?;
+                                  final rawQuestion = data?['question'] ??
+                                      data?['text'] ?? data?['prompt'];
+                                  final question = rawQuestion is String ? rawQuestion : null;
                                   final published = data?['status'] == 'published';
                                   return Text(
                                     published && question != null && question.trim().isNotEmpty
@@ -261,7 +287,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
             ),
           ),
         ),
-      if (!widget.isPlusMember)
+      if (widget.canRotate)
         Positioned(
           left: 0,
           right: 0,
@@ -291,10 +317,12 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                           height: 8,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: showQuestion == isQuestionDot
-                                ? gold : Colors.white.withValues(alpha: .5),
+                            color: widget.promotionalEnd != null && !showQuestion
+                                ? (showQuestion == isQuestionDot ? forest : const Color(0xFFB7A06C))
+                                : (showQuestion == isQuestionDot ? gold : Colors.white.withValues(alpha: .5)),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: .75),
+                              color: widget.promotionalEnd != null && !showQuestion
+                                  ? const Color(0xFFB7A06C) : Colors.white.withValues(alpha: .75),
                               width: .7,
                             ),
                           ),
