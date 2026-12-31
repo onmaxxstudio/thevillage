@@ -1,6 +1,7 @@
 import 'package:ask_the_village/services/founding_village_promotion.dart';
 import 'package:ask_the_village/services/daily_village_question_service.dart';
 import 'package:ask_the_village/widgets/founding_village_banner.dart';
+import 'package:ask_the_village/widgets/home_overview_layout.dart';
 import 'package:ask_the_village/widgets/village_home_rotator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -199,4 +200,50 @@ void main() {
       });
     }
   }
+  testWidgets(
+    'phone homepage has 116px visible question banner after canvas fitting',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeOverviewLayout(
+              header: const SizedBox(height: 30),
+              sections: [
+                VillageHomeRotator(
+                  isPlusMember: true,
+                  promotionalEnd: foundingVillageDefaultEnd,
+                  questionStream: Stream.value([
+                    VillageQuestionSummary(
+                      id: 'published',
+                      question: 'What helps you grow?',
+                      publishAt: DateTime.utc(2026, 12, 30, 5),
+                    ),
+                  ]),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final banner = find.byKey(const ValueKey('village-question-banner'));
+      final renderedHeight =
+          tester.getBottomLeft(banner).dy - tester.getTopLeft(banner).dy;
+      expect(renderedHeight, inInclusiveRange(110.0, 120.0));
+      final button = find.ancestor(
+        of: find.text('Share Your Perspective'),
+        matching: find.byType(FilledButton),
+      );
+      expect(
+        tester.getBottomLeft(button).dy - tester.getTopLeft(button).dy,
+        greaterThanOrEqualTo(43.9),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }
