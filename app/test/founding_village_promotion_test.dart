@@ -4,6 +4,7 @@ import 'package:ask_the_village/widgets/founding_village_banner.dart';
 import 'package:ask_the_village/widgets/home_overview_layout.dart';
 import 'package:ask_the_village/widgets/home_typography.dart';
 import 'package:ask_the_village/widgets/village_home_rotator.dart';
+import 'package:ask_the_village/widgets/village_plus_banner.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -137,10 +138,21 @@ void main() {
           expect(plusAction.fontSize, HomeCardTypography.subtitleSize);
           expect(plusAction.fontWeight, HomeCardTypography.titleWeight);
           expect(find.textContaining('March 31, 2027'), findsOneWidget);
-          expect(
-            tester.getSize(find.byType(VillageHomeRotator)),
-            tester.getSize(find.byType(FoundingVillageBanner)),
-          );
+          expect(tester.getSize(find.byType(VillageHomeRotator)), initial);
+          expect(tester.getSize(find.byType(FoundingVillageBanner)), initial);
+          final promoRect = tester.getRect(find.byType(FoundingVillageBanner));
+          for (final finder in [
+            find.text('Free access to Village Plus for 3 months'),
+            find.textContaining('March 31, 2027'),
+            find.textContaining('No credit card'),
+            find.text('Explore Village Plus'),
+          ]) {
+            final rect = tester.getRect(finder);
+            expect(rect.left, greaterThanOrEqualTo(promoRect.left));
+            expect(rect.right, lessThanOrEqualTo(promoRect.right));
+            expect(rect.top, greaterThanOrEqualTo(promoRect.top));
+            expect(rect.bottom, lessThanOrEqualTo(promoRect.bottom));
+          }
           if (width == 390 && scale == 1) {
             // The standalone carousel has larger, unscaled dots. Its
             // content may grow slightly; the actual fitted homepage is
@@ -286,6 +298,46 @@ void main() {
       greaterThanOrEqualTo(43.9),
     );
     expect(tester.takeException(), isNull);
+    final questionRect = tester.getRect(banner);
+    await tester.pump(const Duration(seconds: 15));
+    final plus = find.byKey(const ValueKey('founding-village-banner'));
+    expect(tester.getRect(plus), questionRect);
+    expect(find.text('Explore Village Plus'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  for (final width in [320.0, 390.0, 768.0, 1100.0]) {
+    testWidgets('standard Plus shares Question height at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: VillageHomeRotator(
+                isPlusMember: false,
+                questionStream: Stream.value([
+                  VillageQuestionSummary(
+                    id: 'published',
+                    question: 'What helps you grow?',
+                    publishAt: DateTime.utc(2026, 12, 30, 5),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final initial = tester.getRect(find.byType(VillageHomeRotator));
+      await tester.pump(const Duration(seconds: 15));
+      expect(tester.getRect(find.byType(VillagePlusBanner)), initial);
+      expect(find.text('Village Plus'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 }

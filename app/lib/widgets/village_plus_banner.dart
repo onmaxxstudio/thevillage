@@ -7,7 +7,10 @@ const _gold = Color(0xFFE8C575);
 const _featureDividerHeight = 62.0;
 
 class VillagePlusBanner extends StatelessWidget {
-  const VillagePlusBanner({super.key});
+  const VillagePlusBanner({super.key, this.matchCarouselHeight = false});
+
+  /// In the homepage carousel, the Question slide owns the outer bounds.
+  final bool matchCarouselHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -25,12 +28,16 @@ class VillagePlusBanner extends StatelessWidget {
           children: [
             // The original content remains the size authority at every width
             // and text scale. The new artwork cannot expand the homepage.
-            const ExcludeSemantics(
-              child: IgnorePointer(
-                child: Opacity(opacity: 0, child: _BannerFootprint()),
+            if (!matchCarouselHeight)
+              const ExcludeSemantics(
+                child: IgnorePointer(
+                  child: Opacity(opacity: 0, child: _BannerFootprint()),
+                ),
               ),
+            if (matchCarouselHeight) const SizedBox.expand(),
+            Positioned.fill(
+              child: _BannerArtwork(matchCarouselHeight: matchCarouselHeight),
             ),
-            Positioned.fill(child: _BannerArtwork()),
           ],
         ),
       ),
@@ -39,11 +46,14 @@ class VillagePlusBanner extends StatelessWidget {
 }
 
 class _BannerArtwork extends StatelessWidget {
+  const _BannerArtwork({this.matchCarouselHeight = false});
+  final bool matchCarouselHeight;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final compact =
-          box.maxWidth < 396 || MediaQuery.textScalerOf(context).scale(1) > 1.3;
+      final compact = !matchCarouselHeight &&
+          (box.maxWidth < 396 || MediaQuery.textScalerOf(context).scale(1) > 1.3);
       final features = box.maxWidth >= 700 && !compact;
       final desktop = box.maxWidth >= 950;
       final title = Column(
@@ -124,6 +134,29 @@ class _BannerArtwork extends StatelessWidget {
         backgroundColor: Colors.white,
         child: Icon(Icons.arrow_forward_rounded, color: _forest, size: 23),
       );
+      final horizontal = Row(
+                      children: [
+                        Expanded(flex: desktop ? 5 : 4, child: title),
+                        if (features) ...[
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: desktop ? 6 : 5,
+                            child: _FeatureStrip(desktop: desktop),
+                          ),
+                        ],
+                        Container(
+                          width: 1,
+                          height: features ? _featureDividerHeight : 72,
+                          margin: EdgeInsets.symmetric(
+                            horizontal: desktop ? 18 : 12,
+                          ),
+                          color: _gold.withValues(alpha: .65),
+                        ),
+                        SizedBox(width: desktop ? 90 : 73, child: price),
+                        const SizedBox(width: 12),
+                        arrow,
+                      ],
+                    );
       return ClipRRect(
         borderRadius: BorderRadius.circular(22),
         child: Stack(
@@ -149,9 +182,9 @@ class _BannerArtwork extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(
                 18,
-                12,
+                matchCarouselHeight ? 6 : 12,
                 16,
-                14,
+                matchCarouselHeight ? 29 : 14,
               ),
               child: compact
                   ? Column(
@@ -179,29 +212,17 @@ class _BannerArtwork extends StatelessWidget {
                         ),
                       ],
                     )
-                  : Row(
-                      children: [
-                        Expanded(flex: desktop ? 5 : 4, child: title),
-                        if (features) ...[
-                          const SizedBox(width: 12),
-                          Expanded(
-                            flex: desktop ? 6 : 5,
-                            child: _FeatureStrip(desktop: desktop),
+                  : matchCarouselHeight
+                      ? LayoutBuilder(
+                          builder: (context, area) => FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: SizedBox(
+                              width: area.maxWidth,
+                              child: horizontal,
+                            ),
                           ),
-                        ],
-                        Container(
-                          width: 1,
-                          height: features ? _featureDividerHeight : 72,
-                          margin: EdgeInsets.symmetric(
-                            horizontal: desktop ? 18 : 12,
-                          ),
-                          color: _gold.withValues(alpha: .65),
-                        ),
-                        SizedBox(width: desktop ? 90 : 73, child: price),
-                        const SizedBox(width: 12),
-                        arrow,
-                      ],
-                    ),
+                        )
+                      : horizontal,
             ),
           ],
         ),
