@@ -231,12 +231,12 @@ class _ShareVillageScreenState extends State<ShareVillageScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(13, 7, 13, 16),
             children: [
-              Text('What’s happening in your life?',
-                textAlign: widget.rootTab ? TextAlign.center : TextAlign.start,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              Text('Share a story, ask a question, vent or get advice. Your village is here to listen.',
-                textAlign: widget.rootTab ? TextAlign.center : TextAlign.start,
-                style: const TextStyle(fontSize: 13, height: 1.25)),
+              const Text('What’s happening in your life?',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const Text('Share a story, ask a question, vent or get advice. Your village is here to listen.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, height: 1.25)),
               const SizedBox(height: 9),
               TextField(
                 enabled: !busy,
