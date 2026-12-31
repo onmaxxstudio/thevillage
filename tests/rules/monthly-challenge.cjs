@@ -5,6 +5,8 @@ const {doc, setDoc, getDoc, getDocs, collection, serverTimestamp} = require('fir
 (async () => {
   const env = await initializeTestEnvironment({projectId: 'demo-village', firestore: {rules: readFileSync('app/firestore.rules', 'utf8')}});
   try {
+    // This suite tests paid access independently of the temporary campaign.
+    await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'app_config/founding_village'), {endsAt: new Date(2000, 0, 1)}));
     const member = env.authenticatedContext('member', {villagePlus: true}).firestore();
     const other = env.authenticatedContext('other', {villagePlus: true}).firestore();
     const free = env.authenticatedContext('free').firestore();

@@ -53,12 +53,28 @@ service cloud.firestore {
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
     }
 
-    // The founder has permanent Village Plus access without a Stripe subscription.
-    // Keep this policy shared by every premium collection and future event.
+    // This optional server-managed document overrides only the exclusive end.
+    // An invalid override fails closed. With no override the Q1 dates apply.
+    match /app_config/founding_village {
+      allow get: if signedIn();
+      allow list, create, update, delete: if false;
+    }
+
+    function foundingVillageActive() {
+      let config = /databases/$(database)/documents/app_config/founding_village;
+      return request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+        request.time >= timestamp.date(2027, 1, 1) + duration.value(5, 'h') &&
+        ((!exists(config) && request.time < timestamp.date(2027, 4, 1) + duration.value(4, 'h')) ||
+          (exists(config) && get(config).data.get('endsAt', null) is timestamp &&
+           request.time < get(config).data.endsAt));
+    }
+
+    // The founder and existing paid members retain independent entitlements.
     function hasVillagePlusAccess() {
       return signedIn() &&
-        (request.auth.token.villagePlus == true ||
-          request.auth.uid == 'GHOb6secI7RVWcs0O3I9agabc1z1');
+        (request.auth.token.get('villagePlus', false) == true ||
+          request.auth.uid == 'GHOb6secI7RVWcs0O3I9agabc1z1' ||
+          foundingVillageActive());
     }
 
     function validUsername(value) {
