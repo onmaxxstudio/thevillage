@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -57,6 +59,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
 
   final _upcomingKey = GlobalKey();
   int _featuredPage = 0;
+  final _featuredController = PageController();
   static const _choices = <_DiscoveryChoice>[
     _DiscoveryChoice(LifeExperience.bookClub, 'Book Club', Icons.menu_book_outlined, 'book'),
     _DiscoveryChoice(LifeExperience.watchParties, 'Watch Parties', Icons.movie_outlined, 'watch'),
@@ -70,6 +73,20 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
   void initState() {
     super.initState();
     if (selected != null) _scrollToUpcoming();
+  }
+
+  @override
+  void dispose() {
+    _featuredController.dispose();
+    super.dispose();
+  }
+
+  void _moveFeatured(int direction) {
+    if (!_featuredController.hasClients) return;
+    final pages = (_choices.length + 1) ~/ 2;
+    final target = (_featuredPage + direction + pages) % pages;
+    _featuredController.animateToPage(target,
+      duration: const Duration(milliseconds: 280), curve: Curves.easeInOut);
   }
 
   void _scrollToUpcoming() {
@@ -173,14 +190,55 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
           Expanded(child: cards[0]), const SizedBox(width: 8), Expanded(child: cards[1]),
         ]);
       }
+      // Reserve enough room for the longest label at the current text scale.
+      // Keep the existing two-card sizing and compact tiles below the carousel.
+      final cardWidth = single ? constraints.maxWidth : (constraints.maxWidth - 8) / 2;
+      final photoHeight = (cardWidth * .66).clamp(84.0, 170.0).toDouble();
+      final titleStyle = type.title.copyWith(color: green, height: 1.12);
+      double heightFor(_DiscoveryChoice choice) {
+        final painter = TextPainter(
+          text: TextSpan(text: choice.label, style: titleStyle),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: (cardWidth - 42).clamp(1.0, double.infinity).toDouble());
+        final height = photoHeight + 24 + (painter.height < 17 ? 17.0 : painter.height) + 2;
+        painter.dispose();
+        return height;
+      }
+      final pageCount = (_choices.length + 1) ~/ 2;
+      double carouselHeight = 0;
+      for (var page = 0; page < pageCount; page++) {
+        final first = heightFor(_choices[page * 2]);
+        final second = heightFor(_choices[page * 2 + 1]);
+        final height = single ? first + second + 8 : (first > second ? first : second);
+        if (height > carouselHeight) carouselHeight = height;
+      }
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        pair(featured, true),
+        SizedBox(
+          height: carouselHeight,
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(dragDevices: {
+              ...ScrollConfiguration.of(context).dragDevices,
+              PointerDeviceKind.mouse,
+            }),
+            child: PageView.builder(
+              key: const ValueKey('life-experiences-carousel'),
+              controller: _featuredController,
+              itemCount: pageCount,
+              onPageChanged: (page) => setState(() => _featuredPage = page),
+              itemBuilder: (context, page) => Align(
+                alignment: Alignment.topCenter,
+                child: pair(_choices.skip(page * 2).take(2).toList(), true),
+              ),
+            ),
+          ),
+        ),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           IconButton(tooltip: 'Previous featured activities',
             visualDensity: VisualDensity.compact,
-            onPressed: () => setState(() => _featuredPage = (_featuredPage + 2) % 3),
+            onPressed: () => _moveFeatured(-1),
             icon: const Icon(Icons.chevron_left, color: green, size: 20)),
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < pageCount; i++)
             Semantics(label: 'Featured activities page ${i + 1}', selected: i == _featuredPage,
               child: Container(width: i == _featuredPage ? 16 : 6, height: 6,
                 margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -188,7 +246,7 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
                   borderRadius: BorderRadius.circular(8)))),
           IconButton(tooltip: 'Next featured activities',
             visualDensity: VisualDensity.compact,
-            onPressed: () => setState(() => _featuredPage = (_featuredPage + 1) % 3),
+            onPressed: () => _moveFeatured(1),
             icon: const Icon(Icons.chevron_right, color: green, size: 20)),
         ]),
         Text('Explore more', style: type.title.copyWith(color: green)),

@@ -86,10 +86,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.text('Meetups')).dy,
         lessThan(tester.getTopLeft(find.text('Book Club')).dy));
+      final carousel = find.byKey(const ValueKey('life-experiences-carousel'));
+      final controller = tester.widget<PageView>(carousel).controller!;
+      expect(controller.page, closeTo(1, .01));
+      await tester.drag(carousel, Offset(-tester.getSize(carousel).width * .8, 0));
+      await tester.pumpAndSettle();
+      expect(controller.page, closeTo(2, .01));
+      expect(tester.getTopLeft(find.text('Village Gatherings').first).dy,
+        lessThan(tester.getTopLeft(find.text('Book Club').first).dy));
+      await tester.drag(carousel, Offset(tester.getSize(carousel).width * .8, 0));
+      await tester.pumpAndSettle();
+      expect(controller.page, closeTo(1, .01));
       final previous = find.byTooltip('Previous featured activities');
       await tester.ensureVisible(previous);
       await tester.tap(previous);
       await tester.pumpAndSettle();
+      expect(controller.page, closeTo(0, .01));
       await tester.ensureVisible(find.text('Watch Parties'));
       await tester.tap(find.text('Watch Parties'));
       await tester.pumpAndSettle();
