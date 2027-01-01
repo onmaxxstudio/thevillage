@@ -161,7 +161,8 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                 ),
               ),
             ),
-          if (widget.canRotate)
+          if (widget.canRotate &&
+              (!showQuestion || HomeOverviewLayout.canvasScaleOf(context) >= 1))
             Positioned(
               left: 0,
               right: 0,
@@ -247,6 +248,10 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                   MediaQuery.textScalerOf(context).scale(1) /
                           overviewTextMultiplier >
                       1.3;
+              if (phone && !stacked && (scale < 1 || visibleWidth >= 600)) {
+                return _buildReferenceQuestion(context, bounds.maxWidth,
+                    overviewTextMultiplier);
+              }
               final compact = phone && visibleWidth < 600 && !stacked;
               final referencePhone = phone && visibleWidth >= 600;
               // Match the supplied 675 x 162 phone reference; keep the denser
@@ -460,6 +465,171 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
       ),
     );
   }
+
+  /// The approved mobile artwork is 675 × 162. Derive all geometry from
+  /// its width, not from the outer 768-wide fitted Home canvas or a device
+  /// breakpoint. Keep the complete live question and let longer copy grow.
+  Widget _buildReferenceQuestion(
+    BuildContext context,
+    double width,
+    double overviewTextMultiplier,
+  ) {
+    double ref(double px) => width * px / 675;
+    double font(double px) => ref(px) / overviewTextMultiplier;
+    const ink = Color(0xFF143C29);
+    final question = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'The Village Question',
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontFamily: 'VillagePlusDisplay',
+              fontSize: font(34),
+              fontWeight: FontWeight.w700,
+              height: 1.08,
+              color: const Color(0xFFFAF7EA),
+            ),
+          ),
+        ),
+        SizedBox(height: ref(3)),
+        Text(
+          _currentQuestion?.question ??
+              'Come with a question. Leave with a perspective.',
+          style: TextStyle(
+            fontSize: font(16),
+            fontWeight: FontWeight.w400,
+            height: 1.16,
+            color: const Color(0xFFFAF7EA),
+          ),
+        ),
+      ],
+    );
+    final button = FilledButton(
+      key: const ValueKey('reference-question-cta'),
+      onPressed: () => _openQuestion(context),
+      style: FilledButton.styleFrom(
+        backgroundColor: const Color(0xFFFAF7EA),
+        foregroundColor: ink,
+        minimumSize: Size(0, ref(55)),
+        padding: EdgeInsets.symmetric(horizontal: ref(15), vertical: ref(6)),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.standard,
+        shape: const StadiumBorder(),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Share Your\nPerspective',
+                semanticsLabel: 'Share Your Perspective',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: font(16),
+                  height: 1.12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: ref(7)),
+          Icon(Icons.arrow_forward, size: ref(18)),
+        ],
+      ),
+    );
+    return Semantics(
+      // The reference has no visible page dots. Preserve manual slide
+      // navigation via swipe and the accessibility custom action.
+      customSemanticsActions: widget.canRotate
+          ? {const CustomSemanticsAction(label: 'Show Village Plus'): _switch}
+          : null,
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF123A28), Color(0xFF0B3021), Color(0xFF092B1F)],
+                  stops: [0, .46, 1],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: ref(141),
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                colors: [Colors.white, Colors.white, Colors.transparent],
+                stops: [0, .65, 1],
+              ).createShader(rect),
+              child: const VillagePlusPhoto(),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: CustomPaint(
+                size: Size(width, ref(17)),
+                painter: const _ReferenceQuestionGoldWave(),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(ref(135), ref(17), ref(42), ref(29)),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: ref(116)),
+              child: Row(
+                children: [
+                  Expanded(child: question),
+                  SizedBox(width: ref(12)),
+                  Container(
+                    key: const ValueKey('reference-question-divider'),
+                    width: ref(1.2),
+                    height: ref(89),
+                    color: const Color(0xFF7C8D60),
+                  ),
+                  SizedBox(width: ref(21)),
+                  SizedBox(width: ref(156), child: button),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReferenceQuestionGoldWave extends CustomPainter {
+  const _ReferenceQuestionGoldWave();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width * .38, size.height)
+      ..quadraticBezierTo(size.width * .67, -size.height * .55,
+          size.width, size.height * .60);
+    canvas.drawPath(path, Paint()
+      ..color = const Color(0xFFD8B969)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 2.6 / 675);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReferenceQuestionGoldWave oldDelegate) => false;
 }
 
 class _QuestionGoldWave extends CustomPainter {
