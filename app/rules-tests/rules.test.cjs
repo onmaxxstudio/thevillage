@@ -437,7 +437,7 @@ test('only active administrators can edit descriptive fields of adopted communit
 
 
 
-test('Life Together private host, location and RSVP records are callable-only, even for admins', async () => {
+test('Life Together private host, location and RSVP records cannot be read or created directly, even by admins', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     await setDoc(doc(ctx.firestore(), 'admins/admin'), {active: true});
     await setDoc(doc(ctx.firestore(), 'life_experiences/event1'), {
@@ -488,4 +488,67 @@ test('regular members can read published Village Questions by ID; future and dra
   });
   const locked = env.authenticatedContext('locked-question-reader').firestore();
   await assertFails(getDoc(doc(locked, base + 'previous')));
+});
+
+
+test('Life Together write-only editing preserves RSVP and role boundaries', async () => {
+  const { updateDoc, deleteDoc, getDocs, collection } = require('firebase/firestore');
+  const start = Timestamp.fromMillis(Date.now() + 86400000);
+  const event = {hostUid:'alice', hostName:'@alice', official:false,
+    createdAt:Timestamp.now(), updatedAt:Timestamp.now(),
+    status:'published', reviewNote:'', scope:'village', communityId:'',
+    attendees:['bob','carol','dave'], title:'Book club', description:'Read together',
+    category:'bookClub', format:'virtual', location:'https://example.com/private',
+    startsAt:start, duration:60, capacity:4, reminderSentAt:Timestamp.now()};
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db,'admins/admin'), {active:true});
+    await setDoc(doc(db,'admins/inactive'), {active:false});
+    await setDoc(doc(db,'life_experiences/event1'), event);
+    await setDoc(doc(db,'life_experiences/cancelled'), {...event,status:'cancelled'});
+    await setDoc(doc(db,'life_experiences/past'), {...event,startsAt:Timestamp.fromMillis(Date.now()-1000)});
+  });
+  const verified = uid => env.authenticatedContext(uid,{email_verified:true}).firestore();
+  const owner = verified('alice'), admin = verified('admin'), other = verified('bob');
+  const unverified = env.authenticatedContext('alice',{email_verified:false}).firestore();
+  const ref = db => doc(db,'life_experiences/event1');
+  const edit = {title:'Updated title', updatedAt:serverTimestamp(), status:'pending', reviewNote:''};
+  for(const db of [other, verified('inactive'), unverified, env.unauthenticatedContext().firestore()]) {
+    await assertFails(updateDoc(ref(db), edit));
+  }
+  for(const db of [owner,admin,other]) {
+    await assertFails(getDoc(ref(db)));
+    await assertFails(getDocs(collection(db,'life_experiences')));
+    await assertFails(deleteDoc(ref(db)));
+    await assertFails(setDoc(doc(db,'life_experiences/new'),event));
+  }
+  for(const patch of [
+    {hostUid:'bob'}, {hostName:'Ask the Village'}, {official:true},
+    {attendees:['bob']}, {scope:'circle'}, {communityId:'different'}, {capacity:2},
+    {capacity:51}, {duration:0}, {duration:1.5}, {category:'other'}, {format:'other'},
+    {title:'a'.repeat(81)}, {description:'a'.repeat(1001)},
+    {description:'See https://example.com'}, {title:'Contact jane@example.com'},
+    {location:'http://example.com'}, {location:'https://user:pass@example.com'},
+    {startsAt:'tomorrow'}, {startsAt:Timestamp.fromMillis(Date.now()-1000)},
+    {startsAt:Timestamp.fromMillis(Date.now()+181*86400000)},
+    {extra:'unexpected'}, {reviewNote:'override'}, {createdAt:serverTimestamp()},
+    {reminderSentAt:null}, {status:'published'}, {status:'cancelled'}
+  ]) await assertFails(updateDoc(ref(owner), {...edit,...patch}));
+  await assertFails(updateDoc(doc(owner,'life_experiences/cancelled'), edit));
+  await assertFails(updateDoc(doc(admin,'life_experiences/past'), {...edit,status:'published'}));
+  await assertSucceeds(updateDoc(ref(admin), {...edit,status:'published'}));
+  await assertSucceeds(updateDoc(ref(owner), edit));
+  await assertFails(updateDoc(ref(owner), {...edit,
+    startsAt:Timestamp.fromMillis(Date.now()+2*86400000)}));
+  await assertSucceeds(updateDoc(ref(admin), {...edit, title:'Moved book club',
+    startsAt:Timestamp.fromMillis(Date.now()+2*86400000), reminderSentAt:null}));
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    const stored = (await getDoc(ref(db))).data();
+    require('node:assert/strict').deepEqual(stored.attendees,event.attendees);
+    require('node:assert/strict').equal(stored.hostUid,'alice');
+    await setDoc(doc(db,'account_deletion_locks/alice'), {locked:true});
+  });
+  await assertFails(updateDoc(ref(admin), edit));
+  await assertFails(updateDoc(ref(owner), edit));
 });
