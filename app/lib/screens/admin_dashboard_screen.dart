@@ -98,7 +98,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  void _reload() => setState(() => _report = widget.load(_range));
+  void _reload() {
+    final report = widget.load(_range);
+    setState(() {
+      _report = report;
+    });
+  }
   Future<void> _selectPeriod(int? days) async {
     if (days == null) return;
     if (days == 0) {
