@@ -249,7 +249,7 @@ class FoundingVillageBanner extends StatelessWidget {
                   // responsive fit and web renderer. The standalone Plus
                   // page keeps its existing coffee-cup-focused photo crop.
                   child: reserveCarouselDots
-                      ? VillagePlusPhoto(compact: visibleWidth < 600)
+                      ? VillagePlusPhoto(compact: visibleWidth < 600 && canvasScale == 1)
                       : ClipRect(
                         child: Transform.scale(
                           // Focus this narrow banner crop on the coffee cup and
