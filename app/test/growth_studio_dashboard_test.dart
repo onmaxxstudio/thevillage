@@ -63,7 +63,7 @@ void main() {
             expect(bounds[0].width, closeTo(bounds[1].width, .1));
             expect(bounds[1].width, closeTo(bounds[2].width, .1));
           }
-          expect(find.text('Intro to Askthevillage.app\nJan 1 • 5 PM ET'), findsOneWidget);
+          expect(find.text('Ask the Village: App Welcome & Walkthrough\nJan 1 • 5 PM ET'), findsOneWidget);
           expect(find.text('Mood history'), findsNothing);
           expect(find.text('Your milestones'), findsNothing);
           for (final action in [
