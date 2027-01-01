@@ -59,7 +59,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(
-      find.text('Free access to Village Plus for 3 months'),
+      find.text('Free Village Access'),
       findsOneWidget,
     );
     expect(find.textContaining('No credit card'), findsOneWidget);
@@ -130,14 +130,14 @@ void main() {
           await tester.pump(const Duration(seconds: 15));
           expect(tester.widget<Opacity>(slide).opacity, 1);
           expect(
-            find.text('Free access to Village Plus for 3 months'),
+            find.text('Free Village Access'),
             findsOneWidget,
           );
-          expect(find.text('Explore Village Plus'), findsOneWidget);
+          expect(find.text('Explore the Village'), findsOneWidget);
           final plusTitle = tester.widget<Text>(
-            find.text('Free access to Village Plus for 3 months'),
+            find.text('Free Village Access'),
           ).style!;
-          final plusAction = tester.widget<Text>(find.text('Explore Village Plus')).style!;
+          final plusAction = tester.widget<Text>(find.text('Explore the Village')).style!;
           expect(plusTitle.fontSize, HomeCardTypography.titleSize);
           expect(plusTitle.fontWeight, HomeCardTypography.titleWeight);
           expect(plusAction.fontSize, HomeCardTypography.subtitleSize);
@@ -147,10 +147,10 @@ void main() {
           expect(tester.getSize(find.byType(FoundingVillageBanner)), initial);
           final promoRect = tester.getRect(find.byType(FoundingVillageBanner));
           for (final finder in [
-            find.text('Free access to Village Plus for 3 months'),
+            find.text('Free Village Access'),
             find.textContaining('March 31, 2027'),
             find.textContaining('No credit card'),
-            find.text('Explore Village Plus'),
+            find.text('Explore the Village'),
           ]) {
             final rect = tester.getRect(finder);
             expect(rect.left, greaterThanOrEqualTo(promoRect.left));
@@ -325,7 +325,7 @@ void main() {
     expect(plusPhoto.image, photo.image);
     expect(plusPhoto.fit, photo.fit);
     expect(plusPhoto.alignment, photo.alignment);
-    expect(find.text('Explore Village Plus'), findsOneWidget);
+    expect(find.text('Explore the Village'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
