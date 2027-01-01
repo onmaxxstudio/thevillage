@@ -323,8 +323,9 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
     daySelected = false;
     _visibleMonth = DateTime(now.year, now.month);
     _plannerOwner = _uid;
+    // The default Week view only needs its own document. Month and
+    // Monthly Review load their records when explicitly selected.
     _load();
-    _loadMonth(clear: true);
     _recipeAuthSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
       if (!mounted) return;
       if ((user?.uid ?? '') != _plannerOwner) {
@@ -332,10 +333,15 @@ class _PlanMyWeekScreenState extends State<PlanMyWeekScreen> {
         setState(() {
           goals = []; tasks = []; groceries = []; meals = {}; notes = {};
           review = ''; shareToken = null; section = 'Overview';
+          // Invalidate any pending monthly reads and clear the old owner's data.
+          _monthRequest++;
+          _monthWeeks = {};
+          _monthlyIntention = ''; _monthlyReview = '';
+          _monthLoading = true; _monthError = null;
           _monthDraft.clear(); _taskDraft.clear(); _reviewDraft.clear();
         });
         unawaited(_load());
-        unawaited(_loadMonth(clear: true));
+        if (_monthView) unawaited(_loadMonth(clear: true));
       }
       unawaited(_loadSavedRecipes(user));
     });

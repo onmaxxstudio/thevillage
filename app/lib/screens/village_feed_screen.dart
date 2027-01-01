@@ -67,6 +67,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   String? conversationType;
   String? communityFilter;
   Set<String> joinedVillages = {};
+  bool _loadingMemberships = true;
   bool showSearch = false;
   bool postingStarter = false;
 
@@ -192,11 +193,9 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
 
   Future<void> _load() async {
     final generation = ++_loadGeneration;
-    CommunityHubService().joinedCommunities().then((values) {
-      if (mounted && generation == _loadGeneration) {
-        setState(() => joinedVillages = values);
-      }
-    }).catchError((Object _) {});
+    if (mounted && !_loadingMemberships) {
+      setState(() => _loadingMemberships = true);
+    }
     if (loadFailed && mounted) {
       setState(() {
         loading = true;
@@ -215,6 +214,18 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         loading = false;
         loadFailed = false;
       });
+      // Membership discovery performs many Firestore reads. Start optional
+      // ranking work only after posts and the block list have arrived, so it
+      // cannot compete with the first feed request. Keep the generation check.
+      CommunityHubService().joinedCommunities().then((values) {
+        if (mounted && generation == _loadGeneration) {
+          setState(() { joinedVillages = values; _loadingMemberships = false; });
+        }
+      }).catchError((Object _) {
+        if (mounted && generation == _loadGeneration) {
+          setState(() => _loadingMemberships = false);
+        }
+      });
       // Names must not delay feed rendering or pull-to-refresh completion.
       _loadPublicUsernames(visibleSaved, generation);
     } on Object {
@@ -224,6 +235,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         posts = [];
         loading = false;
         loadFailed = true;
+        _loadingMemberships = false;
       });
     }
   }
@@ -1174,6 +1186,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final shown = visiblePosts;
+    final waitingForMemberships = sort == 'My Villages' && _loadingMemberships;
     final sharedHeader = VillageRootTabLayout.hasHeader(context) && !widget.embedded;
     final desktop = VillageResponsiveLayout.isDesktop(context) && !widget.embedded;
     final wide = VillageResponsiveLayout.isWide(context);
@@ -1274,7 +1287,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                     child: Text(_feedTitle, style: const TextStyle(fontWeight: FontWeight.w700, color: sage)),
                   ),
               ]),
-              itemCount: (filter == 'My Posts' ? 1 : 0) + (loading || loadFailed || shown.isEmpty ? 1 : shown.length),
+              itemCount: (filter == 'My Posts' ? 1 : 0) + (loading || waitingForMemberships || loadFailed || shown.isEmpty ? 1 : shown.length),
               itemBuilder: (context, index) {
                 if (filter == 'My Posts') {
                   if (index == 0) {
@@ -1286,7 +1299,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
                   }
                   index--;
                 }
-                if (loading) return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+                if (loading || waitingForMemberships) return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
                 if (loadFailed) return Column(children: [
                   const Text('Unable to load conversations. Please try again.'),
                   TextButton(onPressed: _load, child: const Text('Retry')),

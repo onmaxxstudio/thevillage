@@ -64,7 +64,7 @@ jobs:
 
       - name: Test daily check-in history
         working-directory: app
-        run: flutter test test/check_in_history_test.dart
+        run: flutter test test/check_in_history_test.dart test/circle_members_loading_test.dart
 
       - name: Test cycle estimates
         working-directory: app
@@ -130,7 +130,7 @@ jobs:
         run: |
           flutter build web --release --base-href / --pwa-strategy=none
           release_id="${GITHUB_SHA:0:12}"
-          sed -i "s|flutter_bootstrap.js';|flutter_bootstrap.js?v=${release_id}';|" build/web/index.html
+          sed -i "s|flutter_bootstrap.js';|flutter_bootstrap.js?v=${release_id}';|;s|href=\"flutter_bootstrap.js\"|href=\"flutter_bootstrap.js?v=${release_id}\"|;s|href=\"main.dart.js\"|href=\"main.dart.js?v=${release_id}\"|" build/web/index.html
           sed -i "s|main.dart.js|main.dart.js?v=${release_id}|g" build/web/flutter_bootstrap.js
 
       - name: Set up Node for WebKit conversation editing test
