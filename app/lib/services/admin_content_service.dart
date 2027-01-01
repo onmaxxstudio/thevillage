@@ -2,6 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 class AdminContentService {
+  /// Village Plus events are cross-posted through March 31, 2027 (local time).
+  static bool isVillagePlusCrossPostActive(ManagedContentItem item, {DateTime? now}) =>
+      item.data['villagePlusCrossPost'] == true &&
+      (now ?? DateTime.now()).isBefore(DateTime(2027, 4, 1));
+
   bool get cloudReady => Firebase.apps.isNotEmpty;
 
   CollectionReference<Map<String, dynamic>> _collection(String type) =>
