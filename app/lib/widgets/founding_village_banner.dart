@@ -187,7 +187,7 @@ class FoundingVillageBanner extends StatelessWidget {
           constraints: BoxConstraints(
             maxWidth: (bounds.maxWidth * .26).clamp(84.0, 170.0).toDouble(),
           ),
-          child: explore!,
+          child: explore ?? const SizedBox.shrink(),
         );
         final optionThree = Column(
           mainAxisAlignment: MainAxisAlignment.center,
