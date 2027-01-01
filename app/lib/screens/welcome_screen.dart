@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'create_account_screen.dart';
 import 'sign_in_screen.dart';
+import '../widgets/site_analytics_choice.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -91,6 +92,7 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 22),
                           const _PrivacyMessage(),
+                          const SiteAnalyticsChoice(),
                         ],
                       ),
                     ),

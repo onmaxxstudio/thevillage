@@ -11,6 +11,7 @@ import 'screens/shared_plan_guest_screen.dart';
 import 'screens/village_promise_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/auth_service.dart';
+import 'services/site_analytics.dart';
 import 'widgets/browser_layout_width.dart';
 import 'widgets/village_responsive_layout.dart';
 
@@ -24,6 +25,7 @@ Future<void> main() async {
     // The UI remains available for preview before `flutterfire configure`.
     // AuthService shows a clear setup error instead of bypassing sign-in.
   }
+  startSiteAnalytics();
   runApp(const MyApp());
 }
 

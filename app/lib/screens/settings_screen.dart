@@ -10,8 +10,9 @@ import 'community_safety_screen.dart';
 import 'legal_screen.dart';
 import 'personalization_screen.dart';
 import 'profile_screen.dart';
-import 'village_admin_screen.dart';
+import 'admin_dashboard_screen.dart';
 import 'welcome_screen.dart';
+import '../widgets/site_analytics_choice.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -172,17 +173,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: const Text('Village Admin',
                             style: TextStyle(fontWeight: FontWeight.w800)),
                         subtitle: const Text(
-                            'Create and edit communities, resources and events without touching code.'),
+                            'View analytics and manage communities, resources, events and moderation.'),
                         trailing: const Icon(Icons.arrow_forward_ios_rounded,
                             size: 16),
-                        onTap: () => Navigator.of(context).push(
+                        onTap: () => Navigator.of(context, rootNavigator: true).push(
                           MaterialPageRoute<void>(
-                              builder: (_) => const VillageAdminScreen()),
+                              builder: (_) => const AdminDashboardScreen()),
                         ),
                       ),
                       color: paleSage,
                     ),
                   ),
+                const SiteAnalyticsChoice(signedIn: true),
                 section(
                   'Your experience',
                   card(

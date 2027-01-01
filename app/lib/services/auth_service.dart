@@ -10,6 +10,7 @@ import '../firebase_options.dart';
 import 'profile_service.dart';
 import 'anonymous_identity_service.dart';
 import 'notification_service.dart';
+import 'site_analytics.dart';
 
 /// Existing onboarding writes a private census-consent receipt only after
 /// all three required promises are checked. Either consent choice is valid;
@@ -74,6 +75,7 @@ class AuthService {
       email: email.trim(),
       password: password,
     );
+    recordSiteAnalyticsEvent('sign_up');
     await credential.user?.updateDisplayName(name.trim());
     await ProfileService().ensureCurrentUserProfile(
       preferredUsername: name,
@@ -101,6 +103,7 @@ class AuthService {
       // GitHub Pages cannot proxy Firebase's redirect helper. A popup keeps
       // the authentication result in the same app session.
       final credential = await _auth.signInWithPopup(provider);
+      if (credential.additionalUserInfo?.isNewUser == true) recordSiteAnalyticsEvent('sign_up');
       await ProfileService().ensureCurrentUserProfile();
       await _ensureAnonymousName();
       return;
@@ -132,6 +135,7 @@ class AuthService {
     final credential = kIsWeb
         ? await _auth.signInWithPopup(provider)
         : await _auth.signInWithProvider(provider);
+    if (credential.additionalUserInfo?.isNewUser == true) recordSiteAnalyticsEvent('sign_up');
     await ProfileService().ensureCurrentUserProfile();
     await _ensureAnonymousName();
     return credential;
