@@ -259,6 +259,7 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
     bool helpResource=existing?['helpResource']==true;
     bool course=existing?['course']==true;
     bool published=isBuiltIn ? true : existing?['published']==true;
+    bool villagePlusCrossPost=existing?['villagePlusCrossPost']==true;
     await showModalBottomSheet<void>(
       context:context,
       isScrollControlled:true,
@@ -307,6 +308,13 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
           ],
           if(tab==2)...[
             _field(date,'Date & time'),
+            SwitchListTile(
+              contentPadding:EdgeInsets.zero,
+              title:const Text('Share as a Village Plus event'),
+              subtitle:const Text('Also list this event in Community Hub Events and Life Together → Village Gatherings through March 31, 2027.'),
+              value:villagePlusCrossPost,
+              onChanged:(value)=>setSheetState(()=>villagePlusCrossPost=value),
+            ),
             DropdownButtonFormField<String>(
               initialValue: experienceType,
               decoration: const InputDecoration(labelText:'Life Together experience (optional)'),
@@ -359,6 +367,7 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
                 if(tab==2)'dateTimeLabel':date.text.trim(),
                 if(tab==2)'experienceType':experienceType,
                 if(tab==2)'joinUrl':joinUrl.text.trim(),
+                if(tab==2)'villagePlusCrossPost':villagePlusCrossPost,
                 if(tab==3)'kind':'question',
                 if(isBuiltIn)'builtinId':(existing?['builtinId']??'').toString(),
               };
