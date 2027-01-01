@@ -259,7 +259,9 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
     bool helpResource=existing?['helpResource']==true;
     bool course=existing?['course']==true;
     bool published=isBuiltIn ? true : existing?['published']==true;
-    bool villagePlusCrossPost=existing?['villagePlusCrossPost']==true;
+    bool villagePlusCrossPost=existing?['villagePlusCrossPost']==true ||
+        community.text.trim().toLowerCase()=='village plus' ||
+        community.text.trim().toLowerCase()=='village_plus';
     await showModalBottomSheet<void>(
       context:context,
       isScrollControlled:true,
@@ -276,7 +278,7 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
           if(tab!=3)_field(description,'Short description',lines:3),
           if(tab==0)_field(category,'Category'),
           if(tab==0)_field(imageUrl,'Cover image URL'),
-          if(tab!=0)_field(community,'Community / category'),
+          if(tab!=0)_field(community,'Community / category (Village Plus cross-posts)'),
           if(tab==1)...[
             _field(body,'Resource content',lines:8),
             SwitchListTile(
@@ -367,7 +369,9 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
                 if(tab==2)'dateTimeLabel':date.text.trim(),
                 if(tab==2)'experienceType':experienceType,
                 if(tab==2)'joinUrl':joinUrl.text.trim(),
-                if(tab==2)'villagePlusCrossPost':villagePlusCrossPost,
+                if(tab==2)'villagePlusCrossPost':villagePlusCrossPost ||
+                    community.text.trim().toLowerCase()=='village plus' ||
+                    community.text.trim().toLowerCase()=='village_plus',
                 if(tab==3)'kind':'question',
                 if(isBuiltIn)'builtinId':(existing?['builtinId']??'').toString(),
               };
