@@ -8,12 +8,10 @@ import '../services/admin_content_service.dart';
 import '../services/community_hub_service.dart';
 import '../services/community_hub_feature_service.dart';
 import '../services/village_community_catalog.dart';
-import '../services/village_post_service.dart';
 import 'ask_village_screen.dart';
 import 'community_detail_screen.dart';
 import 'life_together_screen.dart';
 import 'find_help_screen.dart';
-import 'village_feed_screen.dart';
 
 enum _CommunityTab { mine, browse, create }
 
@@ -34,11 +32,11 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   final admin = AdminContentService();
   final hub = CommunityHubService();
   final featuresService = CommunityHubFeatureService();
-  final postService = VillagePostService();
   final searchController = TextEditingController();
   late final PageController featurePager;
 
   int selected = 0;
+  final Set<int> _visitedTopTabs = {0};
   _CommunityTab communityTab = _CommunityTab.browse;
   int featuredIndex = 1;
   String query = '';
@@ -50,12 +48,10 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   bool memberDirectoryReady = false;
   bool memberDirectoryFailed = false;
   late final Stream<CommunityHubFeatures> featuresStream;
-  late final Stream<List<ManagedContentItem>> resourcesStream;
-  late final Stream<List<ManagedContentItem>> eventsStream;
+  late final Stream<List<ManagedContentItem>> eventsStream = admin.watchPublished('events');
   late final Stream<List<ManagedContentItem>> communitiesStream;
   List<VillageCommunity> memberCommunities = [];
   Map<String, int> memberCounts = {};
-  List<VillagePost> pulsePosts = const [];
 
   static const categoryGroups = <_CommunityGroup>[
     _CommunityGroup('women', 'Women', ['women', 'relationships', 'friendship']),
@@ -73,11 +69,8 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     super.initState();
     featurePager = PageController(initialPage: 1, viewportFraction: .76);
     featuresStream = featuresService.watch();
-    resourcesStream = admin.watchPublished('resources');
-    eventsStream = admin.watchPublished('events');
     communitiesStream = admin.watchPublished('communities');
     _loadMemberships();
-    _loadPosts();
     _loadMemberCommunities();
   }
 
@@ -134,11 +127,6 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     }
   }
 
-  Future<void> _loadPosts() async {
-    final posts = await postService.load();
-    if (mounted) setState(() => pulsePosts = posts);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -189,7 +177,16 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                 ],
               ),
             ),
-            Expanded(child: IndexedStack(index: selected, children: [_communities(), const FindHelpScreen(), _managedList('events', 'Happening in the Village', Icons.calendar_month_outlined), _shopView()])),
+            // Build each section on first visit and retain its state afterwards.
+            // Opening Communities does not start hidden Resources or Events.
+            Expanded(child: IndexedStack(index: selected, children: [
+              _communities(),
+              _visitedTopTabs.contains(1) ? const FindHelpScreen() : const SizedBox.shrink(),
+              _visitedTopTabs.contains(2)
+                  ? _managedList('events', 'Happening in the Village', Icons.calendar_month_outlined)
+                  : const SizedBox.shrink(),
+              _visitedTopTabs.contains(3) ? _shopView() : const SizedBox.shrink(),
+            ])),
           ],
         ),
       ),
@@ -207,9 +204,14 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         ],
       );
 
+  void _selectTopTab(int index) => setState(() {
+    selected = index;
+    _visitedTopTabs.add(index);
+  });
+
   Widget _topTab(String label, int index) => InkWell(
         borderRadius: BorderRadius.circular(24),
-        onTap: () => setState(() => selected = index),
+        onTap: () => _selectTopTab(index),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(color: selected == index ? sage : Colors.transparent, borderRadius: BorderRadius.circular(24)),
@@ -221,25 +223,15 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     return StreamBuilder<CommunityHubFeatures>(
       stream: featuresStream,
       builder: (context, configSnapshot) => StreamBuilder<List<ManagedContentItem>>(
-        stream: resourcesStream,
-        builder: (context, resourcesSnapshot) =>
-            StreamBuilder<List<ManagedContentItem>>(
-          stream: eventsStream,
-          builder: (context, eventsSnapshot) =>
-              StreamBuilder<List<ManagedContentItem>>(
-            stream: communitiesStream,
-            builder: (context, communitiesSnapshot) => _communityHome(
-              [
-                ..._merge(communitiesSnapshot.data ?? const []),
-                ...memberCommunities,
-              ],
-              configSnapshot.data ?? const CommunityHubFeatures(),
-              resourcesSnapshot.data ?? const [],
-              eventsSnapshot.data ?? const [],
-               directoryReady: communitiesSnapshot.hasData && !communitiesSnapshot.hasError && memberDirectoryReady,
-               directoryFailed: communitiesSnapshot.hasError || memberDirectoryFailed,
-            ),
-          ),
+        stream: communitiesStream,
+        builder: (context, communitiesSnapshot) => _communityHome(
+          [
+            ..._merge(communitiesSnapshot.data ?? const []),
+            ...memberCommunities,
+          ],
+          configSnapshot.data ?? const CommunityHubFeatures(),
+          directoryReady: communitiesSnapshot.hasData && !communitiesSnapshot.hasError && memberDirectoryReady,
+          directoryFailed: communitiesSnapshot.hasError || memberDirectoryFailed,
         ),
       ),
     );
@@ -247,9 +239,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
 
   Widget _communityHome(
     List<VillageCommunity> availableCommunities,
-    CommunityHubFeatures features,
-    List<ManagedContentItem> resources,
-    List<ManagedContentItem> events, {
+    CommunityHubFeatures features, {
     required bool directoryReady,
     required bool directoryFailed,
   }) {
@@ -293,10 +283,13 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
           ),
         ),
         Expanded(
-          child: ListView(
+          child: CustomScrollView(
             key: ValueKey(communityTab),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-            children: [
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+                sliver: SliverMainAxisGroup(slivers: [
+                  SliverList.list(children: [
               if (communityTab == _CommunityTab.browse) ...[
                 TextField(
                   controller: searchController,
@@ -321,26 +314,31 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                   const SizedBox(height: 10),
                 ],
                 if (browseResults.isEmpty)
-                  const Padding(padding: EdgeInsets.all(20), child: Text('No communities found. Try another search or create your own.'))
-                else
-                  LayoutBuilder(builder: (context, constraints) {
-                    final columns = VillageResponsiveLayout.communityColumns(context, constraints.maxWidth);
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: browseResults.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        mainAxisExtent: ((constraints.maxWidth - 12 * (columns - 1)) / columns) * .75 + 112 +
-                            (browseResults.any((community) => community.id == 'love' || community.id == 'caregivers') ? 24 : 0) +
-                            (MediaQuery.textScalerOf(context).scale(120) - 120).clamp(0.0, double.infinity).toDouble(),
-                      ),
-                      itemBuilder: (_, i) => _directoryCard(browseResults[i]),
-                    );
-                  }),
+                  const Padding(padding: EdgeInsets.all(20), child: Text('No communities found. Try another search or create your own.')),
               ],
+                  ]),
+                  // Let the outer viewport build cards lazily rather than
+                  // downloading every cover through a shrink-wrapped grid.
+                  if (communityTab == _CommunityTab.browse && browseResults.isNotEmpty)
+                    SliverLayoutBuilder(builder: (context, constraints) {
+                      final width = constraints.crossAxisExtent;
+                      final columns = VillageResponsiveLayout.communityColumns(context, width);
+                      return SliverGrid(
+                        delegate: SliverChildBuilderDelegate(
+                          (_, i) => _directoryCard(browseResults[i]),
+                          childCount: browseResults.length,
+                        ),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          mainAxisExtent: ((width - 12 * (columns - 1)) / columns) * .75 + 112 +
+                              (browseResults.any((community) => community.id == 'love' || community.id == 'caregivers') ? 24 : 0) +
+                              (MediaQuery.textScalerOf(context).scale(120) - 120).clamp(0.0, double.infinity).toDouble(),
+                        ),
+                      );
+                    }),
+                  SliverList.list(children: [
               if (communityTab == _CommunityTab.mine) ...[
                 _premiumSectionHeader('My Communities', null),
                 const SizedBox(height: 12),
@@ -370,6 +368,9 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
                     FilledButton.icon(onPressed: () => _createCommunity(communities), icon: const Icon(Icons.add_circle_outline), label: const Text('Create a Community'), style: FilledButton.styleFrom(backgroundColor: sage)),
                   ]),
                 ),
+                  ]),
+                ]),
+              ),
             ],
           ),
         ),
@@ -689,88 +690,6 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _pulseCard(VillagePost post) {
-    return InkWell(
-      onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(
-              builder: (_) => VillageFeedScreen(initialSearch: post.question)))
-          .then((_) => _loadPosts()),
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .76),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: line),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0D172019),
-              blurRadius: 16,
-              offset: Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8EBDD),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(Icons.forum_outlined, color: sage),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(post.question,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.playfairDisplay(
-                          fontSize: 16,
-                          height: 1.12,
-                          fontWeight: FontWeight.w700,
-                          color: ink)),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 5,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(post.communityName ?? post.category,
-                          style: const TextStyle(
-                              fontSize: 10.5,
-                              color: sage,
-                              fontWeight: FontWeight.w700)),
-                      if (post.needsSupport)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF5EAD6),
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: const Text('Needs Support Today',
-                              style: TextStyle(
-                                  color: gold,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800)),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded, color: sage),
-          ],
         ),
       ),
     );
@@ -1346,7 +1265,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   }
 
   Widget _upcomingStrip() => InkWell(
-        onTap: () => setState(() => selected = 2),
+        onTap: () => _selectTopTab(2),
         borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsets.all(17),
@@ -1548,7 +1467,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   Widget _managedList(String type, String title, IconData icon) {
     if (!admin.cloudReady) return Center(child: Text(title));
     return StreamBuilder<List<ManagedContentItem>>(
-      stream: admin.watchPublished(type),
+      stream: eventsStream,
       builder: (context, snapshot) {
         final items = snapshot.data ?? const <ManagedContentItem>[];
         return ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 32), children: [Text(title, style: GoogleFonts.playfairDisplay(fontSize: 27, fontWeight: FontWeight.w700, color: ink)), const SizedBox(height: 14), if (items.isEmpty) Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)), child: const Text('More Village content is coming soon.')), for (final item in items) Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: sage), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.text('title', item.text('name', 'Village')), style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: ink)), const SizedBox(height: 4), Text(item.text('description', item.text('body', '')), maxLines: 5, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontSize: 12.5, height: 1.4))]))]))]);

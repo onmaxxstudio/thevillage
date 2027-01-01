@@ -31,6 +31,39 @@ class CirclePerson {
   }
 }
 
+/// Circle membership documents already contain usable names and deletion flags.
+/// Emit them before optional directory lookups; deleted members are never
+/// resolved back to an identity. A second snapshot is emitted only if a name
+/// actually changes.
+Stream<List<CirclePerson>> resolveCircleMemberNames(
+  List<CirclePerson> people, {
+  required Future<String?> Function(String uid) lookupUsername,
+}) async* {
+  yield people;
+  final resolved = await Future.wait(people.map((person) async {
+    if (person.deleted) return person;
+    String? latest;
+    try {
+      latest = await lookupUsername(person.uid)
+          .timeout(const Duration(seconds: 3));
+    } on Object {
+      // An unavailable public directory must not hide existing members.
+    }
+    if (latest == null || latest == person.username) return person;
+    return CirclePerson(
+      uid: person.uid,
+      username: latest,
+      photoUrl: person.photoUrl,
+      status: person.status,
+      deleted: person.deleted,
+    );
+  }));
+  if (resolved.asMap().entries.any((entry) =>
+      !identical(entry.value, people[entry.key]))) {
+    yield resolved;
+  }
+}
+
 class CircleRequest {
   const CircleRequest({
     required this.sender,
@@ -305,30 +338,17 @@ class CircleService {
         .collection('members')
         .orderBy('usernameLower')
         .snapshots()
-        .asyncMap((snapshot) async {
+        .asyncExpand((snapshot) {
           final people = snapshot.docs
               .map((document) => CirclePerson.fromJson({
                   ...document.data(),
                   'uid': document.id,
                 }))
               .toList();
-          return Future.wait(people.map((person) async {
-            if (person.deleted) return person;
-            String? latest;
-            try {
-              latest = await ProfileService.publicUsername(person.uid)
-                  .timeout(const Duration(seconds: 3));
-            } on Object {
-              // A directory lookup must not prevent existing Circle members
-              // and their private chat buttons from becoming available.
-            }
-            return CirclePerson(
-              uid: person.uid,
-              username: latest ?? person.username,
-              photoUrl: person.photoUrl,
-              status: person.status,
-            );
-          }));
+          return resolveCircleMemberNames(
+            people,
+            lookupUsername: ProfileService.publicUsername,
+          );
         });
   }
 

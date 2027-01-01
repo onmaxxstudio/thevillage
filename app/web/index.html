@@ -33,6 +33,10 @@
 
   <title>Ask the Village</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Start the versioned app bundle download while the Flutter loader starts.
+       The release workflow gives both URLs the same build identifier. -->
+  <link rel="preload" as="script" href="flutter_bootstrap.js">
+  <link rel="preload" as="script" href="main.dart.js">
 </head>
 <body>
   <!--

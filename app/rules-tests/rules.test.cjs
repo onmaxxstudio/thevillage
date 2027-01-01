@@ -122,9 +122,29 @@ test('January challenge only allows eligible member writes after release', async
   const free = env.authenticatedContext('free').firestore();
   const entry = {journal:'test',completed:true,updatedAt:serverTimestamp()};
   const path = 'users/alice/monthlyChallenges/2027-01/days/01';
-  if (Date.now() >= Date.UTC(2027,0,1)) await assertSucceeds(setDoc(doc(alice,path),entry));
+  const now = Date.now();
+  const released = now >= Date.UTC(2027,0,1);
+  const freePath = 'users/free/monthlyChallenges/2027-01/days/01';
+  if (released) await assertSucceeds(setDoc(doc(alice,path),entry));
   else await assertFails(setDoc(doc(alice,path),entry));
-  await assertFails(setDoc(doc(free,'users/free/monthlyChallenges/2027-01/days/01'),entry));
+
+  // The scheduled Founding Village promotion grants registered free members
+  // access after release through March 31 (Eastern time). Outside that window
+  // the paid entitlement is still required.
+  if (released && now < Date.UTC(2027,3,1,4)) {
+    await assertSucceeds(setDoc(doc(free,freePath),entry));
+  } else {
+    await assertFails(setDoc(doc(free,freePath),entry));
+  }
+
+  // Verify the normal post-promotion lock independently of today's date.
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'app_config/founding_village'), {
+      endsAt: Timestamp.fromMillis(0),
+    });
+  });
+  await assertFails(setDoc(doc(free,freePath),entry));
+  if (released) await assertSucceeds(setDoc(doc(alice,path),entry));
   await assertFails(setDoc(doc(alice,'users/alice/monthlyChallenges/2027-01/days/21'),entry));
 });
 
