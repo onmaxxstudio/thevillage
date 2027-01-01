@@ -107,17 +107,19 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
 
   Future<void> _host([ExperienceRow? existing]) async {
     if (_home == null || _busy) return;
+    final existingId = existing?['id'];
     if (existing != null && _admin && _str(existing, 'location').isEmpty) {
       for (final row in _rows(_home?['review'])) {
-        if (row['id'] == existing['id']) { existing = row; break; }
+        if (row['id'] == existingId) { existing = row; break; }
       }
     }
+    final editingRow = existing;
     final values = await Navigator.of(context).push<ExperienceRow>(MaterialPageRoute(
-      builder: (_) => _HostForm(existing: existing, category: widget.selectedCategory, admin: _admin),
+      builder: (_) => _HostForm(existing: editingRow, category: widget.selectedCategory, admin: _admin),
     ));
     if (!mounted || values == null) return;
     await _run(() => _api.call(existing == null ? 'create' : 'edit', {
-      ...values, if (existing != null) 'id': existing?['id'],
+      ...values, if (existingId != null) 'id': existingId,
     }), _admin ? 'Experience saved.' : existing == null ? 'Submitted for administrator approval.' : 'Changes submitted for administrator approval. Existing RSVPs are retained.');
   }
 
