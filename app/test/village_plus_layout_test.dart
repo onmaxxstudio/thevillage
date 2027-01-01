@@ -49,7 +49,11 @@ void main() {
         expect(find.text('\$4.99/month'), findsOneWidget);
         expect(tester.takeException(), isNull);
         final growth = find.byKey(const ValueKey('go-to-growth-studio'));
-        await tester.scrollUntilVisible(growth, 200);
+        // A lazily built ListView child can exist off-screen in its cache.
+        // Scroll until the button itself is actually tappable.
+        await tester.scrollUntilVisible(growth.hitTestable(), 200);
+        await tester.pumpAndSettle();
+        expect(growth.hitTestable(), findsOneWidget);
         expect(find.text('Go to Growth Studio'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tap(growth);
