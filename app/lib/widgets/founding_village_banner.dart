@@ -180,70 +180,9 @@ class FoundingVillageBanner extends StatelessWidget {
         ),
       );
       Widget compactContent() {
-        // Keep the approved carousel height while arranging the offer with
-        // the headline above compact supporting copy and a CTA at right.
+        // Side-by-side CTA on wider screens and unfitted phones; keep a
+        // compact stacked arrangement when the home canvas is fitted.
         final sideBySide = visibleWidth >= 800 || canvasScale == 1;
-        final rightAction = ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: (bounds.maxWidth * .26).clamp(84.0, 170.0).toDouble(),
-          ),
-          child: explore ?? const SizedBox.shrink(),
-        );
-        final optionThree = Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            bannerText(
-              'Free access to Village Plus for 3 months',
-              TextStyle(
-                color: cream, fontFamily: 'VillagePlusDisplay',
-                fontSize: wide ? 29 : 23, height: 1.13,
-                fontWeight: FontWeight.bold),
-              const TextStyle(
-                fontSize: HomeCarouselTypography.titleSize,
-                fontWeight: HomeCarouselTypography.titleWeight,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Expanded(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        bannerText(
-                          'Complimentary access through ${foundingVillageThrough(context, end)}.',
-                          const TextStyle(color: cream, fontSize: 14, height: 1.25),
-                          const TextStyle(
-                            fontSize: HomeCarouselTypography.bodySize,
-                            fontWeight: HomeCarouselTypography.bodyWeight,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        const Text(
-                          'No credit card. No automatic charges.',
-                          style: TextStyle(color: cream, fontSize: 12, height: 1.2),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (explore != null) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      width: 1,
-                      height: 42 * unit,
-                      color: const Color(0xFFE8C575).withValues(alpha: .9),
-                    ),
-                    const SizedBox(width: 8),
-                    rightAction,
-                  ],
-                ],
-              ),
-            ),
-          ],
-        );
         return Padding(
           padding: EdgeInsets.fromLTRB(
             photoWidth + (visibleWidth < 800 ? 8 : 16),
@@ -252,14 +191,17 @@ class FoundingVillageBanner extends StatelessWidget {
             (15 * unit).clamp(29.0, double.infinity).toDouble(),
           ),
           child: sideBySide && explore != null
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(
-                    width: (bounds.maxWidth - photoWidth - 30).clamp(100.0, bounds.maxWidth),
-                    height: (bounds.maxHeight - 6 * unit - (15 * unit).clamp(29.0, double.infinity)).clamp(42.0, bounds.maxHeight),
-                    child: optionThree,
-                  ),
+              ? Row(
+                  children: [
+                    Expanded(child: fitDetails()),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: (bounds.maxWidth * .30).clamp(78.0, 190.0).toDouble(),
+                      ),
+                      child: explore,
+                    ),
+                  ],
                 )
               : Column(
                   mainAxisAlignment: MainAxisAlignment.center,
