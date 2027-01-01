@@ -50,11 +50,14 @@ void main() {
       expect(tester.widget<TextFormField>(find.byType(TextFormField).first).controller!.text, 'Community book club');
       await tester.enterText(find.byType(TextFormField).first, 'Updated book club');
       final safety = find.byType(CheckboxListTile);
-      await tester.ensureVisible(safety);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final formScroll = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(safety, 250, scrollable: formScroll);
       await tester.tap(safety);
       await tester.pumpAndSettle();
       final save = find.text(role == 'administrator' ? 'Save changes' : 'Submit changes for approval');
-      await tester.ensureVisible(save);
+      await tester.scrollUntilVisible(save, 120, scrollable: formScroll);
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(gateway.lastAction, 'edit');
