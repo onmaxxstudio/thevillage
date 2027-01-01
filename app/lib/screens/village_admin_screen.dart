@@ -327,7 +327,13 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
               ],
               onChanged:(value)=>setSheetState((){
                 experienceType=value??'';
-                if(experienceType.isNotEmpty) community.text='Life Together';
+                if(experienceType.isNotEmpty) {
+                  if(community.text.trim().toLowerCase()=='village plus' ||
+                      community.text.trim().toLowerCase()=='village_plus') {
+                    villagePlusCrossPost=true;
+                  }
+                  community.text='Life Together';
+                }
               }),
             ),
             _field(joinUrl,'Event access link (HTTPS, optional)'),
