@@ -1469,7 +1469,11 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
     return StreamBuilder<List<ManagedContentItem>>(
       stream: eventsStream,
       builder: (context, snapshot) {
-        final items = snapshot.data ?? const <ManagedContentItem>[];
+        final now = DateTime.now();
+        final items = (snapshot.data ?? const <ManagedContentItem>[])
+            .where((item) => item.data['villagePlusCrossPost'] != true ||
+                AdminContentService.isVillagePlusCrossPostActive(item, now: now))
+            .toList();
         return ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 32), children: [Text(title, style: GoogleFonts.playfairDisplay(fontSize: 27, fontWeight: FontWeight.w700, color: ink)), const SizedBox(height: 14), if (items.isEmpty) Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)), child: const Text('More Village content is coming soon.')), for (final item in items) Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: sage), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.text('title', item.text('name', 'Village')), style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: ink)), const SizedBox(height: 4), Text(item.text('description', item.text('body', '')), maxLines: 5, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontSize: 12.5, height: 1.4))]))]))]);
       },
     );
