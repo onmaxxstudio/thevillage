@@ -28,6 +28,7 @@ class AdminContentService {
       matchedGathering = true;
       return ManagedContentItem(id: item.id, data: {
         ...item.data,
+        'dateTimeLabel': MonthlyGatheringSchedule.dateLabel,
         'villagePlusCrossPost': true,
         'community': 'Life Together',
         'experienceType': 'gatherings',

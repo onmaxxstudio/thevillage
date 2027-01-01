@@ -28,7 +28,7 @@ class _GatheringReminderState extends State<GatheringReminder> {
     super.initState();
     final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
     _preferencePrefix =
-        'gathering_reminder_${uid}_${MonthlyGatheringSchedule.eventId}_';
+        'gathering_reminder_${uid}_${MonthlyGatheringSchedule.eventId}_${start.millisecondsSinceEpoch}_';
     _restoreShown();
     timer = Timer.periodic(const Duration(minutes: 1), (_) => _check());
   }
@@ -54,9 +54,9 @@ class _GatheringReminderState extends State<GatheringReminder> {
     final now = DateTime.now().toUtc();
     for (final (key, at, message) in [
       ('day', start.subtract(const Duration(days: 1)),
-       'The Monthly Gathering is tomorrow at 5 p.m. Eastern.'),
+       'The Monthly Gathering is January 2 at 11 a.m. Eastern.'),
       ('hour', start.subtract(const Duration(hours: 1)),
-       'The Monthly Gathering begins in one hour, at 5 p.m. Eastern.'),
+       'The Monthly Gathering begins soon, at 11 a.m. Eastern.'),
     ]) {
       final end = key == 'day' ? start.subtract(const Duration(hours: 1)) : start;
       if (!now.isBefore(at) && now.isBefore(end) && shown.add(key)) {

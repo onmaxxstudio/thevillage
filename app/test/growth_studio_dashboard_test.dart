@@ -1,4 +1,6 @@
 import 'package:ask_the_village/widgets/growth_studio_dashboard.dart';
+import 'package:ask_the_village/widgets/monthly_gathering_schedule.dart';
+import 'package:ask_the_village/services/admin_content_service.dart';
 import 'package:ask_the_village/widgets/boundaries_book_screen.dart';
 import 'package:ask_the_village/widgets/starting_over_book_screen.dart';
 import 'package:ask_the_village/widgets/finding_myself_book_screen.dart';
@@ -6,6 +8,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('January gathering schedule and shared event use the rescheduled time', () {
+    expect(MonthlyGatheringSchedule.start, DateTime.utc(2027, 1, 2, 16));
+    expect(MonthlyGatheringSchedule.eventId, '2026-12-18');
+    const label = 'January 2, 2027 · 11:00–11:45 a.m. Eastern Time';
+    final now = DateTime(2027, 1, 1);
+    final event = AdminContentService.currentVillagePlusGathering(now: now)!;
+    expect(event.text('dateTimeLabel'), label);
+    final existing = ManagedContentItem(id: event.id, data: {
+      ...event.data,
+      'dateTimeLabel': 'old date',
+    });
+    expect(AdminContentService.communityHubEventItems([existing], now: now)
+        .single.text('dateTimeLabel'), label);
+    expect(AdminContentService.withVillagePlusGatherings([existing], now: now)
+        .single.text('dateTimeLabel'), label);
+  });
   for (final width in [320.0, 390.0, 768.0]) {
     for (final scale in [1.0, 1.5]) {
       testWidgets(
@@ -63,7 +81,7 @@ void main() {
             expect(bounds[0].width, closeTo(bounds[1].width, .1));
             expect(bounds[1].width, closeTo(bounds[2].width, .1));
           }
-          expect(find.text('Ask the Village: App Welcome & Walkthrough\nJan 1 • 5 PM ET'), findsOneWidget);
+          expect(find.text('Ask the Village: App Welcome & Walkthrough\nJan 2 • 11 AM ET'), findsOneWidget);
           expect(find.text('Mood history'), findsNothing);
           expect(find.text('Your milestones'), findsNothing);
           for (final action in [
@@ -82,6 +100,7 @@ void main() {
               await tester.pageBack();
             } else {
               expect(find.text('Ask the Village: App Welcome & Walkthrough'), findsOneWidget);
+              expect(find.text('January 2, 2027 · 11:00–11:45 a.m. Eastern Time'), findsOneWidget);
               await tester.pageBack();
             }
             await tester.pumpAndSettle();
