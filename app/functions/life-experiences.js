@@ -73,7 +73,7 @@ function createLifeExperienceService({db,now=Date.now}){
       if(ms(e.startsAt)+e.duration*60000<=now())continue;
       if(e.hostUid===uid)mine.push(view(d,uid));
       if(admin&&['pending','published'].includes(e.status))review.push(view(d,uid,true));
-      if(e.status==='published'&&await audience(read,e,uid))upcoming.push(view(d,uid));
+      if(e.status==='published'&&await audience(read,e,uid))upcoming.push(view(d,uid,admin));
     }
     return {version:1,admin,upcoming,mine,review,truncated:future.docs.length===200};
   }
@@ -118,12 +118,28 @@ function createLifeExperienceService({db,now=Date.now}){
       if(!await unlocked(get,uid)||!e)fail('not-found','Experience unavailable.');
       const admin=await isAdmin(get,uid),mine=e.hostUid===uid,action=input.action;
       if(action==='edit'){
-        if(!mine||!verified||!['pending','published'].includes(e.status)||ms(e.startsAt)<=now())
-          fail('permission-denied','You cannot edit this experience.');
-        if(e.attendees.length)fail('failed-precondition','Cancel and create a replacement if people have already joined.');
+        if((!mine&&!admin)||!verified||!['pending','published'].includes(e.status)||ms(e.startsAt)<=now())
+          fail('permission-denied','Only the host or an active administrator can edit an upcoming experience.');
+        if(!await unlocked(get,e.hostUid))fail('failed-precondition','The host account is unavailable.');
         const fields=validate(input,now());
-        if(fields.scope==='community'&&!(await get(member(fields.communityId,uid))).exists)fail('permission-denied','Join that community first.');
-        tx.update(ref,{...fields,reminderSentAt:null,status:admin&&e.official?'published':'pending',reviewNote:'',updatedAt:new Date(now())});return;
+        const changedAudience=fields.scope!==e.scope||fields.communityId!==(e.communityId||'');
+        if(changedAudience&&(!mine||e.attendees.length))
+          fail('failed-precondition','The audience cannot be changed by another host or after someone RSVPs.');
+        if(fields.capacity<e.attendees.length)
+          fail('failed-precondition','The participant limit cannot be less than the existing RSVPs.');
+        if(fields.scope==='community'&&!(await get(member(fields.communityId,e.hostUid))).exists)
+          fail('permission-denied','The host must belong to that community.');
+        const status=admin?e.status:'pending';
+        const recipients=[];
+        for(const attendee of e.attendees)if(await audience(get,e,attendee))recipients.push(attendee);
+        const startChanged=ms(fields.startsAt)!==ms(e.startsAt);
+        // Preserve the original host, RSVP list, and event identifier.
+        tx.update(ref,{...fields,...(startChanged?{reminderSentAt:null}:{}),status,reviewNote:'',updatedAt:new Date(now())});
+        for(const attendee of recipients)notification(tx,attendee,'life_edit_'+input.id,'Experience updated',
+          fields.title+(status==='pending'?' has changes awaiting administrator approval. Your RSVP is retained.':' has been updated. Check Life Together for the latest details and time.'));
+        if(!mine)notification(tx,e.hostUid,'life_edit_'+input.id,'Experience updated',
+          'An administrator updated '+fields.title+'. Check Life Together for the latest details.');
+        return;
       }
       if(action==='approve'||action==='reject'||action==='remove'){
         if(!admin||(action==='remove'?!['pending','published'].includes(e.status):e.status!=='pending'))
@@ -132,7 +148,11 @@ function createLifeExperienceService({db,now=Date.now}){
           (action==='approve'&&e.scope==='community'&&!(await get(member(e.communityId,e.hostUid))).exists))
           fail('failed-precondition','This experience or host is unavailable.');
         const reviewNote=action==='approve'?'':text(input.note,300);
+        const approvedAttendees=[];
+        if(action==='approve'||action==='reject')for(const attendee of e.attendees)if(await audience(get,e,attendee))approvedAttendees.push(attendee);
         if(action==='remove')await notifyCancellation(tx,get,e,input.id);
+        for(const attendee of approvedAttendees)notification(tx,attendee,'life_edit_'+input.id,'Experience updated',
+          e.title+(action==='approve'?' has been approved. Your RSVP is retained; check Life Together for the latest details and time.':' was not approved and is no longer available.'));
         notification(tx,e.hostUid,'life_review_'+input.id,'Life Together update',action==='approve'?e.title+' has been approved.':e.title+' was '+(action==='reject'?'declined.':'removed.'));
         tx.update(ref,{status:action==='approve'?'published':action==='reject'?'rejected':'cancelled',
           reviewNote,updatedAt:new Date(now())});return;

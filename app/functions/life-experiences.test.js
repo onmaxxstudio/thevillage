@@ -54,7 +54,7 @@ function fixture(){
   return {db,h:createLifeExperienceService({db,now:()=>NOW})};
 }
 const reject=(call,code)=>assert.rejects(call,e=>e.code===code);
-const action=(h,uid,action,id,fields={})=>h(uid,{action,id,...fields},true);
+const action=(h,uid,action,id,fields={})=>h(uid,{...fields,action,id},true);
 async function published(h,fields={}){
   const {createdId:id}=await h('alice',data(fields),true);
   await action(h,'admin','approve',id);
@@ -86,7 +86,7 @@ test('RSVP limit, idempotence, privacy and cancel',async()=>{
   assert.equal((await action(h,'bob','join',id)).upcoming[0].count,1);
   await action(h,'carol','join',id);
   await reject(action(h,'dave','join',id),'resource-exhausted');
-  await reject(action(h,'alice','edit',id,data({action:'edit'})),'failed-precondition');
+  await reject(action(h,'alice','edit',id,data({action:'edit',capacity:1})),'invalid-argument');
   assert.equal((await action(h,'bob','leave',id)).upcoming[0].location,undefined);
   await action(h,'dave','join',id);
   await action(h,'alice','cancel',id);
@@ -170,4 +170,41 @@ test('reminders are idempotent and skip blocked or ineligible attendees',async()
   db.data.delete('notifications/bob/items/life_reminder_'+id);
   await sendLifeExperienceReminders({db,now:()=>NOW+4500000});
   assert.ok(!db.data.has('notifications/bob/items/life_reminder_'+id));
+});
+
+
+test('only verified hosts and active administrators can edit events, including with RSVPs',async()=>{
+  const {h,db}=fixture(),id=await published(h,{capacity:4});
+  await action(h,'bob','join',id);
+  await action(h,'carol','join',id);
+  await action(h,'dave','join',id);
+  await reject(action(h,'bob','edit',id,data({title:'Unauthorized editing',capacity:4})),'permission-denied');
+  await reject(h('alice',{...data({capacity:4}),action:'edit',id},false),'permission-denied');
+  await reject(action(h,'alice','edit',id,data({capacity:2})),'failed-precondition');
+  await reject(action(h,'alice','edit',id,data({scope:'circle',capacity:4})),'failed-precondition');
+  const updated=await action(h,'admin','edit',id,data({title:'New meeting time',startsAt:NOW+10800000,capacity:4}));
+  const record=db.data.get('life_experiences/'+id);
+  assert.equal(record.hostUid,'alice');assert.equal(record.official,false);assert.equal(record.status,'published');
+  assert.deepEqual(record.attendees,['bob','carol','dave']);
+  assert.equal(updated.upcoming[0].location,data().location);
+  assert.equal((await h('bob',{action:'home'})).upcoming[0].startsAt,NOW+10800000);
+  assert.ok(db.data.has('notifications/bob/items/life_edit_'+id));
+  assert.ok(db.data.has('notifications/alice/items/life_edit_'+id));
+  await action(h,'alice','edit',id,data({title:'Host changes',capacity:4}));
+  assert.equal(db.data.get('life_experiences/'+id).status,'pending');
+  assert.deepEqual(db.data.get('life_experiences/'+id).attendees,['bob','carol','dave']);
+  await action(h,'admin','approve',id);
+  assert.equal((await h('bob',{action:'home'})).upcoming[0].joined,true);
+  db.data.set('admins/admin',{active:false});
+  await reject(action(h,'admin','edit',id,data({capacity:4})),'permission-denied');
+});
+
+test('admin editing member community event retains the host audience and approval state',async()=>{
+  const {h,db}=fixture();
+  db.data.set('community_members/moms/members/alice',{});
+  const {createdId:id}=await h('alice',data({scope:'community',communityId:'moms'}),true);
+  await action(h,'admin','edit',id,data({scope:'community',communityId:'moms',title:'Corrected description'}));
+  const record=db.data.get('life_experiences/'+id);
+  assert.equal(record.status,'pending');assert.equal(record.hostUid,'alice');assert.equal(record.communityId,'moms');
+  await reject(action(h,'admin','edit',id,data({scope:'village'})),'failed-precondition');
 });
