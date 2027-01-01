@@ -365,3 +365,31 @@ exports.runModerationRetention=onSchedule({
  }
 });
 
+
+// Analytics access is isolated from existing billing, publication and moderation.
+// The runtime service account requires read-only access to the configured GA4 property.
+const {GoogleAuth} = require('google-auth-library');
+const {buildDashboard} = require('./admin-analytics');
+const analyticsProperty = defineString('VILLAGE_GA4_PROPERTY_ID',{default:''});
+const analyticsStream = defineString('VILLAGE_GA4_WEB_STREAM_ID',{default:''});
+const analyticsAuth = new GoogleAuth({scopes:['https://www.googleapis.com/auth/analytics.readonly']});
+exports.adminAnalytics = onCall({region:'us-east1',maxInstances:3,timeoutSeconds:60}, async request => {
+  const property = analyticsProperty.value();
+  const runReport = /^\d+$/.test(property) ? async body => {
+    const client = await analyticsAuth.getClient();
+    const response = await client.request({
+      url:'https://analyticsdata.googleapis.com/v1beta/properties/'+property+':runReport',
+      method:'POST',data:body,timeout:12000,
+    });
+    return response.data;
+  } : null;
+  try {
+    return await buildDashboard({db,uid:request.auth?.uid,data:request.data,
+      runReport,streamId:analyticsStream.value()});
+  } catch (error) {
+    if (['unauthenticated','permission-denied','invalid-argument'].includes(error.code))
+      throw new HttpsError(error.code,error.message);
+    console.error('Administrator analytics failed',error.code || error.name);
+    throw new HttpsError('internal','Could not load administrator analytics.');
+  }
+});

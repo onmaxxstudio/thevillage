@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/profile_service.dart';
 import '../services/auth_service.dart';
+import '../services/site_analytics.dart';
 
 import '../screens/ask_village_screen.dart';
 import '../screens/circle_screen.dart';
@@ -68,6 +69,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
   @override
   void initState() {
     super.initState();
+    recordSiteAnalyticsEvent('member_session');
     _routeObservers = List.generate(
       7,
       (index) => _VillageTabRouteObserver(

@@ -114,6 +114,10 @@ jobs:
         working-directory: app
         run: flutter test test/planner_month_calendar_test.dart
 
+      - name: Test administrator analytics layouts and access
+        working-directory: app
+        run: flutter test test/admin_dashboard_screen_test.dart
+
       - name: Analyze Flutter app
         working-directory: app
         run: flutter analyze --no-fatal-warnings --no-fatal-infos
@@ -127,8 +131,12 @@ jobs:
 
       - name: Build website without stale PWA cache
         working-directory: app
+        env:
+          VILLAGE_ANALYTICS_COLLECTION: ${{ vars.VILLAGE_ANALYTICS_COLLECTION }}
         run: |
-          flutter build web --release --base-href / --pwa-strategy=none
+          analytics_enabled=false
+          if [ "$VILLAGE_ANALYTICS_COLLECTION" = true ]; then analytics_enabled=true; fi
+          flutter build web --release --base-href / --pwa-strategy=none --dart-define=VILLAGE_ANALYTICS_COLLECTION=$analytics_enabled
           release_id="${GITHUB_SHA:0:12}"
           sed -i "s|flutter_bootstrap.js';|flutter_bootstrap.js?v=${release_id}';|;s|href=\"flutter_bootstrap.js\"|href=\"flutter_bootstrap.js?v=${release_id}\"|;s|href=\"main.dart.js\"|href=\"main.dart.js?v=${release_id}\"|" build/web/index.html
           sed -i "s|main.dart.js|main.dart.js?v=${release_id}|g" build/web/flutter_bootstrap.js

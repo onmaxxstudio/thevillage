@@ -2,9 +2,9 @@ name: Backend regression checks
 on:
   push:
     branches: [main, 'codex/**']
-    paths: ['app/functions/**', '.github/workflows/backend-regression.yml']
+    paths: ['app/functions/**', 'app/web/village_analytics.js', '.github/workflows/backend-regression.yml']
   pull_request:
-    paths: ['app/functions/**', '.github/workflows/backend-regression.yml']
+    paths: ['app/functions/**', 'app/web/village_analytics.js', '.github/workflows/backend-regression.yml']
   workflow_dispatch:
 permissions:
   contents: read
