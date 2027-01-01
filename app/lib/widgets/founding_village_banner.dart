@@ -120,7 +120,7 @@ class FoundingVillageBanner extends StatelessWidget {
         );
       }
       final exploreLabel = Text(
-        'Explore Village Plus',
+        'Explore the Village',
         style: reserveCarouselDots
             ? const TextStyle(
                 fontSize: HomeCarouselTypography.actionSize,
@@ -148,7 +148,7 @@ class FoundingVillageBanner extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           bannerText(
-            'Free access to Village Plus for 3 months',
+            'Free Village Access',
             TextStyle(
               color: cream, fontFamily: 'VillagePlusDisplay',
               fontSize: wide ? 29 : 23, height: 1.13,
@@ -222,7 +222,7 @@ class FoundingVillageBanner extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF164F36), green, Color(0xFF062D1C)],
+            colors: [Color(0xFF214A30), green, Color(0xFF062B1C)],
             stops: [0, .48, 1],
           ),
           borderRadius: BorderRadius.circular(22),
