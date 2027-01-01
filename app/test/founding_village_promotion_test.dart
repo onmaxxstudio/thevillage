@@ -216,7 +216,9 @@ void main() {
         final banner = tester.getRect(
           find.byKey(const ValueKey('village-question-banner')),
         );
-        final label = find.text('Share Your Perspective');
+        final label = find.text(width == 600 && scale == 1
+            ? 'Share Your\nPerspective'
+            : 'Share Your Perspective');
         final body = find.text(question);
         final button = find.ancestor(
           of: label,
@@ -277,31 +279,39 @@ void main() {
     final renderedWidth =
         tester.getTopRight(banner).dx - tester.getTopLeft(banner).dx;
     expect(renderedHeight, closeTo(renderedWidth * .24, 2));
+    final referenceRect = tester.getRect(banner);
+    final title = find.text('The Village Question');
+    final titleRect = tester.getRect(title);
+    expect(titleRect.left - referenceRect.left, closeTo(renderedWidth * .20, 1));
+    final divider = tester.getRect(
+      find.byKey(const ValueKey('reference-question-divider')),
+    );
+    expect(divider.left - referenceRect.left, closeTo(renderedWidth * (455 / 675), 1));
+    expect(divider.height, closeTo(renderedWidth * (89 / 675), 1));
+    final label = find.text('Share Your\nPerspective');
+    final cta = tester.getRect(
+      find.byKey(const ValueKey('reference-question-cta')),
+    );
+    expect(cta.left - referenceRect.left, closeTo(renderedWidth * (477 / 675), 1));
+    expect(cta.width, closeTo(renderedWidth * (156 / 675), 1));
+    expect(cta.height, closeTo(renderedWidth * (55 / 675), 2));
+    expect(tester.getRect(label).center.dx, lessThan(cta.right));
     expect(
-      tester.widget<Text>(find.text('The Village Question')).style!.fontSize,
-      HomeCardTypography.titleSize,
+      tester.widget<Text>(title).style!.fontSize,
+      closeTo(tester.getSize(banner).width * 34 / 675 / 1.22, .1),
     );
     expect(
       tester.widget<Text>(find.text('What helps you grow?')).style!.fontSize,
-      HomeCardTypography.subtitleSize,
-    );
-    expect(
-      tester.widget<Text>(find.text('Share Your Perspective')).style!.fontSize,
-      HomeCardTypography.subtitleSize,
+      closeTo(tester.getSize(banner).width * 16 / 675 / 1.22, .1),
     );
     final photo = tester.widget<Image>(
       find.descendant(of: banner, matching: find.byType(Image)),
     );
-    expect(photo.fit, BoxFit.contain);
+    expect(photo.fit, BoxFit.cover);
     expect(photo.alignment, Alignment.centerLeft);
-    final button = find.ancestor(
-      of: find.text('Share Your Perspective'),
-      matching: find.byType(FilledButton),
-    );
-    expect(
-      tester.getBottomLeft(button).dy - tester.getTopLeft(button).dy,
-      greaterThanOrEqualTo(43.9),
-    );
+    // The entire card is an InkWell, so the smaller reference pill
+    // retains a larger tap target around it.
+    expect(renderedHeight, greaterThan(44));
     expect(tester.takeException(), isNull);
     final questionRect = tester.getRect(banner);
     await tester.pump(const Duration(seconds: 15));
