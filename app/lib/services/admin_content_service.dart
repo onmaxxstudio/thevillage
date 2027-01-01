@@ -16,8 +16,10 @@ class AdminContentService {
   /// Keeps one source event record and exposes the current Plus gathering in
   /// both public event lists during the temporary sharing window.
   static List<ManagedContentItem> withVillagePlusGatherings(
-      List<ManagedContentItem> events, {DateTime? now}) {
-    final gathering = currentVillagePlusGathering(now: now);
+      List<ManagedContentItem> events, {DateTime? now, bool includeCurrentGathering = true}) {
+    final gathering = includeCurrentGathering
+        ? currentVillagePlusGathering(now: now)
+        : null;
     var matchedGathering = false;
     final merged = events.map((item) {
       final isMonthlyGathering = item.id == MonthlyGatheringSchedule.eventId ||
