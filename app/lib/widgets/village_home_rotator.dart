@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import '../services/daily_village_question_service.dart';
 import '../screens/daily_village_question_screen.dart';
 import '../screens/village_plus_screen.dart';
@@ -548,7 +549,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
       // The reference has no visible page dots. Preserve manual slide
       // navigation via swipe and the accessibility custom action.
       customSemanticsActions: widget.canRotate
-          ? {const CustomSemanticsAction(label: 'Show Village Plus'): _switch}
+          ? {CustomSemanticsAction(label: 'Show Village Plus'): _switch}
           : null,
       child: Stack(
         children: [
