@@ -180,10 +180,70 @@ class FoundingVillageBanner extends StatelessWidget {
         ),
       );
       Widget compactContent() {
-        // Desktop and unfitted phones use a side-by-side action to avoid
-        // pushing the copy into the carousel dots. The fitted mobile canvas
-        // has enough logical height for its original stacked action.
+        // Keep the approved carousel height while arranging the offer with
+        // the headline above compact supporting copy and a CTA at right.
         final sideBySide = visibleWidth >= 800 || canvasScale == 1;
+        final rightAction = ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: (bounds.maxWidth * .26).clamp(84.0, 170.0).toDouble(),
+          ),
+          child: explore!,
+        );
+        final optionThree = Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            bannerText(
+              'Free access to Village Plus for 3 months',
+              TextStyle(
+                color: cream, fontFamily: 'VillagePlusDisplay',
+                fontSize: wide ? 29 : 23, height: 1.13,
+                fontWeight: FontWeight.bold),
+              const TextStyle(
+                fontSize: HomeCarouselTypography.titleSize,
+                fontWeight: HomeCarouselTypography.titleWeight,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        bannerText(
+                          'Complimentary access through ${foundingVillageThrough(context, end)}.',
+                          const TextStyle(color: cream, fontSize: 14, height: 1.25),
+                          const TextStyle(
+                            fontSize: HomeCarouselTypography.bodySize,
+                            fontWeight: HomeCarouselTypography.bodyWeight,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        const Text(
+                          'No credit card. No automatic charges.',
+                          style: TextStyle(color: cream, fontSize: 12, height: 1.2),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (explore != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 1,
+                      height: 42 * unit,
+                      color: gold.withValues(alpha: .9),
+                    ),
+                    const SizedBox(width: 8),
+                    rightAction,
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
         return Padding(
           padding: EdgeInsets.fromLTRB(
             photoWidth + (visibleWidth < 800 ? 8 : 16),
@@ -192,18 +252,7 @@ class FoundingVillageBanner extends StatelessWidget {
             (15 * unit).clamp(29.0, double.infinity).toDouble(),
           ),
           child: sideBySide && explore != null
-              ? Row(
-                  children: [
-                    Expanded(child: fitDetails()),
-                    const SizedBox(width: 8),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: (bounds.maxWidth * .30).clamp(78.0, 190.0).toDouble(),
-                      ),
-                      child: explore,
-                    ),
-                  ],
-                )
+              ? optionThree
               : Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
