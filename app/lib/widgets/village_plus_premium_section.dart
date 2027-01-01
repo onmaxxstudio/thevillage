@@ -33,7 +33,7 @@ class VillagePlusPremiumSection extends StatelessWidget {
           0,
           Icons.groups_outlined,
           'Monthly Event',
-          'Choosing Yourself Without Guilt\nJan 1 • 5 PM ET',
+          '${MonthlyGatheringSchedule.topic}\n${MonthlyGatheringSchedule.shortDate}',
           'View Event',
         ),
         _experience(

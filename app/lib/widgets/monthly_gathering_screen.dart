@@ -89,7 +89,7 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
         const Text('VILLAGE PLUS EXCLUSIVE', style: TextStyle(
           color: Color(0xFF9A712B), fontWeight: FontWeight.bold, letterSpacing: 1.3)),
         const SizedBox(height: 12),
-        const Text('Choosing Yourself Without Guilt', style: TextStyle(
+        const Text(MonthlyGatheringSchedule.topic, style: TextStyle(
           fontFamily: 'VillagePlusDisplay', fontSize: 34, color: Color(0xFF003B23))),
         const Text('Connect. Learn. Grow together.', style: TextStyle(fontSize: 18)),
         const SizedBox(height: 20),
@@ -97,12 +97,12 @@ class _MonthlyGatheringScreenState extends State<MonthlyGatheringScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
         const Text('Optional Q&A afterward · Hosted by Onmaxx LLC'),
         const SizedBox(height: 16),
-        const Text('Join us for a guided conversation about honoring your needs while staying connected to your people. We’ll explore how to honor your needs and practice healthy boundaries in the new year.'),
+        const Text('Join us for an introduction to Ask the Village. Discover how to navigate the app, connect with your village, and use the tools designed to support you through different seasons of life.'),
         const SizedBox(height: 20),
         const Text('What to expect', style: TextStyle(fontSize: 23,
           fontWeight: FontWeight.bold, color: Color(0xFF003B23))),
         const SizedBox(height: 8),
-        const Text('A short teaching on guilt and boundaries, a private reflection, optional conversation about everyday expectations, and one clear boundary to take home.'),
+        const Text('A guided walkthrough of the app, including Daily Check-In, Growth Studio, Plan My Week, My Circle, and community spaces, followed by an optional Q&A.'),
         const SizedBox(height: 24),
         FutureBuilder<bool>(
           future: _membership,
