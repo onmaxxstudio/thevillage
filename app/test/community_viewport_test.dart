@@ -54,10 +54,15 @@ void main() {
       await tester.pumpAndSettle();
       final formScroll = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
       await tester.scrollUntilVisible(safety, 250, scrollable: formScroll);
+      await tester.ensureVisible(safety);
+      await tester.pumpAndSettle();
       await tester.tap(safety);
       await tester.pumpAndSettle();
+      expect(tester.widget<CheckboxListTile>(safety).value, isTrue);
       final save = find.text(role == 'administrator' ? 'Save changes' : 'Submit changes for approval');
       await tester.scrollUntilVisible(save, 120, scrollable: formScroll);
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(gateway.lastAction, 'edit');
