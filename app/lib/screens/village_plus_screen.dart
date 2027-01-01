@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../navigation/village_navigation_scope.dart';
 import '../services/founding_village_promotion.dart';
 import '../widgets/founding_village_banner.dart';
 
@@ -45,6 +46,7 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final navigation = VillageNavigationScope.maybeOf(context);
     const green = Color(0xFF073C24);
     const gold = Color(0xFFEBC35D);
     const cream = Color(0xFFFFFAF1);
@@ -158,6 +160,24 @@ class _VillagePlusScreenState extends State<VillagePlusScreen> {
               const Text('Secure checkout. Your membership unlocks after payment confirmation.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: green, height: 1.5)),
+              ],
+              if (navigation != null) ...[
+                const SizedBox(height: 20),
+                FilledButton(
+                  key: const ValueKey('go-to-growth-studio'),
+                  onPressed: () {
+                    if (navigation.selectedIndex != 5 && Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    }
+                    (navigation.onSelectRoot ?? navigation.onSelect)(5);
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: green,
+                    foregroundColor: cream,
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                  ),
+                  child: const Text('Go to Growth Studio', textAlign: TextAlign.center),
+                ),
               ],
             ],
           ),

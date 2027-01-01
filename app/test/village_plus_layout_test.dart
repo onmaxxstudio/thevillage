@@ -1,3 +1,4 @@
+import 'package:ask_the_village/navigation/village_navigation_scope.dart';
 import 'package:ask_the_village/screens/village_plus_screen.dart';
 import 'package:ask_the_village/widgets/village_plus_banner.dart';
 import 'package:ask_the_village/widgets/home_typography.dart';
@@ -12,10 +13,17 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
+        int? rootDestination;
         await tester.pumpWidget(MaterialApp(
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-            child: child!,
+            child: VillageNavigationScope(
+              selectedIndex: 0,
+              onSelect: (_) {},
+              onSelectRoot: (index) => rootDestination = index,
+              onOpenMenu: () {},
+              child: child!,
+            ),
           ),
           home: const Scaffold(body: SingleChildScrollView(
             child: Padding(padding: EdgeInsets.all(18), child: VillagePlusBanner()))),
@@ -40,8 +48,13 @@ void main() {
         expect(tester.widget<FilledButton>(join).onPressed, isNotNull);
         expect(find.text('\$4.99/month'), findsOneWidget);
         expect(tester.takeException(), isNull);
-        await tester.pageBack();
+        final growth = find.byKey(const ValueKey('go-to-growth-studio'));
+        await tester.scrollUntilVisible(growth, 200);
+        expect(find.text('Go to Growth Studio'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.tap(growth);
         await tester.pumpAndSettle();
+        expect(rootDestination, 5);
         expect(find.byType(VillagePlusBanner), findsOneWidget);
       });
     }

@@ -198,6 +198,15 @@ class _VillageAppShellState extends State<VillageAppShell> {
     _saveNavigation();
   }
 
+  void selectRootTab(int index) {
+    if (index < 0 || index >= rootPages.length || !mounted) return;
+    final switchingTabs = selectedIndex != index;
+    selectTab(index);
+    if (switchingTabs) {
+      navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
+    }
+  }
+
   MaterialPageRoute<void> _rootRoute(int index) => MaterialPageRoute<void>(
         builder: (context) {
           final page = rootPages[index];
@@ -398,6 +407,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
     return VillageNavigationScope(
       selectedIndex: selectedIndex,
       onSelect: selectTab,
+      onSelectRoot: selectRootTab,
       onOpenMenu: () => _shellScaffoldKey.currentState?.openDrawer(),
       child: PopScope(
         canPop: selectedIndex == 0 &&

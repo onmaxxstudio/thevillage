@@ -30,12 +30,14 @@ class VillageNavigationScope extends InheritedWidget {
     super.key,
     required this.selectedIndex,
     required this.onSelect,
+    this.onSelectRoot,
     required this.onOpenMenu,
     required super.child,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelect;
+  final ValueChanged<int>? onSelectRoot;
   final VoidCallback onOpenMenu;
 
   static VillageNavigationScope of(BuildContext context) {
@@ -54,6 +56,7 @@ class VillageNavigationScope extends InheritedWidget {
   bool updateShouldNotify(VillageNavigationScope oldWidget) {
     return selectedIndex != oldWidget.selectedIndex ||
         onSelect != oldWidget.onSelect ||
+        onSelectRoot != oldWidget.onSelectRoot ||
         onOpenMenu != oldWidget.onOpenMenu;
   }
 }
