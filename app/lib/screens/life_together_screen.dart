@@ -26,12 +26,14 @@ enum LifeExperience {
 }
 
 bool isLifeTogetherEvent(ManagedContentItem item) {
+  if (AdminContentService.isVillagePlusCrossPostActive(item)) return true;
   final community = item.text('community').trim().toLowerCase();
   return community == lifeTogetherId || community == 'life together' ||
       community == 'admin_$lifeTogetherId';
 }
 
 LifeExperience lifeExperienceFor(ManagedContentItem item) {
+  if (AdminContentService.isVillagePlusCrossPostActive(item)) return LifeExperience.gatherings;
   final type = item.text('experienceType').trim().toLowerCase();
   for (final experience in LifeExperience.values) {
     if (type == experience.name.toLowerCase() ||
