@@ -300,7 +300,7 @@ void main() {
     expect(tester.getRect(label).center.dx, lessThan(cta.right));
     expect(
       tester.widget<Text>(title).style!.fontSize,
-      closeTo(tester.getSize(banner).width * 34 / 675 / 1.22, .1),
+      closeTo(tester.getSize(banner).width * 28 / 675 / 1.22, .1),
     );
     expect(
       tester.widget<Text>(find.text('What helps you grow?')).style!.fontSize,
