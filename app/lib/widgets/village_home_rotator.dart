@@ -330,7 +330,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
                 style: TextStyle(
                   fontFamily: 'VillagePlusDisplay',
                   color: Colors.white,
-                  fontSize: referencePhone ? 24 : HomeCarouselTypography.titleSize,
+                  fontSize: referencePhone ? 20 : HomeCarouselTypography.titleSize,
                   height: 1.12,
                   fontWeight: HomeCarouselTypography.titleWeight,
                 ),
@@ -491,7 +491,7 @@ class _VillageHomeRotatorState extends State<VillageHomeRotator> {
             softWrap: false,
             style: TextStyle(
               fontFamily: 'VillagePlusDisplay',
-              fontSize: font(34),
+              fontSize: font(28),
               fontWeight: FontWeight.w700,
               height: 1.08,
               color: const Color(0xFFFAF7EA),
