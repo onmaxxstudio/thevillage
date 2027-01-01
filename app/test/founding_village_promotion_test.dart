@@ -225,7 +225,9 @@ void main() {
           matching: find.byType(FilledButton),
         );
         for (final finder in [label, body, find.text('The Village Question')]) {
-          final paragraph = tester.renderObject<RenderParagraph>(finder);
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(of: finder, matching: find.byType(RichText)),
+          );
           expect(paragraph.didExceedMaxLines, isFalse);
           final rect = tester.getRect(finder);
           expect(rect.left, greaterThanOrEqualTo(banner.left));
