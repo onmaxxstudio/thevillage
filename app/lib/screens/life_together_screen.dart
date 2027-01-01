@@ -179,7 +179,9 @@ class _LifeTogetherScreenState extends State<LifeTogetherScreen> {
           child: StreamBuilder<List<ManagedContentItem>>(
             stream: events,
             builder: (context, snapshot) {
-              final all = (snapshot.data ?? const <ManagedContentItem>[])
+              final all = AdminContentService.withVillagePlusGatherings(
+                      snapshot.data ?? const <ManagedContentItem>[],
+                      includeCurrentGathering: widget.events == null)
                   .where(isLifeTogetherEvent).toList();
               final query = _experienceSearch.text;
               final visible = all.where((event) =>
