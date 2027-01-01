@@ -182,7 +182,8 @@ class FoundingVillageBanner extends StatelessWidget {
       Widget compactContent() {
         // Keep the approved carousel height while arranging the offer with
         // the headline above compact supporting copy and a CTA at right.
-        final sideBySide = visibleWidth >= 800 || canvasScale == 1;
+        final sideBySide = visibleWidth >= 800 &&
+            MediaQuery.textScalerOf(context).scale(1) <= 1.3;
         final rightAction = ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: (bounds.maxWidth * .26).clamp(84.0, 170.0).toDouble(),
