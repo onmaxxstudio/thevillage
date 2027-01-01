@@ -81,7 +81,7 @@ void main() {
                   : 'December challenge · Village Plus exclusive'), findsOneWidget);
               await tester.pageBack();
             } else {
-              expect(find.text('Intro to Askthevillage.app'), findsOneWidget);
+              expect(find.text('Ask the Village: App Welcome & Walkthrough'), findsOneWidget);
               await tester.pageBack();
             }
             await tester.pumpAndSettle();
