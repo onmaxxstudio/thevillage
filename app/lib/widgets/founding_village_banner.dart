@@ -234,7 +234,7 @@ class FoundingVillageBanner extends StatelessWidget {
                     Container(
                       width: 1,
                       height: 42 * unit,
-                      color: gold.withValues(alpha: .9),
+                      color: const Color(0xFFE8C575).withValues(alpha: .9),
                     ),
                     const SizedBox(width: 8),
                     rightAction,
