@@ -5,6 +5,7 @@ import '../services/founding_village_promotion.dart';
 import '../services/daily_village_question_service.dart';
 import 'home_typography.dart';
 import 'home_overview_layout.dart';
+import 'village_plus_photo.dart';
 
 /// Keeps the campaign UI current without changing subscription claims.
 class FoundingVillageStatus extends StatefulWidget {
@@ -238,25 +239,32 @@ class FoundingVillageBanner extends StatelessWidget {
               child: IgnorePointer(
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
-                  shaderCallback: (rect) => const LinearGradient(
-                    colors: [Colors.white, Colors.white, Colors.transparent],
-                    stops: [0, .72, 1],
+                  shaderCallback: (rect) => LinearGradient(
+                    colors: const [Colors.white, Colors.white, Colors.transparent],
+                    stops: reserveCarouselDots
+                        ? const [0, .65, 1]
+                        : const [0, .72, 1],
                   ).createShader(rect),
-                  child: ClipRect(
-                    child: Transform.scale(
-                      // Focus this narrow banner crop on the coffee cup and
-                      // upper part of the photo, keeping the notebook out of
-                      // the focal area while preserving the existing banner.
-                      scale: 1.7,
-                      alignment: Alignment.topRight,
-                      child: Image.asset(
-                        'assets/images/village_plus_calm_retreat.webp',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.topRight,
-                        excludeFromSemantics: true,
+                  // Reuse the exact homepage Question photo, including its
+                  // responsive fit and web renderer. The standalone Plus
+                  // page keeps its existing coffee-cup-focused photo crop.
+                  child: reserveCarouselDots
+                      ? VillagePlusPhoto(compact: visibleWidth < 600)
+                      : ClipRect(
+                        child: Transform.scale(
+                          // Focus this narrow banner crop on the coffee cup and
+                          // upper part of the photo, keeping the notebook out of
+                          // the focal area while preserving the existing banner.
+                          scale: 1.7,
+                          alignment: Alignment.topRight,
+                          child: Image.asset(
+                            'assets/images/village_plus_calm_retreat.webp',
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topRight,
+                            excludeFromSemantics: true,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
                 ),
               ),
             ),

@@ -64,6 +64,11 @@ void main() {
     );
     expect(find.textContaining('No credit card'), findsOneWidget);
     expect(find.byType(FilledButton), findsNothing);
+    final standalonePhoto = tester.widget<Image>(find.byType(Image));
+    expect(
+      (standalonePhoto.image as AssetImage).assetName,
+      'assets/images/village_plus_calm_retreat.webp',
+    );
   });
 
   for (final width in [320.0, 390.0, 1100.0]) {
@@ -302,6 +307,12 @@ void main() {
     await tester.pump(const Duration(seconds: 15));
     final plus = find.byKey(const ValueKey('founding-village-banner'));
     expect(tester.getRect(plus), questionRect);
+    final plusPhoto = tester.widget<Image>(
+      find.descendant(of: plus, matching: find.byType(Image)),
+    );
+    expect(plusPhoto.image, photo.image);
+    expect(plusPhoto.fit, photo.fit);
+    expect(plusPhoto.alignment, photo.alignment);
     expect(find.text('Explore Village Plus'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
