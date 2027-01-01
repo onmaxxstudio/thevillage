@@ -239,34 +239,35 @@ class FoundingVillageBanner extends StatelessWidget {
                 child: ClipPath(
                   clipper: _VillageAccessArchClipper(),
                   child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (rect) => LinearGradient(
-                    colors: const [Colors.white, Colors.white, Colors.transparent],
-                    stops: reserveCarouselDots
-                        ? const [0, .65, 1]
-                        : const [0, .72, 1],
-                  ).createShader(rect),
-                  // Reuse the exact homepage Question photo, including its
-                  // responsive fit and web renderer. The standalone Plus
-                  // page keeps its existing coffee-cup-focused photo crop.
-                  child: reserveCarouselDots
-                      ? VillagePlusPhoto(compact: visibleWidth < 600 && canvasScale == 1)
-                      : ClipRect(
-                        child: Transform.scale(
-                          // Focus this narrow banner crop on the coffee cup and
-                          // upper part of the photo, keeping the notebook out of
-                          // the focal area while preserving the existing banner.
-                          scale: 1.7,
-                          alignment: Alignment.topRight,
-                          child: Image.asset(
-                            'assets/images/village_plus_calm_retreat.webp',
-                            fit: BoxFit.cover,
-                            alignment: Alignment.topRight,
-                            excludeFromSemantics: true,
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (rect) => LinearGradient(
+                      colors: const [Colors.white, Colors.white, Colors.transparent],
+                      stops: reserveCarouselDots
+                          ? const [0, .65, 1]
+                          : const [0, .72, 1],
+                    ).createShader(rect),
+                    // Reuse the exact homepage Question photo, including its
+                    // responsive fit and web renderer. The standalone Plus
+                    // page keeps its existing coffee-cup-focused photo crop.
+                    child: reserveCarouselDots
+                        ? VillagePlusPhoto(
+                            compact: visibleWidth < 600 && canvasScale == 1,
+                          )
+                        : ClipRect(
+                            child: Transform.scale(
+                              // Focus this narrow banner crop on the coffee cup and
+                              // upper part of the photo, keeping the notebook out of
+                              // the focal area while preserving the existing banner.
+                              scale: 1.7,
+                              alignment: Alignment.topRight,
+                              child: Image.asset(
+                                'assets/images/village_plus_calm_retreat.webp',
+                                fit: BoxFit.cover,
+                                alignment: Alignment.topRight,
+                                excludeFromSemantics: true,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                ),
                   ),
                 ),
               ),
