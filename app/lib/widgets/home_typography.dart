@@ -93,6 +93,14 @@ class HomeCardTypography {
     );
   }
 
+  factory HomeCardTypography.forEvents(BuildContext context) {
+    final base = HomeCardTypography.forNativeOverview(context);
+    return HomeCardTypography._(
+      base.title.copyWith(fontSize: base.title.fontSize! * 1.18),
+      base.subtitle.copyWith(fontSize: base.subtitle.fontSize! * 1.18),
+    );
+  }
+
   late final TextStyle title;
   late final TextStyle subtitle;
 }
