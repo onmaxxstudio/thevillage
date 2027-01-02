@@ -218,7 +218,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(color: selected == index ? sage : Colors.transparent, borderRadius: BorderRadius.circular(24)),
-          child: Text(label, style: TextStyle(color: selected == index ? Colors.white : ink, fontWeight: selected == index ? FontWeight.w800 : FontWeight.w500, fontSize: 12.5)),
+          child: Text(label, style: TextStyle(color: selected == index ? Colors.white : ink, fontWeight: selected == index ? FontWeight.w800 : FontWeight.w500, fontSize: 16)),
         ),
       );
 
