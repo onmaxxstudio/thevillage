@@ -133,7 +133,7 @@ class FoundingVillageBanner extends StatelessWidget {
           : FilledButton(
               onPressed: onExplore,
               style: FilledButton.styleFrom(
-                backgroundColor: cream,
+                backgroundColor: const Color(0xFFE8C575),
                 foregroundColor: green,
                 minimumSize: const Size(0, 40),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -236,9 +236,7 @@ class FoundingVillageBanner extends StatelessWidget {
               bottom: 0,
               width: photoWidth,
               child: IgnorePointer(
-                child: ClipPath(
-                  clipper: _VillageAccessArchClipper(),
-                  child: ShaderMask(
+                child: ShaderMask(
                     blendMode: BlendMode.dstIn,
                     shaderCallback: (rect) => LinearGradient(
                       colors: const [Colors.white, Colors.white, Colors.transparent],
@@ -269,7 +267,6 @@ class FoundingVillageBanner extends StatelessWidget {
                             ),
                           ),
                   ),
-                ),
               ),
             ),
           if (fitted)
@@ -300,21 +297,3 @@ class FoundingVillageBanner extends StatelessWidget {
   }
 }
 
-
-/// Gives the access offer the same small arched photo treatment as concept 3.
-class _VillageAccessArchClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final archBase = size.height * .46;
-    return Path()
-      ..moveTo(0, size.height)
-      ..lineTo(0, archBase)
-      ..quadraticBezierTo(0, 0, size.width / 2, 0)
-      ..quadraticBezierTo(size.width, 0, size.width, archBase)
-      ..lineTo(size.width, size.height)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant _VillageAccessArchClipper oldClipper) => false;
-}
