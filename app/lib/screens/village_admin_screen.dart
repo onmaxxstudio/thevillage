@@ -9,7 +9,8 @@ import 'admin_moderation_screen.dart';
 import 'village_census_admin_screen.dart';
 
 class VillageAdminScreen extends StatefulWidget {
-  const VillageAdminScreen({super.key});
+  const VillageAdminScreen({super.key, this.initialEvent});
+  final ManagedContentItem? initialEvent;
   @override
   State<VillageAdminScreen> createState() => _VillageAdminScreenState();
 }
@@ -34,6 +35,20 @@ class _VillageAdminScreenState extends State<VillageAdminScreen> {
 
   final service = AdminContentService();
   int tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final event = widget.initialEvent;
+    if (event != null) {
+      tab = 2;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await _openEditor(id: event.id, existing: event.data);
+        if (mounted) Navigator.maybePop(context);
+      });
+    }
+  }
 
   String get type => ['communities','resources','events','questions'][tab];
   String get storageType => tab == 3 ? 'resources' : type;

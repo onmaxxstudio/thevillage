@@ -11,6 +11,7 @@ import '../services/village_community_catalog.dart';
 import 'ask_village_screen.dart';
 import 'community_detail_screen.dart';
 import 'life_together_screen.dart';
+import 'community_hub_events_feed.dart';
 import 'find_help_screen.dart';
 
 enum _CommunityTab { mine, browse, create }
@@ -36,6 +37,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   late final PageController featurePager;
 
   int selected = 0;
+  int _eventsRefreshToken = 0;
   final Set<int> _visitedTopTabs = {0};
   _CommunityTab communityTab = _CommunityTab.browse;
   int featuredIndex = 1;
@@ -183,7 +185,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
               _communities(),
               _visitedTopTabs.contains(1) ? const FindHelpScreen() : const SizedBox.shrink(),
               _visitedTopTabs.contains(2)
-                  ? _managedList('events', 'Happening in the Village', Icons.calendar_month_outlined)
+                  ? CommunityHubEventsFeed(events: eventsStream, refreshToken: _eventsRefreshToken)
                   : const SizedBox.shrink(),
               _visitedTopTabs.contains(3) ? _shopView() : const SizedBox.shrink(),
             ])),
@@ -207,6 +209,7 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
   void _selectTopTab(int index) => setState(() {
     selected = index;
     _visitedTopTabs.add(index);
+    if (index == 2) _eventsRefreshToken++;
   });
 
   Widget _topTab(String label, int index) => InkWell(
@@ -1463,18 +1466,6 @@ class _CommunityHubLiveScreenState extends State<CommunityHubLiveScreen> {
           ),
         ),
       );
-
-  Widget _managedList(String type, String title, IconData icon) {
-    if (!admin.cloudReady) return Center(child: Text(title));
-    return StreamBuilder<List<ManagedContentItem>>(
-      stream: eventsStream,
-      builder: (context, snapshot) {
-        final items = AdminContentService.communityHubEventItems(
-            snapshot.data ?? const <ManagedContentItem>[]);
-        return ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 32), children: [Text(title, style: GoogleFonts.playfairDisplay(fontSize: 27, fontWeight: FontWeight.w700, color: ink)), const SizedBox(height: 14), if (items.isEmpty) Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)), child: const Text('More Village content is coming soon.')), for (final item in items) Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: sage), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.text('title', item.text('name', 'Village')), style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: ink)), if (item.text('dateTimeLabel').isNotEmpty) ...[const SizedBox(height: 4), Text(item.text('dateTimeLabel'), style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: sage))], const SizedBox(height: 4), Text(item.text('description', item.text('body', '')), maxLines: 5, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontSize: 12.5, height: 1.4))]))]))]);
-      },
-    );
-  }
 
   Widget _fallback() => Container(color: sage, child: const Center(child: Icon(Icons.groups_2_outlined, color: Colors.white, size: 34)));
 }
