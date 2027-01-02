@@ -259,7 +259,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
   }
 
   Widget _card(ExperienceRow row, {bool management = false, bool moderation = false}) {
-    final type = HomeCardTypography.forNativeOverview(context);
+    final type = HomeCardTypography.forEvents(context);
     final mine = row['mine'] == true, joined = row['joined'] == true;
     final published = row['status'] == 'published';
     final started = _int(row, 'startsAt') <= DateTime.now().millisecondsSinceEpoch;
@@ -273,8 +273,8 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
     final host = row['official'] == true ? 'Official Village event' : 'Hosted by ${_str(row, 'host')}';
     final location = _str(row, 'location');
     return Container(
-      margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFFFFFCF6), borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
+      margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(categories[_str(row, 'category')] ?? 'Experience', style: type.subtitle.copyWith(color: _green, fontWeight: FontWeight.w700))),
