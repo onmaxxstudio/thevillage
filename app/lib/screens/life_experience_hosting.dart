@@ -1,4 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +37,16 @@ abstract interface class LifeExperienceGateway {
 class FirebaseLifeExperienceGateway implements LifeExperienceGateway {
   @override
   Future<ExperienceRow> call(String action, [ExperienceRow fields = const {}]) async {
+    // A write-only, field-validated rule handles edits until the updated callable can be deployed.
+    if (action == 'edit') {
+      await FirebaseFirestore.instance.collection('life_experiences').doc(fields['id'] as String).update({
+        for (final key in ['title', 'description', 'category', 'format', 'location', 'duration', 'capacity']) key: fields[key],
+        'startsAt': Timestamp.fromMillisecondsSinceEpoch(fields['startsAt'] as int),
+        'status': fields['editStatus'], 'reviewNote': '', 'updatedAt': FieldValue.serverTimestamp(),
+        if (fields['startsAt'] != fields['originalStartsAt']) 'reminderSentAt': null,
+      });
+      return call('home');
+    }
     final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
         .httpsCallable('lifeExperience', options: HttpsCallableOptions(timeout: const Duration(seconds: 20)))
         .call(<String, dynamic>{'action': action, ...fields});
@@ -44,6 +55,9 @@ class FirebaseLifeExperienceGateway implements LifeExperienceGateway {
 }
 
 String _error(Object error) {
+  if (error is FirebaseException && error.plugin == 'cloud_firestore' && error.code == 'permission-denied') {
+    return 'Your edit could not be saved. Check your verified email, experience status, time and participant limit.';
+  }
   if (error is FirebaseFunctionsException &&
       !['unavailable', 'not-found', 'internal', 'deadline-exceeded'].contains(error.code)) {
     return error.message ?? 'Could not complete this action.';
@@ -107,13 +121,22 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
 
   Future<void> _host([ExperienceRow? existing]) async {
     if (_home == null || _busy) return;
+    final existingId = existing?['id'];
+    if (existing != null && _admin && _str(existing, 'location').isEmpty) {
+      for (final row in _rows(_home?['review'])) {
+        if (row['id'] == existingId) { existing = row; break; }
+      }
+    }
+    final editingRow = existing;
     final values = await Navigator.of(context).push<ExperienceRow>(MaterialPageRoute(
-      builder: (_) => _HostForm(existing: existing, category: widget.selectedCategory, admin: _admin),
+      builder: (_) => _HostForm(existing: editingRow, category: widget.selectedCategory, admin: _admin),
     ));
     if (!mounted || values == null) return;
     await _run(() => _api.call(existing == null ? 'create' : 'edit', {
-      ...values, if (existing != null) 'id': existing['id'],
-    }), _admin ? 'Experience saved.' : 'Submitted for administrator approval.');
+      ...values, if (existingId != null) 'id': existingId,
+      if (editingRow != null) 'originalStartsAt': _int(editingRow, 'startsAt'),
+      if (editingRow != null) 'editStatus': _admin ? editingRow['status'] : 'pending',
+    }), _admin ? 'Experience saved.' : existing == null ? 'Submitted for administrator approval.' : 'Changes submitted for administrator approval. Existing RSVPs are retained.');
   }
 
   Future<bool> _confirm(String title, String message) async =>
@@ -269,8 +292,9 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
             OutlinedButton(onPressed: _busy || started ? null : () => _invite(row), child: const Text('Invite')),
             OutlinedButton(onPressed: () => _calendar(row), child: const Text('Add to calendar')),
           ],
-          if (management && ['pending','published'].contains(row['status']) && !started) ...[
-            OutlinedButton(onPressed: _busy || _int(row, 'count') > 0 ? null : () => _host(row), child: const Text('Edit')),
+          if ((mine || _admin) && ['pending','published'].contains(row['status']) && !started)
+            OutlinedButton.icon(key: ValueKey('edit-experience-${row['id']}'), onPressed: _busy ? null : () => _host(row), icon: const Icon(Icons.edit_outlined, size: 17), label: const Text('Edit experience')),
+          if (management && mine && ['pending','published'].contains(row['status']) && !started) ...[
             TextButton(onPressed: _busy ? null : () async {
               if (await _confirm('Cancel this experience?', 'It will be removed from upcoming experiences.')) {
                 if (mounted) await _change(row, 'cancel', success: 'Experience cancelled.');
@@ -543,6 +567,8 @@ class _HostFormState extends State<_HostForm> {
   bool agree = false;
   String? warning;
   late final Future<Set<String>> _communities = CommunityHubService().joinedCommunities(requireServer: true);
+  bool get _audienceLocked => widget.existing != null;
+  int get _minimumCapacity => (_int(widget.existing ?? {}, 'count')).clamp(2, 50).toInt();
   @override
   void dispose() {
     _title.dispose(); _description.dispose(); _location.dispose(); _capacity.dispose(); _duration.dispose();
@@ -586,7 +612,11 @@ class _HostFormState extends State<_HostForm> {
         title: Text(widget.existing == null ? 'Host an experience' : 'Edit experience', style: HomeOverviewTypography.header(context, native: true))),
       body: SafeArea(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 700), child:
         Form(key: _form, child: ListView(padding: const EdgeInsets.all(18), children: [
-          Text(widget.admin ? 'Create an official Village experience.' : 'Share a free experience with your village. A moderator will review it before publishing.', style: style.subtitle),
+          Text(widget.existing != null
+              ? (widget.admin ? 'Update this experience. Existing RSVPs will be retained.' : 'Edit your experience. Changes will be reviewed before publishing again; existing RSVPs will be retained.')
+              : widget.admin ? 'Create an official Village experience.' : 'Share a free experience with your village. A moderator will review it before publishing.', style: style.subtitle),
+          if (widget.existing != null && _int(widget.existing!, 'count') > 0)
+            const Padding(padding: EdgeInsets.only(top: 10), child: Text('Please inform confirmed participants directly if the time or location changes. RSVPs will be retained.')),
           const SizedBox(height: 16),
           TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'Experience name'), maxLength: 80, validator: _required),
           DropdownButtonFormField<String>(initialValue: category, isExpanded: true, decoration: const InputDecoration(labelText: 'Category'),
@@ -600,8 +630,11 @@ class _HostFormState extends State<_HostForm> {
             DropdownMenuItem(value: 'village', child: Text('Entire Village')),
             DropdownMenuItem(value: 'community', child: Text('A community I belong to', overflow: TextOverflow.ellipsis)),
             DropdownMenuItem(value: 'circle', child: Text('My Circle')),
-          ], onChanged: (v) => setState(() => scope = v!)),
-          if (scope == 'community') FutureBuilder<Set<String>>(future: _communities, builder: (context, snapshot) {
+          ], onChanged: _audienceLocked ? null : (v) => setState(() => scope = v!)),
+          if (_audienceLocked) const Text('The audience is locked for this edit to protect existing access.'),
+          if (scope == 'community' && _audienceLocked)
+            Text('Community: ${community ?? ''}'),
+          if (scope == 'community' && !_audienceLocked) FutureBuilder<Set<String>>(future: _communities, builder: (context, snapshot) {
             if (snapshot.hasError) return const Text('Could not load your communities. Choose another audience or try again.');
             if (!snapshot.hasData) return const LinearProgressIndicator();
             final ids = snapshot.data!.toList()..sort();
@@ -634,14 +667,14 @@ class _HostFormState extends State<_HostForm> {
           TextFormField(controller: _duration, keyboardType: TextInputType.number,
             decoration: const InputDecoration(labelText: 'Duration (minutes)'), validator: (v) => _range(v, 15, 360)),
           TextFormField(controller: _capacity, keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Participant limit (excluding host)'), validator: (v) => _range(v, 2, 50)),
+            decoration: const InputDecoration(labelText: 'Participant limit (excluding host)'), validator: (v) => _range(v, _minimumCapacity, 50)),
           const SizedBox(height: 14),
           CheckboxListTile(contentPadding: EdgeInsets.zero, value: agree, onChanged: (v) => setState(() => agree = v ?? false),
             title: const Text('This is free and follows the safety guidelines.'),
             subtitle: const Text('No selling or solicitation. Meet in public places; never share a private home address. Respect privacy and copyright.')),
           if (warning != null) Text(warning!, style: const TextStyle(color: Colors.red)),
           FilledButton(onPressed: _submit, style: FilledButton.styleFrom(backgroundColor: _green),
-            child: Text(widget.admin ? 'Publish experience' : 'Submit for approval')),
+            child: Text(widget.existing != null ? (widget.admin ? 'Save changes' : 'Submit changes for approval') : widget.admin ? 'Publish experience' : 'Submit for approval')),
           const SizedBox(height: 24),
         ])),
       ))),

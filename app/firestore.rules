@@ -11,9 +11,68 @@ service cloud.firestore {
       return request.auth != null && accountUnlocked(request.auth.uid);
     }
 
-    // Life Together hosting is callable-only; private RSVP identities and
-    // meeting locations must never be exposed via direct client reads.
-    match /life_experiences/{document=**} {
+    // Life Together: event details may be edited through this write-only
+    // rule while the callable remains responsible for all reads, creation,
+    // RSVPs, invitations, cancellation, moderation and reminders.
+    // Schema: hostUid, hostName, official, createdAt, scope, communityId
+    // and attendees are immutable here. No direct read access, even for hosts.
+    function validExperienceText(value, maxSize) {
+      return value is string && value.size() >= 1 && value.size() <= maxSize &&
+        value.matches('(?s).*[^[:space:]].*');
+    }
+
+    function safeExperienceCopy(value) {
+      return !value.matches('(?is).*(https?:|www[.]|@|([0-9][[:space:]().+-]*){9,}).*');
+    }
+
+    function validLifeExperienceEdit() {
+      let previous = resource.data;
+      let next = request.resource.data;
+      return next.diff(previous).affectedKeys().hasOnly([
+        'title', 'description', 'category', 'format', 'location', 'startsAt',
+        'duration', 'capacity', 'status', 'reviewNote', 'updatedAt', 'reminderSentAt'
+      ]) &&
+      next.keys().hasAll([
+        'hostUid', 'hostName', 'official', 'createdAt', 'scope', 'communityId',
+        'attendees', 'title', 'description', 'category', 'format', 'location',
+        'startsAt', 'duration', 'capacity', 'status', 'reviewNote', 'updatedAt'
+      ]) &&
+      next.hostUid == previous.hostUid && next.attendees == previous.attendees &&
+      next.scope == previous.scope && next.communityId == previous.communityId &&
+      previous.status in ['published', 'pending'] &&
+      previous.startsAt is timestamp && previous.startsAt > request.time &&
+      next.startsAt is timestamp &&
+      next.startsAt > request.time + duration.value(1, 'm') &&
+      next.startsAt <= request.time + duration.value(180, 'd') &&
+      next.updatedAt == request.time && next.reviewNote == '' &&
+      (isAdmin() ? next.status == previous.status : next.status == 'pending') &&
+      (next.scope != 'community' ||
+        exists(/databases/$(database)/documents/community_members/$(next.communityId)/members/$(previous.hostUid))) &&
+      validExperienceText(next.title, 80) &&
+      validExperienceText(next.description, 1000) &&
+      safeExperienceCopy(next.title + ' ' + next.description) &&
+      next.category in ['bookClub', 'watchParties', 'meetups', 'activities', 'gatherings'] &&
+      next.format in ['virtual', 'inPerson'] &&
+      validExperienceText(next.location, 300) &&
+      ((next.format == 'virtual' &&
+        next.location.matches('^https://[A-Za-z0-9.-]+(:[0-9]+)?([/?#][^[:space:]]*)?$')) ||
+        (next.format == 'inPerson' && !next.location.matches('(?is).*(https?:|www[.]).*'))) &&
+      next.duration is int && next.duration >= 15 && next.duration <= 360 &&
+      next.capacity is int && next.capacity >= 2 && next.capacity <= 50 &&
+      next.capacity >= previous.attendees.size() &&
+      (next.startsAt == previous.startsAt ?
+        next.get('reminderSentAt', null) == previous.get('reminderSentAt', null) :
+        next.get('reminderSentAt', null) == null);
+    }
+
+    match /life_experiences/{eventId} {
+      allow read, create, delete: if false;
+      allow update: if signedIn() && request.auth.token.get('email_verified', false) == true &&
+        accountUnlocked(resource.data.hostUid) &&
+        (request.auth.uid == resource.data.hostUid || isAdmin()) &&
+        validLifeExperienceEdit();
+    }
+    match /life_experiences/{eventId}/{document=**} {
       allow read, write: if false;
     }
     match /life_experience_host_limits/{document=**} {
