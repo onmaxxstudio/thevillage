@@ -49,7 +49,6 @@ class _CommunityHubEventsFeedState extends State<CommunityHubEventsFeed> {
       return FutureBuilder<bool>(
         future: _adminAccess,
         builder: (context, adminSnapshot) {
-          final canEditOfficial = isAdmin || adminSnapshot.data == true;
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
             children: [
@@ -66,7 +65,7 @@ class _CommunityHubEventsFeedState extends State<CommunityHubEventsFeed> {
                     if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
                       const LinearProgressIndicator(),
                     for (final item in items)
-                      _officialCard(context, item, canEditOfficial ? (byId[item.id] ?? item) : null),
+                      _officialCard(context, item, (isAdmin || adminSnapshot.data == true) ? (byId[item.id] ?? item) : null),
                   ],
                 ),
               ),
