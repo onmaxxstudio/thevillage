@@ -78,7 +78,7 @@ class _CommunityHubEventsFeedState extends State<CommunityHubEventsFeed> {
   );
 
   Widget _officialCard(BuildContext context, ManagedContentItem item, ManagedContentItem? editable) {
-    final typography = HomeCardTypography.forNativeOverview(context);
+    final typography = HomeCardTypography.forEvents(context);
     final uri = Uri.tryParse(item.text('joinUrl').trim());
     final validLink = uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
     return Container(
@@ -86,39 +86,39 @@ class _CommunityHubEventsFeedState extends State<CommunityHubEventsFeed> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.calendar_month_outlined, color: _sage),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item.text('title', item.text('name', 'Village')), style: typography.title.copyWith(color: _ink, fontWeight: FontWeight.w800)),
-          if (item.text('dateTimeLabel').isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(item.text('dateTimeLabel'), style: typography.subtitle.copyWith(color: _sage, fontWeight: FontWeight.w600)),
-          ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Village event', style: typography.subtitle.copyWith(color: _sage, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        Text(item.text('title', item.text('name', 'Village')), style: typography.title.copyWith(color: _ink, fontWeight: FontWeight.w800)),
+        if (item.text('dateTimeLabel').isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text(item.text('description', item.text('body', '')), style: typography.subtitle.copyWith(height: 1.4)),
-          if (validLink || editable != null)
-            Wrap(spacing: 8, runSpacing: 4, children: [
-              if (validLink) OutlinedButton.icon(
-                icon: const Icon(Icons.open_in_new, size: 17),
-                label: const Text('Open event link'),
-                onPressed: () async {
-                  try {
-                    if (await launchUrl(uri!, mode: LaunchMode.externalApplication)) return;
-                  } on Object { /* show a friendly failure */ }
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Could not open the event link. Try again later.')));
-                },
-              ),
-              if (editable != null) OutlinedButton.icon(
-                key: ValueKey('edit-official-event-${item.id}'),
-                icon: const Icon(Icons.edit_outlined, size: 17), label: const Text('Edit event'),
-                onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute<void>(
-                  builder: (_) => VillageAdminScreen(initialEvent: editable),
-                )),
-              ),
-            ]),
-        ])),
+          Text(item.text('dateTimeLabel'), style: typography.subtitle.copyWith(color: _sage, fontWeight: FontWeight.w600)),
+        ],
+        const SizedBox(height: 5),
+        Text(item.text('description', item.text('body', '')), style: typography.subtitle.copyWith(height: 1.4)),
+        if (validLink || editable != null) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            if (validLink) OutlinedButton.icon(
+              icon: const Icon(Icons.open_in_new, size: 17),
+              label: const Text('Open event link'),
+              onPressed: () async {
+                try {
+                  if (await launchUrl(uri!, mode: LaunchMode.externalApplication)) return;
+                } on Object { /* show a friendly failure */ }
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Could not open the event link. Try again later.')));
+              },
+            ),
+            if (editable != null) OutlinedButton.icon(
+              key: ValueKey('edit-official-event-${item.id}'),
+              icon: const Icon(Icons.edit_outlined, size: 17), label: const Text('Edit event'),
+              onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute<void>(
+                builder: (_) => VillageAdminScreen(initialEvent: editable),
+              )),
+            ),
+          ]),
+        ],
       ]),
     );
   }
