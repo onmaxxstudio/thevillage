@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/admin_content_service.dart';
+import '../widgets/home_typography.dart';
 import 'life_experience_hosting.dart';
 import 'village_admin_screen.dart';
 
@@ -77,6 +78,7 @@ class _CommunityHubEventsFeedState extends State<CommunityHubEventsFeed> {
   );
 
   Widget _officialCard(BuildContext context, ManagedContentItem item, ManagedContentItem? editable) {
+    final typography = HomeCardTypography.forNativeOverview(context);
     final uri = Uri.tryParse(item.text('joinUrl').trim());
     final validLink = uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
     return Container(
@@ -88,13 +90,13 @@ class _CommunityHubEventsFeedState extends State<CommunityHubEventsFeed> {
         const Icon(Icons.calendar_month_outlined, color: _sage),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item.text('title', item.text('name', 'Village')), style: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w800, color: _ink)),
+          Text(item.text('title', item.text('name', 'Village')), style: typography.title.copyWith(color: _ink, fontWeight: FontWeight.w800)),
           if (item.text('dateTimeLabel').isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(item.text('dateTimeLabel'), style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, fontWeight: FontWeight.w600, color: _sage)),
+            Text(item.text('dateTimeLabel'), style: typography.subtitle.copyWith(color: _sage, fontWeight: FontWeight.w600)),
           ],
           const SizedBox(height: 4),
-          Text(item.text('description', item.text('body', '')), style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, height: 1.4)),
+          Text(item.text('description', item.text('body', '')), style: typography.subtitle.copyWith(height: 1.4)),
           if (validLink || editable != null)
             Wrap(spacing: 8, runSpacing: 4, children: [
               if (validLink) OutlinedButton.icon(
