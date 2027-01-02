@@ -19,7 +19,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Ask the Village is a private, supportive community for real questions and real answers.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -35,6 +35,10 @@
   <link rel="manifest" href="manifest.json">
   <!-- Start the versioned app bundle download while the Flutter loader starts.
        The release workflow gives both URLs the same build identifier. -->
+  <!-- Establish connections earlier for the Firebase SDK and app renderer.
+       Do not preconnect to optional analytics endpoints before consent. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="script" href="flutter_bootstrap.js">
   <link rel="preload" as="script" href="main.dart.js">
 </head>
