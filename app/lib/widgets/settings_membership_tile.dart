@@ -101,6 +101,8 @@ class _SettingsMembershipTileState extends State<SettingsMembershipTile>
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
       if (isMissingBillingAccount(e.message)) {
+        // The request has completed; do not animate a spinner behind the dialog.
+        setState(() => _billingLoading = false);
         await showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
