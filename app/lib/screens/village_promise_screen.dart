@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../navigation/deferred_village_app_shell.dart';
+import '../navigation/village_app_shell.dart';
 import '../services/auth_service.dart';
 
 class VillagePromiseScreen extends StatefulWidget {
@@ -31,7 +31,7 @@ class _VillagePromiseScreenState extends State<VillagePromiseScreen> {
       await auth.acceptVillagePromise();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const DeferredVillageAppShell()),
+        MaterialPageRoute<void>(builder: (_) => const VillageAppShell()),
         (route) => false,
       );
     } catch (error) {
