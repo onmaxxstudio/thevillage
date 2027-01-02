@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'village_app_shell.dart' deferred as member;
 
+/// The production route and the isolated browser fixture use the same loader.
+Future<Widget> loadVillageAppShell() async {
+  await member.loadLibrary().timeout(const Duration(seconds: 45));
+  return member.VillageAppShell();
+}
+
 /// Keep the member-only navigation and screens out of the initial web bundle.
 /// All callers still perform the existing authentication/promise checks first.
 class DeferredVillageAppShell extends StatefulWidget {
@@ -20,8 +26,7 @@ class _DeferredVillageAppShellState extends State<DeferredVillageAppShell> {
   Future<Widget> _load() async {
     final override = widget.load;
     if (override != null) return override();
-    await member.loadLibrary().timeout(const Duration(seconds: 45));
-    return member.VillageAppShell();
+    return loadVillageAppShell();
   }
 
   @override
