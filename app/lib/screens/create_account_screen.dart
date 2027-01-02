@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../navigation/deferred_village_app_shell.dart';
+import '../navigation/village_app_shell.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_attempt_state.dart';
 import 'email_sign_up_screen.dart';
@@ -256,7 +256,7 @@ class _AccountCardState extends State<_AccountCard>
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => acceptedPromise
-              ? const DeferredVillageAppShell()
+              ? const VillageAppShell()
               : const VillagePromiseScreen(),
         ),
       );

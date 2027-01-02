@@ -16,7 +16,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'production' }}
+  group: pages
   cancel-in-progress: true
 
 jobs:
@@ -40,7 +40,7 @@ jobs:
 
       - name: Test sign-in recovery and remembered onboarding
         working-directory: app
-        run: flutter test test/auth_attempt_state_test.dart test/village_promise_acceptance_test.dart test/deferred_village_app_shell_test.dart
+        run: flutter test test/auth_attempt_state_test.dart test/village_promise_acceptance_test.dart
 
       - name: Test tab scroll reset without losing page state
         working-directory: app
@@ -142,8 +142,6 @@ jobs:
           if [ "$VILLAGE_ANALYTICS_COLLECTION" = true ]; then analytics_enabled=true; fi
           flutter build web --release --base-href / --pwa-strategy=none --dart-define=VILLAGE_ANALYTICS_COLLECTION=$analytics_enabled
           release_id="${GITHUB_SHA:0:12}"
-          python3 -m unittest discover -s ../scripts -p test_version_flutter_parts.py
-          python3 ../scripts/version_flutter_parts.py build/web "$release_id"
           sed -i "s|flutter_bootstrap.js';|flutter_bootstrap.js?v=${release_id}';|;s|href=\"flutter_bootstrap.js\"|href=\"flutter_bootstrap.js?v=${release_id}\"|;s|href=\"main.dart.js\"|href=\"main.dart.js?v=${release_id}\"|" build/web/index.html
           sed -i "s|main.dart.js|main.dart.js?v=${release_id}|g" build/web/flutter_bootstrap.js
 
@@ -178,22 +176,6 @@ jobs:
             --mount "type=bind,source=$PWD/test/reply_editor_webkit_test.cjs,target=/reply_editor_webkit_test.cjs,readonly" \
             -e NODE_PATH=/reply-node-modules \
             "$image" node /reply_editor_webkit_test.cjs
-
-      - name: Verify release startup and deferred scripts in Chromium and WebKit
-        working-directory: app
-        timeout-minutes: 5
-        run: |
-          browser_dir="$RUNNER_TEMP/reply-browser"
-          image="mcr.microsoft.com/playwright:v1.58.2-noble"
-          python3 -m http.server 8769 --bind 127.0.0.1 --directory build/web &
-          server_pid=$!
-          trap 'kill "$server_pid"' EXIT
-          curl --fail --silent --retry 10 --retry-connrefused --output /dev/null http://127.0.0.1:8769/
-          docker run --rm --network host --ipc=host \
-            --mount "type=bind,source=$browser_dir/node_modules,target=/reply-node-modules,readonly" \
-            --mount "type=bind,source=$PWD/test/deferred_member_release_test.cjs,target=/deferred_member_release_test.cjs,readonly" \
-            -e NODE_PATH=/reply-node-modules \
-            "$image" node /deferred_member_release_test.cjs
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
