@@ -42,6 +42,10 @@ jobs:
         working-directory: app
         run: flutter test test/auth_attempt_state_test.dart test/village_promise_acceptance_test.dart
 
+      - name: Test tab scroll reset without losing page state
+        working-directory: app
+        run: flutter test test/village_tab_scroll_test.dart
+
       - name: Test saved journal formatting
         working-directory: app
         run: flutter test test/write_freely_formatting_test.dart

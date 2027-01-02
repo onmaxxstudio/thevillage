@@ -29,6 +29,7 @@ import '../services/private_journal_service.dart';
 import '../services/personalization_service.dart';
 import '../screens/village_feed_screen.dart';
 import 'village_navigation_scope.dart';
+import 'village_tab_scroll.dart';
 import 'navigation_reload_stub.dart'
     if (dart.library.js_interop) 'navigation_reload_web.dart' as reload;
 import '../widgets/village_responsive_layout.dart';
@@ -187,12 +188,8 @@ class _VillageAppShellState extends State<VillageAppShell> {
     const PlanMyWeekScreen(),
   ];
 
-  void selectTab(int index) {
-    if (index < 0 || index >= rootPages.length || !mounted) return;
-    if (index == selectedIndex) {
-      navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
-      return;
-    }
+  void _activateTab(int index) {
+    if (index == selectedIndex) return;
     setState(() {
       selectedIndex = index;
       _visitedTabs.add(index);
@@ -200,13 +197,26 @@ class _VillageAppShellState extends State<VillageAppShell> {
     _saveNavigation();
   }
 
+  void _resetSelectedTabScroll(int index) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || selectedIndex != index) return;
+      resetVillageRouteScroll(_routeObservers[index].topRoute);
+    });
+    // Reselecting a mounted tab does not necessarily schedule a build.
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void selectTab(int index) {
+    if (index < 0 || index >= rootPages.length || !mounted) return;
+    _activateTab(index);
+    _resetSelectedTabScroll(index);
+  }
+
   void selectRootTab(int index) {
     if (index < 0 || index >= rootPages.length || !mounted) return;
-    final switchingTabs = selectedIndex != index;
-    selectTab(index);
-    if (switchingTabs) {
-      navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
-    }
+    _activateTab(index);
+    navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
+    _resetSelectedTabScroll(index);
   }
 
   MaterialPageRoute<void> _rootRoute(int index) => MaterialPageRoute<void>(
@@ -270,7 +280,7 @@ class _VillageAppShellState extends State<VillageAppShell> {
       return false;
     }
     if (selectedIndex != 0) {
-      selectTab(0);
+      _activateTab(0);
       return false;
     }
     return true;
@@ -481,6 +491,12 @@ class _VillageTabRouteObserver extends NavigatorObserver {
   final ValueChanged<int> onDepthChanged;
   final ValueChanged<Route<dynamic>?> onRouteChanged;
   int _depth = 0;
+  Route<dynamic>? topRoute;
+
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    this.topRoute = topRoute;
+  }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
