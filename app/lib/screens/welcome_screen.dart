@@ -49,7 +49,8 @@ class WelcomeScreen extends StatelessWidget {
                           Text(
                             'Real People. Real Support. Real Answers.',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
+                            style: const TextStyle(
+                              fontFamily: 'VillageLandingSans',
                               color: _ink,
                               fontSize: 15.5,
                               fontWeight: FontWeight.w500,
@@ -61,7 +62,8 @@ class WelcomeScreen extends StatelessWidget {
                           Text(
                             'A place to ask. A place to belong.',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
+                            style: const TextStyle(
+                              fontFamily: 'VillageLandingSans',
                               color: _muted,
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
@@ -303,7 +305,8 @@ class _Feature extends StatelessWidget {
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: const TextStyle(
+              fontFamily: 'VillageLandingSans',
               color: WelcomeScreen._ink,
               fontSize: 12.5,
               height: 1.25,
@@ -337,7 +340,11 @@ class _PrimaryButton extends StatelessWidget {
         ),
         child: Text(
           'Join the Village',
-          style: GoogleFonts.inter(fontSize: 19, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontFamily: 'VillageLandingSans',
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -365,7 +372,11 @@ class _SignInButton extends StatelessWidget {
         ),
         child: Text(
           'I already have an account',
-          style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontFamily: 'VillageLandingSans',
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -390,7 +401,8 @@ class _PrivacyMessage extends StatelessWidget {
           child: Text(
             "Your privacy matters. You're in a safe place.",
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: const TextStyle(
+              fontFamily: 'VillageLandingSans',
               color: WelcomeScreen._muted,
               fontSize: 12.5,
             ),

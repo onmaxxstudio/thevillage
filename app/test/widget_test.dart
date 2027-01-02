@@ -11,6 +11,12 @@ void main() {
 
     expect(find.text('Ask the Village'), findsAtLeastNWidgets(1));
     expect(find.text('Join the Village'), findsOneWidget);
+    final joinLabel = tester.widget<Text>(find.text('Join the Village'));
+    expect(joinLabel.style?.fontFamily, 'VillageLandingSans');
+    expect(joinLabel.style?.fontWeight, FontWeight.w600);
+    final welcomeContext = tester.element(find.text('Join the Village'));
+    expect(Theme.of(welcomeContext).textTheme.bodyMedium?.fontFamily,
+        'VillageLandingSans');
 
     await tester.ensureVisible(find.text('Join the Village'));
     await tester.tap(find.text('Join the Village'));

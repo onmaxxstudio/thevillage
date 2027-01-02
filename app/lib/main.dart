@@ -34,9 +34,29 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (Firebase.apps.isEmpty) return _buildApp(false);
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      initialData: FirebaseAuth.instance.currentUser,
+      builder: (context, snapshot) => _buildApp(snapshot.data != null),
+    );
+  }
+
+  Widget _buildApp(bool signedIn) {
     const villageSage = Color(0xFF6D7C5A);
     const warmCream = Color(0xFFF7EFE1);
     const deepSlate = Color(0xFF2F3A2E);
+
+    final sharedPlan = Uri.base.queryParameters['sharedPlan'];
+    final baseTextTheme = ThemeData.light().textTheme.apply(
+      bodyColor: deepSlate,
+      displayColor: deepSlate,
+    );
+    // The public welcome screen is static and does not need the full
+    // runtime font downloads. Keep full Inter on member/shared-plan routes.
+    final textTheme = signedIn || (sharedPlan?.isNotEmpty ?? false)
+        ? GoogleFonts.interTextTheme(baseTextTheme)
+        : baseTextTheme.apply(fontFamily: 'VillageLandingSans');
 
     return MaterialApp(
       title: 'Ask the Village',
@@ -51,12 +71,7 @@ class MyApp extends StatelessWidget {
           surface: warmCream,
         ),
         scaffoldBackgroundColor: warmCream,
-        textTheme: GoogleFonts.interTextTheme(
-          ThemeData.light().textTheme.apply(
-                bodyColor: deepSlate,
-                displayColor: deepSlate,
-              ),
-        ),
+        textTheme: textTheme,
         appBarTheme: const AppBarTheme(
           backgroundColor: warmCream,
           elevation: 0,
@@ -110,7 +125,10 @@ class _SignedInDestinationState extends State<_SignedInDestination> {
   late Future<bool> acceptedPromise = widget.auth.hasAcceptedVillagePromise();
 
   void _retry() {
-    setState(() => acceptedPromise = widget.auth.hasAcceptedVillagePromise());
+    final pending = widget.auth.hasAcceptedVillagePromise();
+    setState(() {
+      acceptedPromise = pending;
+    });
   }
 
   @override
