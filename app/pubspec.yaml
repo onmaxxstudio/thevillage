@@ -55,6 +55,7 @@ flutter:
         - asset: assets/fonts/PlayfairDisplay.ttf
           weight: 700
   assets:
+    - assets/fonts/VillageLandingSans-OFL.txt
     - assets/avatar/
     - assets/images/
     - design/02-create-account-and-sign-in.png
