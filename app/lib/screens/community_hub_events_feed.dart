@@ -49,7 +49,7 @@ class _CommunityHubEventsFeedState extends State<CommunityHubEventsFeed> {
       return FutureBuilder<bool>(
         future: _adminAccess,
         builder: (context, adminSnapshot) {
-          final canEditOfficial = adminSnapshot.data == true;
+          final canEditOfficial = isAdmin || adminSnapshot.data == true;
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
             children: [
@@ -59,7 +59,7 @@ class _CommunityHubEventsFeedState extends State<CommunityHubEventsFeed> {
                 refreshToken: widget.refreshToken,
                 hasOfficial: items.isNotEmpty,
                 officialReady: snapshot.connectionState != ConnectionState.waiting && !snapshot.hasError,
-                officialBuilder: (_) => Column(
+                officialBuilder: (isAdmin) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (snapshot.hasError) const Text('Official events could not be loaded.'),
