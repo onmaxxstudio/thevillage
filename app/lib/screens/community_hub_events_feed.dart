@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -7,7 +9,7 @@ import 'village_admin_screen.dart';
 
 /// Both event surfaces read the same hosted records through the callable.
 /// The existing official events stream is included once, not copied.
-class CommunityHubEventsFeed extends StatelessWidget {
+class CommunityHubEventsFeed extends StatefulWidget {
   const CommunityHubEventsFeed({
     super.key, required this.events, this.gateway, this.refreshToken = 0,
   });
@@ -15,37 +17,62 @@ class CommunityHubEventsFeed extends StatelessWidget {
   final LifeExperienceGateway? gateway;
   final int refreshToken;
 
+  @override
+  State<CommunityHubEventsFeed> createState() => _CommunityHubEventsFeedState();
+}
+
+class _CommunityHubEventsFeedState extends State<CommunityHubEventsFeed> {
   static const _sage = Color(0xFF355C3B);
   static const _ink = Color(0xFF172019);
   static const _line = Color(0xFFE7DED1);
 
+  late final Future<bool> _adminAccess = _loadAdminAccess();
+
+  Future<bool> _loadAdminAccess() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return false;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('admins').doc(user.uid).get();
+      return doc.data()?['active'] == true;
+    } on Object {
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => StreamBuilder<List<ManagedContentItem>>(
-    stream: events,
+    stream: widget.events,
     builder: (context, snapshot) {
       final source = snapshot.data ?? const <ManagedContentItem>[];
       final byId = {for (final item in source) item.id: item};
       final items = AdminContentService.communityHubEventItems(source);
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
-        children: [
-          LifeExperienceHosting(
-            gateway: gateway,
-            eventsOnly: true,
-            refreshToken: refreshToken,
-            hasOfficial: items.isNotEmpty,
-            officialReady: snapshot.connectionState != ConnectionState.waiting && !snapshot.hasError,
-            officialBuilder: (isAdmin) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (snapshot.hasError) const Text('Official events could not be loaded.'),
-                if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
-                  const LinearProgressIndicator(),
-                for (final item in items) _officialCard(context, item, isAdmin ? byId[item.id] : null),
-              ],
-            ),
-          ),
-        ],
+      return FutureBuilder<bool>(
+        future: _adminAccess,
+        builder: (context, adminSnapshot) {
+          final canEditOfficial = adminSnapshot.data == true;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
+            children: [
+              LifeExperienceHosting(
+                gateway: widget.gateway,
+                eventsOnly: true,
+                refreshToken: widget.refreshToken,
+                hasOfficial: items.isNotEmpty,
+                officialReady: snapshot.connectionState != ConnectionState.waiting && !snapshot.hasError,
+                officialBuilder: (_) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (snapshot.hasError) const Text('Official events could not be loaded.'),
+                    if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData)
+                      const LinearProgressIndicator(),
+                    for (final item in items)
+                      _officialCard(context, item, canEditOfficial ? (byId[item.id] ?? item) : null),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       );
     },
   );
