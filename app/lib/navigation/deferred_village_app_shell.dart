@@ -49,7 +49,12 @@ class _DeferredVillageAppShellState extends State<DeferredVillageAppShell> {
                         ),
                         const SizedBox(height: 12),
                         FilledButton(
-                          onPressed: () => setState(() => _pending = _load()),
+                          onPressed: () {
+                            final pending = _load();
+                            setState(() {
+                              _pending = pending;
+                            });
+                          },
                           child: const Text('Try again'),
                         ),
                       ] else ...[
