@@ -284,6 +284,24 @@ Future<List<VillagePost>> loadVisibleVillagePosts({
       .toList();
 }
 
+/// Membership only affects ranking/filtering of posts currently visible.
+/// Do not enumerate the entire community directory or query memberships for
+/// blocked conversations. The caller must supply already safety-filtered posts.
+Future<Set<String>> loadFeedMemberships({
+  required Iterable<VillagePost> visiblePosts,
+  required Future<Set<String>> Function(Set<String>) readMemberships,
+}) async {
+  final ids = visiblePosts
+      .map((post) => post.communityId)
+      .whereType<String>()
+      .where((id) => id.trim().isNotEmpty)
+      .toSet();
+  if (ids.isEmpty) return <String>{};
+  // The membership service may return its broader local fallback when offline;
+  // restrict it to the same feed scope in either case.
+  return (await readMemberships(ids)).intersection(ids);
+}
+
 class VillagePostService {
   static const _postsCollection = 'village_posts';
   static const _ownersCollection = 'village_post_owners';
