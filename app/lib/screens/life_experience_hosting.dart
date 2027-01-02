@@ -66,7 +66,7 @@ String _error(Object error) {
 }
 
 class LifeExperienceHosting extends StatefulWidget {
-  const LifeExperienceHosting({super.key, this.selectedCategory, this.gateway, this.onFind, this.searchController, this.onSearchChanged, this.official, this.hasOfficial = false, this.discovery, this.upcomingKey, this.more, this.officialReady = true});
+  const LifeExperienceHosting({super.key, this.selectedCategory, this.gateway, this.onFind, this.searchController, this.onSearchChanged, this.official, this.hasOfficial = false, this.discovery, this.upcomingKey, this.more, this.officialReady = true, this.eventsOnly = false, this.refreshToken = 0, this.officialBuilder});
   final String? selectedCategory;
   final LifeExperienceGateway? gateway;
   final VoidCallback? onFind;
@@ -74,6 +74,9 @@ class LifeExperienceHosting extends StatefulWidget {
   final ValueChanged<String>? onSearchChanged;
   final Widget? official;
   final bool hasOfficial;
+  final bool eventsOnly;
+  final int refreshToken;
+  final Widget Function(bool isAdmin)? officialBuilder;
   // The discovery layout is supplied by the Life Together overview.
   // Standalone callers retain their existing controls and layout.
   final Widget? discovery;
@@ -85,6 +88,9 @@ class LifeExperienceHosting extends StatefulWidget {
 }
 
 class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
+  // All surfaces read the same callable. A successful local mutation refreshes
+  // any other mounted surface, including the retained Community Hub tab.
+  static final _changes = ValueNotifier<int>(0);
   late final LifeExperienceGateway _api = widget.gateway ?? FirebaseLifeExperienceGateway();
   final _searchFocus = FocusNode();
   ExperienceRow? _home;
@@ -97,21 +103,34 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
   @override
   void initState() {
     super.initState();
+    _changes.addListener(_refreshFromOtherSurface);
     if (_signedIn) _run(() => _api.call('home'));
+  }
+
+  void _refreshFromOtherSurface() {
+    if (mounted && _signedIn && !_busy) _run(() => _api.call('home'));
+  }
+
+  @override
+  void didUpdateWidget(covariant LifeExperienceHosting oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshToken != widget.refreshToken) _refreshFromOtherSurface();
   }
 
   @override
   void dispose() {
+    _changes.removeListener(_refreshFromOtherSurface);
     _searchFocus.dispose();
     super.dispose();
   }
 
-  Future<void> _run(Future<ExperienceRow> Function() task, [String? success]) async {
+  Future<void> _run(Future<ExperienceRow> Function() task, [String? success, bool changed = false]) async {
     if (_busy) return;
     setState(() { _busy = true; _message = null; });
     try {
       final data = await task();
       if (mounted) setState(() { _home = data; _message = success; });
+      if (changed) _changes.value++;
     } on Object catch (error) {
       if (mounted) setState(() { _message = _error(error); });
     } finally {
@@ -136,7 +155,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
       ...values, if (existingId != null) 'id': existingId,
       if (editingRow != null) 'originalStartsAt': _int(editingRow, 'startsAt'),
       if (editingRow != null) 'editStatus': _admin ? editingRow['status'] : 'pending',
-    }), _admin ? 'Experience saved.' : existing == null ? 'Submitted for administrator approval.' : 'Changes submitted for administrator approval. Existing RSVPs are retained.');
+    }), _admin ? 'Experience saved.' : existing == null ? 'Submitted for administrator approval.' : 'Changes submitted for administrator approval. Existing RSVPs are retained.', true);
   }
 
   Future<bool> _confirm(String title, String message) async =>
@@ -149,7 +168,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
       )) ?? false;
 
   Future<void> _change(ExperienceRow row, String action, {ExperienceRow fields = const {}, String? success}) =>
-      _run(() => _api.call(action, {'id': row['id'], ...fields}), success);
+      _run(() => _api.call(action, {'id': row['id'], ...fields}), success, true);
 
   Future<void> _moderate(ExperienceRow row, String action) async {
     if (action == 'approve') {
@@ -316,7 +335,8 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
   Widget build(BuildContext context) {
     if (!_signedIn) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (widget.discovery != null) widget.discovery!,
-      if (widget.official != null) widget.official!,
+      if (widget.officialBuilder != null) widget.officialBuilder!(false)
+      else if (widget.official != null) widget.official!,
       if (widget.more != null) widget.more!,
     ]);
     final type = HomeCardTypography.forNativeOverview(context);
@@ -336,7 +356,7 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
     final review = _rows(_home?['review']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(height: widget.discovery != null ? 9 : 12),
-      LayoutBuilder(builder: (context, constraints) {
+      if (!widget.eventsOnly) LayoutBuilder(builder: (context, constraints) {
         if (widget.discovery != null) {
           final textStyle = type.subtitle.copyWith(fontWeight: FontWeight.w600);
           final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(11));
@@ -463,10 +483,11 @@ class _LifeExperienceHostingState extends State<LifeExperienceHosting> {
           ]))
       else
         Row(key: widget.upcomingKey, children: [
-          Expanded(child: Text('Upcoming experiences', style: type.title.copyWith(color: _green))),
+          Expanded(child: Text(widget.eventsOnly ? 'Happening in the Village' : 'Upcoming experiences', style: type.title.copyWith(color: _green))),
           IconButton(tooltip: 'Refresh experiences', onPressed: _busy ? null : () => _run(() => _api.call('home')), icon: const Icon(Icons.refresh)),
         ]),
-      if (widget.official != null) widget.official!,
+      if (widget.officialBuilder != null) widget.officialBuilder!(_admin)
+      else if (widget.official != null) widget.official!,
       if (_home != null) ...[
         if (upcoming.isEmpty && !widget.hasOfficial && widget.officialReady && !_busy)
           if (query.trim().isNotEmpty)
