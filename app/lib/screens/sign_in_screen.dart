@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../navigation/village_app_shell.dart';
+import '../navigation/deferred_village_app_shell.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_attempt_state.dart';
 import 'create_account_screen.dart';
@@ -62,7 +62,7 @@ class _SignInScreenState extends State<SignInScreen>
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => acceptedPromise
-              ? const VillageAppShell()
+              ? const DeferredVillageAppShell()
               : const VillagePromiseScreen(),
         ),
       );
