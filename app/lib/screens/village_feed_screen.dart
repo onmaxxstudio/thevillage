@@ -155,9 +155,17 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
     final ids = <String>{};
     final currentUid = FirebaseAuth.instance.currentUser?.uid;
     for (final post in values) {
-      if (post.authorUid != null) ids.add(post.authorUid!);
+      if (post.authorUid != null &&
+          post.author != 'Anonymous Neighbor' &&
+          !AnonymousIdentityService.isAlias(post.author)) {
+        ids.add(post.authorUid!);
+      }
       for (final reply in post.replies) {
-        if (reply.authorUid != null) ids.add(reply.authorUid!);
+        if (reply.authorUid != null &&
+            reply.author != 'Anonymous Neighbor' &&
+            !AnonymousIdentityService.isAlias(reply.author)) {
+          ids.add(reply.authorUid!);
+        }
       }
     }
     ids.remove(currentUid);
@@ -214,10 +222,14 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
         loading = false;
         loadFailed = false;
       });
-      // Membership discovery performs many Firestore reads. Start optional
-      // ranking work only after posts and the block list have arrived, so it
-      // cannot compete with the first feed request. Keep the generation check.
-      CommunityHubService().joinedCommunities().then((values) {
+      // Ranking only needs membership for communities represented among
+      // the already safety-filtered posts. Avoid directory-wide scans.
+      // Keep this optional work after feed visibility and block filtering.
+      loadFeedMemberships(
+        visiblePosts: visibleSaved,
+        readMemberships: (ids) => CommunityHubService()
+            .joinedCommunities(communityIds: ids),
+      ).then((values) {
         if (mounted && generation == _loadGeneration) {
           setState(() { joinedVillages = values; _loadingMemberships = false; });
         }
@@ -1416,7 +1428,7 @@ class _VillageFeedScreenState extends State<VillageFeedScreen> {
           SizedBox(height: compact ? 5 : 10),
           Text(
             sort == 'My Villages' && joinedVillages.isEmpty
-                ? 'Join a community to see its conversations here.'
+                ? 'No posts from your joined communities match this view yet.'
                 : filter == 'My Posts'
                 ? 'Your posts will appear here after you publish them.'
                 : 'No posts match this view yet.',
